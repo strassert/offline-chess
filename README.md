@@ -14,6 +14,7 @@ AR-Webserver einer B&R-SPS. Läuft komplett offline, ohne externe Bibliotheken.
 | `build-zug.js` | baut `zug.html` neu aus den Quellen des Zugsimulators (`node build-zug.js`) |
 | `dashboard.html` | Startseite fürs Webhosting: Anwendungen, dazu Wetter und Abfuhrtermine (siehe [README-WEBHOSTING](README-WEBHOSTING.md#startseite)) |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | damit die Startseite auf dem Handy als App abgelegt werden kann |
+| `deploy/turnier-test.js` | Belastungstest fürs Stammtisch-Turnier: acht Geräte spielen gleichzeitig ein ganzes Turnier (setzt es zurück) |
 | `deploy/bench.js` | misst den Webspace unter mehreren gleichzeitigen Zugriffen |
 | `response.asp` | Rückgabeseite für den Goform-Zugriff (**nur für PLC-Sync nötig**) |
 | `stockfish-18-lite-single.js` | Stockfish-Engine (Loader, 21 KB) – **nur für die Zuschauer-Analyse** |

@@ -98,6 +98,7 @@ h1{font:700 clamp(34px,6vw,54px)/1 var(--display)}
 .rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px}
 .rounds label{display:flex;flex-direction:column;gap:4px}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:18px 0 8px}
+.pin{background:var(--board-2);border:2px solid var(--line);border-radius:8px;padding:8px 12px;width:min(100%,300px)}
 #status{color:var(--dim)}
 @media (max-width:760px){.names{grid-template-columns:minmax(0,1fr)}.rounds{grid-template-columns:minmax(0,1fr)}}
 
@@ -148,7 +149,7 @@ details.rnd.cur summary small{color:var(--yellow)}
   <button class="tab" role="tab" type="button" data-tab="home" aria-selected="true">Überblick</button>
   <button class="tab" role="tab" type="button" data-tab="groups" aria-selected="false">Gruppen</button>
   <button class="tab" role="tab" type="button" data-tab="ko" aria-selected="false">K.-o.-Runde</button>
-  <button class="tab" role="tab" type="button" data-tab="setup" aria-selected="false">Einrichtung</button>
+  <button class="tab" role="tab" type="button" data-tab="setup" aria-selected="false">Turnierleitung</button>
 </div>
 
 <div class="panel" id="p-home">
@@ -179,19 +180,40 @@ details.rnd.cur summary small{color:var(--yellow)}
 </div>
 
 <div class="panel" id="p-setup" hidden>
-  <h2>Spieler</h2>
-  <p class="lead">Namen eintragen. Wer nicht dabei ist, kann als Bot mitspielen: Bots spielen mittelstark und ziehen von selbst, sobald ihr Gegner am Gerät ist.</p>
-  <div class="names" id="names"></div>
-  <div class="actions">
-    <button class="btn quiet" id="fillbots" type="button">Freie Plätze mit Bots besetzen</button>
+  <div id="adm-login" hidden>
+    <h2>Turnierleitung</h2>
+    <p class="lead">Namen, Bots, Auslosung und Korrekturen sind mit einer PIN geschützt. Mitspieler brauchen diesen Bereich nicht.</p>
+    <form class="actions" id="adm-form" autocomplete="off">
+      <input class="pin" id="adm-pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN der Turnierleitung" maxlength="64">
+      <button class="btn primary" type="submit">Anmelden</button>
+    </form>
   </div>
-  <h2>Welches Spiel in welcher Runde</h2>
-  <div class="rounds" id="rounds"></div>
-  <h2>Auslosung</h2>
-  <div class="actions">
-    <button class="btn primary" id="draw" type="button">Gruppen auslosen</button>
-    <button class="btn quiet" id="reset" type="button">Alles zurücksetzen</button>
-    <span id="status" role="status"></span>
+  <div id="adm-body">
+    <h2>Spieler</h2>
+    <p class="lead">Namen eintragen. Wer nicht dabei ist, kann als Bot mitspielen: Bots spielen mittelstark und ziehen von selbst, sobald ihr Gegner am Gerät ist.</p>
+    <div class="names" id="names"></div>
+    <div class="actions">
+      <button class="btn quiet" id="fillbots" type="button">Freie Plätze mit Bots besetzen</button>
+    </div>
+    <h2>Welches Spiel in welcher Runde</h2>
+    <div class="rounds" id="rounds"></div>
+    <h2>Auslosung</h2>
+    <div class="actions">
+      <button class="btn primary" id="draw" type="button">Gruppen auslosen</button>
+      <button class="btn quiet" id="reset" type="button">Alles zurücksetzen</button>
+      <span id="status" role="status"></span>
+    </div>
+    <h2>Partien korrigieren</h2>
+    <p class="lead">Partie öffnen und unten im Spielfenster das Ergebnis von Hand eintragen, ein Hand-Ergebnis löschen oder die Partie neu starten.</p>
+    <ul class="mylist" id="fixlist"></ul>
+    <h2>Zugang</h2>
+    <p class="lead" id="pin-lead"></p>
+    <form class="actions" id="pin-form" autocomplete="off">
+      <input class="pin" id="pin-new" type="password" inputmode="numeric" placeholder="Neue PIN, mindestens 4 Zeichen" aria-label="Neue PIN" maxlength="64">
+      <button class="btn" type="submit" id="pin-set">PIN festlegen</button>
+      <button class="btn quiet" type="button" id="pin-off">PIN entfernen</button>
+      <button class="btn quiet" type="button" id="pin-out">Abmelden</button>
+    </form>
   </div>
 </div>
 
@@ -318,7 +340,7 @@ button.sq:hover{background:#f2cf5b4d;box-shadow:inset 0 0 0 3px var(--yellow)}
       <button class="btn primary big" id="g-next" type="button" hidden></button>
       <p id="g-rules"></p>
       <details class="more">
-        <summary>Ergebnis von Hand eintragen oder Partie neu starten</summary>
+        <summary>Turnierleitung: Ergebnis von Hand eintragen oder Partie neu starten</summary>
         <div class="row">
           <button class="btn quiet" id="g-h0" type="button"></button>
           <button class="btn quiet" id="g-h1" type="button"></button>
@@ -518,6 +540,7 @@ function botFox(st,rnd){
 
 /* --- Turnier: 2 Vierergruppen, dann K.-o. mit Platzierungsspielen, 24 Partien --- */
 const GP=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+function okLot(d,p){return!!d&&d.t==='lot'&&Array.isArray(d.p)&&d.p[0]===p[0]&&d.p[1]===p[1]&&(d.win===0||d.win===1)}
 function okDoc(d,type,p){
   if(!d||d.t!==type||!Array.isArray(d.p)||d.p[0]!==p[0]||d.p[1]!==p[1])return false;
   if(type==='c4')return Array.isArray(d.m)&&(d.s===0||d.s===1);
@@ -538,6 +561,7 @@ function tourney(meta,games){
       const man=meta.manual[id];
       if(man===p[0]||man===p[1]){m.w=man;m.by='hand'}
       else if(m.doc){const k=gameWin(m.doc);if(k!==null){m.w=p[k];m.by='spiel'}}
+      else if(okLot(games[id],p)){m.w=p[games[id].win];m.by='los'}
       if(m.w!==null)m.l=m.w===p[0]?p[1]:p[0];
     }
     M[id]=m;order.push(id);return m;
@@ -567,34 +591,44 @@ function tourney(meta,games){
 /* --- Spielstand-Regeln. api.php setzt genau dieselben Regeln am Server um;
        hier laufen sie nur im Testmodus ohne Server. --- */
 const newState=()=>({v:1,meta:null,seats:Array(8).fill(null),games:{},sec:{}});
-function view(S,h){
+function view(S,h,isAdm){
   const me=h?S.seats.indexOf(h):-1,mine={};
   if(me>=0)for(const id in S.sec){const g=S.games[id];if(!g)continue;const side=g.p.indexOf(me);if(side>=0&&S.sec[id][side])mine[id]=S.sec[id][side]}
-  return{v:S.v,meta:S.meta,seats:S.seats.map(x=>x!==null),me:me<0?null:me,games:S.games,mine};
+  return{v:S.v,meta:S.meta,seats:S.seats.map(x=>x!==null),me:me<0?null:me,games:S.games,mine,adm:[S.admin!=null,isAdm]};
 }
-function op(S,a,inp,h){
+function op(S,a,inp,h,isAdm){
   const okId=id=>typeof id==='string'&&/^[a-z][a-zA-Z0-9]{0,7}$/.test(id);
   const okP=p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isInteger(x)&&x>=0&&x<8)&&p[0]!==p[1];
   const sideOf=p=>h?p.findIndex(x=>S.seats[x]===h):-1;
   if(a==='claim'){
     if(!h||!Number.isInteger(inp.seat)||inp.seat<0||inp.seat>7)return'bad';
-    S.seats=S.seats.map(x=>x===h?null:x);S.seats[inp.seat]=h;return null;
+    S.seats=S.seats.map(x=>x===h?null:x);S.seats[inp.seat]=h;
+    if(isBot(S.meta,inp.seat)){S.meta.bots[inp.seat]=false;S.meta.rev++}
+    return null;
+  }
+  if(a==='admin'){
+    if(!isAdm)return'admin';
+    if(typeof inp.newpin!=='string'||inp.newpin.length>64||(inp.newpin!==''&&inp.newpin.length<4))return'bad';
+    S.admin=inp.newpin===''?null:pinHash(inp.newpin);return null;
   }
   if(a==='release'){S.seats=S.seats.map(x=>x===h?null:x);return null}
   if(a==='meta'){
+    if(!isAdm)return'admin';
     if(!okMeta(inp.meta))return'bad';
     if((S.meta?S.meta.rev:0)!==inp.meta.rev-1)return'conflict';
     S.meta=inp.meta;return null;
   }
   if(a==='reset'){
+    if(!isAdm)return'admin';
     if(!okMeta(inp.meta))return'bad';
     S.meta=inp.meta;S.games={};S.sec={};if(inp.seats)S.seats=Array(8).fill(null);return null;
   }
   if(a==='game'){
     if(!okId(inp.id))return'bad';
     const cur=S.games[inp.id],g=inp.game;
-    if(g===null){delete S.games[inp.id];delete S.sec[inp.id];return null}
-    if(!g||(g.t!=='c4'&&g.t!=='fox')||!okP(g.p)||!Number.isInteger(g.rev))return'bad';
+    if(g===null){if(!isAdm)return'admin';delete S.games[inp.id];delete S.sec[inp.id];return null}
+    if(!g||(g.t!=='c4'&&g.t!=='fox'&&g.t!=='lot')||!okP(g.p)||!Number.isInteger(g.rev))return'bad';
+    if(g.t==='lot'&&(!(g.win===0||g.win===1)||!isBot(S.meta,g.p[0])||!isBot(S.meta,g.p[1])))return'bad';
     const same=cur&&cur.t===g.t&&cur.p[0]===g.p[0]&&cur.p[1]===g.p[1];
     if(g.rev!==(same?cur.rev+1:1))return'conflict';
     S.games[inp.id]=g;delete S.sec[inp.id];return null;
@@ -634,11 +668,14 @@ function op(S,a,inp,h){
   }
   return'bad';
 }
+/* Im Testmodus steht die PIN im Klartext im Browser; api.php speichert nur einen Hash. */
+const pinHash=p=>'pin:'+p;
 function serverCall(S,a,inp,h){
-  if(a==='get')return inp.v===S.v?{v:S.v,same:true}:view(S,h);
-  const err=op(S,a,inp,h);
+  const adm=()=>S.admin==null||(typeof inp.pin==='string'&&pinHash(inp.pin)===S.admin);
+  if(a==='get')return inp.v===S.v?{v:S.v,same:true}:view(S,h,adm());
+  const err=op(S,a,inp,h,adm());
   if(!err)S.v++;
-  return Object.assign(view(S,h),err?{err}:{});
+  return Object.assign(view(S,h,adm()),err?{err}:{});
 }
 
 </script>
@@ -646,8 +683,8 @@ function serverCall(S,a,inp,h){
 /* ===== Oberfläche und Verbindung zum Server ===== */
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
-const ERR={seat:'Dieser Platz gehört gerade einem anderen Gerät. Wähle oben deinen Namen neu.',turn:'Du bist nicht am Zug.',late:'Das geht in dieser Partie nicht mehr.',bad:'Das hat der Server nicht angenommen.',storage:'Der Server kann den Spielstand nicht speichern. Schreibrechte für den Ordner prüfen.'};
-let S={v:0,meta:null,seats:Array(8).fill(false),me:null,games:{},mine:{}},T=null;
+const ERR={seat:'Dieser Platz gehört gerade einem anderen Gerät. Wähle oben deinen Namen neu.',turn:'Du bist nicht am Zug.',late:'Das geht in dieser Partie nicht mehr.',bad:'Das hat der Server nicht angenommen.',admin:'Das darf nur die Turnierleitung. Unter „Turnierleitung“ mit der PIN anmelden.',storage:'Der Server kann den Spielstand nicht speichern. Schreibrechte für den Ordner prüfen.'};
+let S={v:0,meta:null,seats:Array(8).fill(false),me:null,games:{},mine:{},has:false,adm:true},T=null;
 let mode='?',online=true,openId=null,foxSel=-1,bsDraft={},armTimer=null,toastTimer=null,nameTimer=null,wantSeat=null;
 
 const meta=()=>S.meta||blankMeta();
@@ -657,23 +694,25 @@ function norm(r){
   const m=okMeta(r.meta)?r.meta:null;
   if(m&&Array.isArray(m.manual))m.manual={};
   const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
-  return{v:r.v,meta:m,seats:Array.isArray(r.seats)&&r.seats.length===8?r.seats:Array(8).fill(false),me:Number.isInteger(r.me)?r.me:null,games:obj(r.games),mine:obj(r.mine)};
+  return{v:r.v,meta:m,seats:Array.isArray(r.seats)&&r.seats.length===8?r.seats:Array(8).fill(false),me:Number.isInteger(r.me)?r.me:null,games:obj(r.games),mine:obj(r.mine),
+    has:Array.isArray(r.adm)&&r.adm[0]===true,adm:!Array.isArray(r.adm)||r.adm[1]===true};
 }
 
 /* Verbindung: api/turnier.php am eigenen Server. Fehlt sie, läuft alles als Testmodus nur in diesem Browser. */
 let TOK=null;try{TOK=localStorage.getItem('st-tok')}catch(e){}
 if(!TOK){TOK=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('st-tok',TOK)}catch(e){}}
+let PIN='';try{PIN=localStorage.getItem('st-pin')||''}catch(e){}
 let LOC=null;
 function localCall(a,inp){
   if(!LOC){try{LOC=JSON.parse(localStorage.getItem('st-local'))}catch(e){}if(!LOC||!LOC.v||!LOC.seats)LOC=newState()}
-  const r=copy(serverCall(LOC,a,copy(inp),'lokal'));
+  const r=copy(serverCall(LOC,a,Object.assign({pin:PIN},copy(inp)),'lokal'));
   if(a!=='get'){try{localStorage.setItem('st-local',JSON.stringify(LOC))}catch(e){}}
   return r;
 }
 async function doCall(a,inp){
   if(mode==='local')return localCall(a,inp);
   try{
-    const r=await fetch('api/turnier.php?a='+a,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({tok:TOK},inp))});
+    const r=await fetch('api/turnier.php?a='+a,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({tok:TOK,pin:PIN},inp))});
     if(!r.ok)throw Object.assign(new Error('http'),{gone:r.status===404||r.status===405});
     let j;try{j=await r.json()}catch(e){throw Object.assign(new Error('json'),{gone:true})}
     if(!j||typeof j.v!=='number')throw Object.assign(new Error('shape'),{gone:true});
@@ -686,7 +725,10 @@ async function doCall(a,inp){
 let chain=Promise.resolve(),pending=0;
 function call(a,inp,quiet){
   pending++;
-  chain=chain.then(()=>doCall(a,inp||{})).then(r=>{pending--;apply(r,quiet)},()=>{pending--;syncLabel()});
+  chain=chain.then(()=>doCall(a,inp||{})).then(r=>{pending--;apply(r,quiet)},()=>{
+    pending--;syncLabel();
+    if(a!=='get'){S.v=-1;if(!quiet)toast('Verbindung unterbrochen. Der letzte Schritt ist nicht angekommen, bitte gleich nochmal.')}
+  });
   return chain;
 }
 function apply(r,quiet){
@@ -701,7 +743,7 @@ function syncLabel(){
   $('testmode').hidden=!(mode==='?'&&!online);
 }
 function toast(t){const x=$('toast');x.textContent=t;x.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{x.hidden=true},4000)}
-function poll(){setTimeout(()=>{if(!pending)call('get',{v:S.v});poll()},document.hidden?3000:openId?500:1000)}
+function poll(){setTimeout(()=>{if(!pending)call('get',{v:S.v});poll()},document.hidden?3000:!online?2500:openId?500:1000)}
 
 /* Änderungen */
 function setMeta(fn){const m=copy(meta());fn(m);m.rev=(S.meta?S.meta.rev:0)+1;S.meta=m;renderAll();call('meta',{meta:m})}
@@ -762,6 +804,18 @@ function renderAll(){
   $('take').hidden=wantSeat===null;
   if(wantSeat!==null)setText($('take'),'Platz von '+nameOf(wantSeat)+' übernehmen');
 
+  const boss=!S.has||S.adm;
+  $('adm-login').hidden=boss;$('adm-body').hidden=!boss;
+  $('pin-lead').textContent=S.has?'Dieser Bereich ist mit einer PIN geschützt. Du bist angemeldet.':'Noch ohne PIN: Jeder kann hier alles ändern. Mit einer PIN dürfen nur noch angemeldete Geräte Namen, Auslosung und Ergebnisse ändern.';
+  setText($('pin-set'),S.has?'PIN ändern':'PIN festlegen');$('pin-off').hidden=!S.has;$('pin-out').hidden=!S.has;
+  const fx=$('fixlist');fx.textContent='';
+  if(boss)T.order.map(id=>T.M[id]).filter(m=>m.p[0]!==null&&m.p[1]!==null).forEach(m=>{
+    const li=el('li'),o=el('span');o.append(nameEl(m.p[0]),document.createTextNode(' gegen '),nameEl(m.p[1]));
+    const st=el('span','rd',(m.ri<3?m.label+', Runde '+(m.ri+1):m.label)+' · '+(m.w===null?'offen':nameOf(m.w)+' gewinnt'+(m.by==='hand'?' (von Hand)':m.by==='los'?' (gelost)':'')));
+    const b=el('button','play','Öffnen');b.type='button';b.addEventListener('click',()=>openGame(m.id));
+    li.append(st,o,b);fx.append(li);
+  });
+
   /* Überblick: Fortschritt, eigene Spiele, aktuelle Runde */
   const all=T.order.map(id=>T.M[id]),byR=i=>all.filter(m=>m.ri===i);
   let cur=-1;if(mt.groups)for(let i=0;i<6&&cur<0;i++)if(byR(i).some(m=>m.w===null))cur=i;
@@ -785,7 +839,7 @@ function renderAll(){
     if(T.done<24&&!all.some(m=>m.w===null&&m.p.includes(S.me))){const li=el('li');li.append(el('span','rd','Nächste Runde'),el('span','','Dein Gegner steht fest, sobald die laufenden Partien fertig sind.'),el('span'));ml.append(li)}
   }
   const ch=$('cur-h'),cc=$('cur');cc.textContent='';
-  if(!mt.groups){ch.textContent='Noch nicht ausgelost';const e=el('div','empty','Sobald die Gruppen ausgelost sind, stehen hier die Partien der ersten Runde. Namen, Bots und Auslosung findest du unter „Einrichtung“.');e.style.gridColumn='1/-1';cc.append(e)}
+  if(!mt.groups){ch.textContent='Noch nicht ausgelost';const e=el('div','empty','Sobald die Gruppen ausgelost sind, stehen hier die Partien der ersten Runde. Namen, Bots und Auslosung macht die Turnierleitung im gleichnamigen Reiter.');e.style.gridColumn='1/-1';cc.append(e)}
   else if(cur<0){ch.textContent='Turnier beendet';const e=el('div','empty',T.final[0]!==null?nameOf(T.final[0])+' gewinnt das Turnier. Den ganzen Endstand findest du unter „K.-o.-Runde“.':'Alle Partien sind gespielt.');e.style.gridColumn='1/-1';cc.append(e)}
   else{ch.textContent='Aktuelle Runde: '+RSHORT[cur]+(cur===4?' und Plätze 5 bis 8':cur===5?' und Platzierung':'');byR(cur).forEach(m=>cc.append(matchEl(m)))}
 
@@ -856,7 +910,7 @@ function botTick(){
   for(const id of T.order){
     const m=T.M[id];if(m.w!==null||m.p[0]===null||m.p[1]===null)continue;
     const b0=isBot(mt,m.p[0]),b1=isBot(mt,m.p[1]);if(!b0&&!b1)continue;
-    if(b0&&b1){setMeta(x=>{x.manual[id]=m.p[Math.random()<.5?0:1]});return}
+    if(b0&&b1){call('game',{id,game:{t:'lot',p:m.p.slice(),win:Math.random()<.5?0:1,rev:1}},true);return}
     const k=b0?0:1,seat=m.p[k];if(S.me!==m.p[1-k])continue;
     if(m.type==='bs'){
       const d=m.doc;
@@ -919,7 +973,8 @@ function renderGame(){
     pl.append(tok,who);
   });
   const st=$('g-status');
-  st.textContent=m.by==='hand'?nameOf(m.w)+' wurde von Hand als Sieger eingetragen.':out.status;
+  st.textContent=m.by==='hand'?nameOf(m.w)+' wurde von Hand als Sieger eingetragen.':m.by==='los'?nameOf(m.w)+' gewinnt. Bot gegen Bot wurde gelost.':out.status;
+  document.querySelector('details.more').hidden=S.has&&!S.adm;
   st.className=m.w!==null?'win':myMove(m)?'you':'';
   $('g-sub').textContent=out.sub||'';
   $('g-rules').textContent=out.rules;
@@ -1099,13 +1154,25 @@ function drawFox(m,body){
     cb.addEventListener('change',()=>setMeta(m=>{if(!Array.isArray(m.bots))m.bots=Array(8).fill(false);m.bots[i]=cb.checked}));
   }
   $('fillbots').addEventListener('click',()=>setMeta(m=>{if(!Array.isArray(m.bots))m.bots=Array(8).fill(false);for(let i=0;i<8;i++)if(!S.seats[i])m.bots[i]=true}));
+  const setPin=p=>{PIN=p;try{localStorage.setItem('st-pin',p)}catch(e){}};
+  $('adm-form').addEventListener('submit',e=>{
+    e.preventDefault();const p=$('adm-pin').value;$('adm-pin').value='';if(!p)return;
+    setPin(p);call('get',{v:-1}).then(()=>{if(S.has&&!S.adm){setPin('');toast('Die PIN stimmt nicht.')}});
+  });
+  $('pin-form').addEventListener('submit',e=>{
+    e.preventDefault();const p=$('pin-new').value;
+    if(p.length<4){toast('Die PIN braucht mindestens 4 Zeichen.');return}
+    $('pin-new').value='';call('admin',{newpin:p}).then(()=>{setPin(p);call('get',{v:-1})});
+  });
+  $('pin-off').addEventListener('click',()=>armed($('pin-off'),'Sicher? Dann darf wieder jeder alles',()=>{call('admin',{newpin:''});setPin('')}));
+  $('pin-out').addEventListener('click',()=>{setPin('');call('get',{v:-1})});
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
   try{const x=localStorage.getItem('st-tab');if(['home','groups','ko','setup'].includes(x))setTab(x)}catch(e){}
   $('seat').addEventListener('change',e=>{
     const v=e.target.value;e.target.blur();
     if(v===''){wantSeat=null;call('release')}
     else if(S.seats[+v]&&S.me!==+v){wantSeat=+v;renderAll()}
-    else{wantSeat=null;if(isBot(meta(),+v))setMeta(m=>{m.bots[+v]=false});call('claim',{seat:+v})}
+    else{wantSeat=null;call('claim',{seat:+v})}
   });
   $('take').addEventListener('click',()=>armed($('take'),'Sicher? Das andere Gerät fliegt raus',()=>{const s=wantSeat;wantSeat=null;call('claim',{seat:s})}));
   $('testmode').addEventListener('click',()=>{mode='local';online=true;call('get',{v:0})});

@@ -56,11 +56,24 @@ Partien) legt PHP selbst an – für jedes weitere Spiel ein eigenes Paar,
 Parameter `?spiel=`; ohne ihn bleibt es beim Schach.
 
 Das Stammtisch-Turnier (`turnier.html`) hat einen eigenen Endpunkt,
-`api/turnier.php`, und legt seinen Stand in `api/turnier-state.php` ab. Die
-Datei beginnt mit einer PHP-Zeile, die sofort abbricht – ein Aufruf im Browser
-liefert deshalb nichts, obwohl dort auch die Schiffe für Schiffe versenken
-liegen. Zeigt die Seite oben „Testmodus ohne Server", erreicht sie den
-Endpunkt nicht.
+`api/turnier.php`, und legt seinen Stand in `api/turnier-state.php` ab, dazu
+eine Sicherung `api/turnier-backup.php` (alle zehn Änderungen erneuert) und die
+leere Sperrdatei `api/turnier-lock.php`. Geschrieben wird erst daneben und dann
+umbenannt; ist der Stand trotzdem einmal unlesbar, gilt die Sicherung. Stand
+und Sicherung beginnen mit einer PHP-Zeile, die sofort abbricht – ein Aufruf im
+Browser liefert deshalb nichts, obwohl dort auch die Schiffe für Schiffe
+versenken liegen. Zeigt die Seite oben „Testmodus ohne Server", erreicht sie
+den Endpunkt nicht.
+
+**Turnierleitung:** Im Reiter „Turnierleitung" lässt sich eine PIN festlegen.
+Danach dürfen nur angemeldete Geräte Namen, Bots, Auslosung und Ergebnisse
+ändern oder Partien neu starten; spielen kann weiterhin jeder. Gespeichert wird
+nur ein Hash. PIN vergessen: `api/turnier-state.php` und
+`api/turnier-backup.php` per SFTP löschen – das Turnier beginnt dann neu.
+
+**Belastungstest:** `node deploy/turnier-test.js https://…/api/turnier.php [PIN]`
+lässt acht Geräte gleichzeitig ein ganzes Turnier spielen und meldet Fehler,
+Konflikte und Antwortzeiten. Er **setzt das Turnier zurück**.
 
 ## Schritte
 
