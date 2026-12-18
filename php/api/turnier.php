@@ -1,8 +1,13 @@
 <?php
 // Stammtisch-Turnier (turnier.html): gemeinsamer Spielstand als Datei, keine Datenbank noetig.
-// Der Stand liegt neben diesem Skript in turnier-state.php. Die Datei beginnt mit einer PHP-Zeile,
-// die sofort abbricht, damit sie im Browser nichts verraet (dort liegen auch die Schiffe fuer
-// Schiffe versenken).
+//
+// Neben diesem Skript entstehen:
+//   turnier-state.php   der Spielstand
+//   turnier-backup.php  eine Sicherung, alle paar Aenderungen erneuert
+//   turnier-lock.php    leere Sperrdatei, damit nie zwei Aufrufe gleichzeitig schreiben
+// Stand und Sicherung beginnen mit einer PHP-Zeile, die sofort abbricht - ein Aufruf im Browser
+// liefert deshalb nichts, obwohl dort auch die Schiffe fuer Schiffe versenken und der Hash der
+// Turnierleiter-PIN liegen. PIN vergessen: Stand und Sicherung per SFTP loeschen.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 define('HEAD', "<?php exit; ?>\n");
@@ -84,7 +89,7 @@ function side_of($S, $h, $p) {
   for ($i = 0; $i < 2; $i++) if ($S['seats'][$p[$i]] === $h) return $i;
   return -1;
 }
-function view($S, $h) {
+function view($S, $h, $isAdm) {
   $me = null; $seats = [];
   foreach ($S['seats'] as $i => $x) { $seats[] = $x !== null; if ($h !== '' && $x === $h) $me = $i; }
   $mine = [];
@@ -94,26 +99,39 @@ function view($S, $h) {
     if ($side !== false && isset($sec[$side]) && $sec[$side] !== null) $mine[$id] = $sec[$side];
   }
   return ['v' => $S['v'], 'meta' => $S['meta'], 'seats' => $seats, 'me' => $me,
-          'games' => (object)$S['games'], 'mine' => (object)$mine];
+          'games' => (object)$S['games'], 'mine' => (object)$mine,
+          'adm' => [isset($S['admin']) && $S['admin'] !== null, $isAdm]];
 }
-function op(&$S, $a, $in, $h) {
+function op(&$S, $a, $in, $h, $isAdm) {
   if ($a === 'claim') {
     $s = isset($in['seat']) ? $in['seat'] : null;
     if ($h === '' || !is_int($s) || $s < 0 || $s > 7) return 'bad';
     foreach ($S['seats'] as $i => $x) if ($x === $h) $S['seats'][$i] = null;
-    $S['seats'][$s] = $h; return null;
+    $S['seats'][$s] = $h;
+    // Wer einen Bot-Platz nimmt, uebernimmt ihn
+    if (is_bot($S, $s)) { $S['meta']['bots'][$s] = false; $S['meta']['rev']++; }
+    return null;
+  }
+  if ($a === 'admin') {
+    if (!$isAdm) return 'admin';
+    $np = isset($in['newpin']) ? $in['newpin'] : null;
+    if (!is_string($np) || strlen($np) > 64 || ($np !== '' && strlen($np) < 4)) return 'bad';
+    $S['admin'] = $np === '' ? null : hash('sha256', 'turnier:' . $np);
+    return null;
   }
   if ($a === 'release') {
     foreach ($S['seats'] as $i => $x) if ($x === $h) $S['seats'][$i] = null;
     return null;
   }
   if ($a === 'meta') {
+    if (!$isAdm) return 'admin';
     $m = isset($in['meta']) ? $in['meta'] : null;
     if (!ok_meta($m)) return 'bad';
     if (($S['meta'] ? $S['meta']['rev'] : 0) !== $m['rev'] - 1) return 'conflict';
     $S['meta'] = $m; return null;
   }
   if ($a === 'reset') {
+    if (!$isAdm) return 'admin';
     $m = isset($in['meta']) ? $in['meta'] : null;
     if (!ok_meta($m)) return 'bad';
     $S['meta'] = $m; $S['games'] = []; $S['sec'] = [];
@@ -124,9 +142,12 @@ function op(&$S, $a, $in, $h) {
     $id = isset($in['id']) ? $in['id'] : null;
     if (!ok_id($id) || !array_key_exists('game', $in)) return 'bad';
     $g = $in['game'];
-    if ($g === null) { unset($S['games'][$id], $S['sec'][$id]); return null; }
-    if (!is_array($g) || !isset($g['t'], $g['p'], $g['rev']) || ($g['t'] !== 'c4' && $g['t'] !== 'fox')
+    if ($g === null) { if (!$isAdm) return 'admin'; unset($S['games'][$id], $S['sec'][$id]); return null; }
+    if (!is_array($g) || !isset($g['t'], $g['p'], $g['rev']) || !in_array($g['t'], ['c4', 'fox', 'lot'], true)
         || !ok_p($g['p']) || !is_int($g['rev'])) return 'bad';
+    // Losentscheid: nur fuer Partien, in denen beide Plaetze Bots sind
+    if ($g['t'] === 'lot' && (!isset($g['win']) || ($g['win'] !== 0 && $g['win'] !== 1)
+        || !is_bot($S, $g['p'][0]) || !is_bot($S, $g['p'][1]))) return 'bad';
     $cur = isset($S['games'][$id]) ? $S['games'][$id] : null;
     $same = $cur && $cur['t'] === $g['t'] && $cur['p'][0] === $g['p'][0] && $cur['p'][1] === $g['p'][1];
     if ($g['rev'] !== ($same ? $cur['rev'] + 1 : 1)) return 'conflict';
@@ -188,6 +209,14 @@ function op(&$S, $a, $in, $h) {
   return 'bad';
 }
 
+function load_state($f) {
+  if (!is_file($f)) return null;
+  $txt = @file_get_contents($f);
+  if ($txt === false || strlen($txt) <= strlen(HEAD)) return null;
+  $S = json_decode(substr($txt, strlen(HEAD)), true);
+  return (is_array($S) && isset($S['v'], $S['seats'], $S['games'], $S['sec'])) ? $S : null;
+}
+
 $raw = file_get_contents('php://input');
 if (strlen($raw) > 200000) { echo '{"err":"bad"}'; exit; }
 $in = json_decode($raw, true);
@@ -195,30 +224,41 @@ if (!is_array($in)) $in = [];
 $a = isset($_GET['a']) ? (string)$_GET['a'] : 'get';
 $h = (isset($in['tok']) && is_string($in['tok']) && $in['tok'] !== '') ? hash('sha256', $in['tok']) : '';
 
-$fp = @fopen(__DIR__ . '/turnier-state.php', 'c+');
-if (!$fp) { echo '{"err":"storage"}'; exit; }
-flock($fp, $a === 'get' ? LOCK_SH : LOCK_EX);
-$txt = stream_get_contents($fp);
-$S = strlen($txt) > strlen(HEAD) ? json_decode(substr($txt, strlen(HEAD)), true) : null;
-if (!is_array($S) || !isset($S['v'], $S['seats'], $S['games'], $S['sec'])) {
-  $S = ['v' => 1, 'meta' => null, 'seats' => array_fill(0, 8, null), 'games' => [], 'sec' => []];
-}
+$file = __DIR__ . '/turnier-state.php';
+$backup = __DIR__ . '/turnier-backup.php';
+$lock = @fopen(__DIR__ . '/turnier-lock.php', 'c');
+if (!$lock) { echo '{"err":"storage"}'; exit; }
+flock($lock, $a === 'get' ? LOCK_SH : LOCK_EX);
+
+// Ist der Stand unlesbar (etwa nach einem abgebrochenen Schreibvorgang), gilt die Sicherung.
+$S = load_state($file);
+if ($S === null) $S = load_state($backup);
+if ($S === null) $S = ['v' => 1, 'meta' => null, 'seats' => array_fill(0, 8, null), 'games' => [], 'sec' => [], 'admin' => null];
+if (!array_key_exists('admin', $S)) $S['admin'] = null;
+
+$pin = (isset($in['pin']) && is_string($in['pin'])) ? $in['pin'] : '';
+$isAdm = $S['admin'] === null || hash_equals($S['admin'], hash('sha256', 'turnier:' . $pin));
 
 if ($a === 'get') {
   $v = isset($in['v']) && is_int($in['v']) ? $in['v'] : 0;
-  echo json_encode($v === $S['v'] ? ['v' => $S['v'], 'same' => true] : view($S, $h), JSON_UNESCAPED_UNICODE);
+  echo json_encode($v === $S['v'] ? ['v' => $S['v'], 'same' => true] : view($S, $h, $isAdm), JSON_UNESCAPED_UNICODE);
 } else {
-  $err = op($S, $a, $in, $h);
+  $err = op($S, $a, $in, $h, $isAdm);
   if ($err === null) {
     $S['v']++;
     $out = $S; $out['games'] = (object)$S['games']; $out['sec'] = (object)$S['sec'];
-    rewind($fp); ftruncate($fp, 0);
-    fwrite($fp, HEAD . json_encode($out, JSON_UNESCAPED_UNICODE));
-    fflush($fp);
+    $json = HEAD . json_encode($out, JSON_UNESCAPED_UNICODE);
+    // Erst vollstaendig daneben schreiben, dann umbenennen: so gibt es nie einen halben Stand.
+    $tmp = __DIR__ . '/turnier-state-tmp.php';
+    $ok = @file_put_contents($tmp, $json) === strlen($json) && @rename($tmp, $file);
+    if (!$ok) $ok = @file_put_contents($file, $json) === strlen($json);
+    if (!$ok) $err = 'storage';
+    elseif ($S['v'] % 10 === 0) @copy($file, $backup);
   }
-  $res = view($S, $h);
+  $isAdm = $S['admin'] === null || hash_equals($S['admin'], hash('sha256', 'turnier:' . $pin));
+  $res = view($S, $h, $isAdm);
   if ($err !== null) $res['err'] = $err;
   echo json_encode($res, JSON_UNESCAPED_UNICODE);
 }
-flock($fp, LOCK_UN);
-fclose($fp);
+flock($lock, LOCK_UN);
+fclose($lock);
