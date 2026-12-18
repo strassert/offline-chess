@@ -226,7 +226,7 @@ details.rnd.cur summary small{color:var(--yellow)}
 .g-top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid var(--line);padding-bottom:10px}
 .g-top h2{margin:0;font-size:clamp(30px,5vw,48px);line-height:1}
 .plates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:stretch}
-.plate{border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:#0000002b;display:flex;align-items:center;gap:12px;min-width:0;transition:border-color .2s,box-shadow .2s,opacity .2s}
+.plate{border:2px solid var(--line);border-radius:12px;min-height:118px;padding:10px 14px;background:#0000002b;display:flex;align-items:center;gap:12px;min-width:0;transition:border-color .2s,box-shadow .2s,opacity .2s}
 .plate.right{flex-direction:row-reverse;text-align:right}
 .plate.turn{border-color:var(--yellow);box-shadow:0 0 0 4px #f2cf5b30}
 .plate.won{border-color:var(--yellow);background:#f2cf5b1f}
@@ -236,15 +236,15 @@ details.rnd.cur summary small{color:var(--yellow)}
 .plate.turn .tok .num{border-color:var(--yellow)}
 .who{min-width:0;flex:1}
 .nm{font:700 clamp(20px,2.6vw,30px)/1.1 var(--display);overflow-wrap:anywhere}
-.info{color:var(--dim);font-size:15px;line-height:1.25}
+.info{color:var(--dim);font-size:15px;line-height:1.25;min-height:2.5em}
 .flag{font:600 13px/1.2 var(--label);letter-spacing:.09em;text-transform:uppercase;color:var(--yellow);min-height:1.2em}
 .plate.turn .flag::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-right:6px;animation:blink 1s ease-in-out infinite alternate}
 @keyframes blink{to{opacity:.25}}
-.g-mid{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;min-width:0}
-#g-status{font:700 clamp(20px,2.7vw,30px)/1.15 var(--display);text-wrap:balance}
+.g-mid{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;min-width:0;min-height:118px}
+#g-status{font:700 clamp(20px,2.7vw,30px)/1.15 var(--display);text-wrap:balance;min-height:2.3em;display:flex;align-items:center;justify-content:center}
 #g-status.you,#g-status.win{color:var(--yellow)}
-#g-status.win{font-size:clamp(28px,4.4vw,46px)}
-#g-sub{color:var(--dim);font-size:16px;text-wrap:balance}
+#g-status.win{font-size:clamp(24px,3.4vw,36px);min-height:1.92em}
+#g-sub{color:var(--dim);font-size:16px;line-height:1.3;text-wrap:balance;min-height:2.6em}
 #g-body{display:flex;flex-direction:column;align-items:center;gap:14px}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .game .btn.big{font-size:22px;padding:10px 28px}
@@ -253,7 +253,7 @@ details.rnd.cur summary small{color:var(--yellow)}
 details.more{color:var(--dim);text-align:center}
 details.more summary{cursor:pointer;font-size:16px}
 details.more .row{margin-top:10px}
-@media (max-width:760px){.plates{grid-template-columns:repeat(2,minmax(0,1fr))}.g-mid{grid-column:1/-1;grid-row:2}.tok{width:38px;height:38px}.plate{padding:8px 10px;gap:8px}.tok .num{font-size:18px}}
+@media (max-width:760px){.plates{grid-template-columns:repeat(2,minmax(0,1fr))}.g-mid{grid-column:1/-1;grid-row:2;min-height:0}.tok{width:38px;height:38px}.plate{padding:8px 10px;gap:8px;min-height:132px}.tok .num{font-size:18px}.info{min-height:3.75em}#g-status{min-height:3.45em}}
 
 /* Vier gewinnt: Holzgestell mit Kreidesteinen */
 .c4{--u:min(640px,calc((100vh - 350px)*7/6));--u:min(640px,calc((100dvh - 350px)*7/6));width:max(min(100%,var(--u)),min(100%,320px));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:14px;border-radius:20px;background:linear-gradient(160deg,#94693b,#5a3d24);box-shadow:inset 0 2px 0 #ffffff38,inset 0 -7px 0 #0005,0 16px 34px #0008}
@@ -1125,7 +1125,7 @@ function drawFox(m,body){
     const role=st.turn==='F'?'Fuchs':'Hennen';
     status=S.me===turn?(foxSel>=0?'Wohin? Tippe ein markiertes Feld.':'Du bist dran ('+role+'). Tippe einen Stein an.'):nameOf(turn)+' ist am Zug ('+role+').';
     if(st.turn==='F'&&moves.some(x=>x[2]>=0))status=S.me===turn?'Schlagzwang! Du musst eine Henne überspringen.':nameOf(turn)+' muss schlagen.';
-    if(leg===1)sub='Rückspiel mit getauschten Seiten. Das Hinspiel ging an '+nameOf(R.legs[0].win==='F'?doc.p[0]:doc.p[1])+'.';
+    if(leg===1)sub='Rückspiel, Seiten getauscht. Hinspiel: '+nameOf(R.legs[0].win==='F'?doc.p[0]:doc.p[1])+'.';
   }
   const fi='Fuchs · '+st.cap+' von 12 geschlagen',hi='Hennen · '+home+' von 9 im Stall, '+hens+' übrig';
   return{status,sub,toks:leg===0?[piece('fox'),piece('hen')]:[piece('hen'),piece('fox')],info:leg===0?[fi,hi]:[hi,fi],
