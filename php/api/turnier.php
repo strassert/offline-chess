@@ -1,0 +1,182 @@
+<?php
+// Stammtisch-Turnier (turnier.html): gemeinsamer Spielstand als Datei, keine Datenbank noetig.
+// Der Stand liegt neben diesem Skript in turnier-state.php. Die Datei beginnt mit einer PHP-Zeile,
+// die sofort abbricht, damit sie im Browser nichts verraet (dort liegen auch die Schiffe fuer
+// Schiffe versenken).
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+define('HEAD', "<?php exit; ?>\n");
+$GAMES = ['c4', 'bs', 'fox'];
+
+function ok_id($id) { return is_string($id) && preg_match('/^[a-z][a-zA-Z0-9]{0,7}$/', $id) === 1; }
+function ok_p($p) {
+  return is_array($p) && count($p) === 2 && isset($p[0], $p[1]) && is_int($p[0]) && is_int($p[1])
+    && $p[0] >= 0 && $p[0] < 8 && $p[1] >= 0 && $p[1] < 8 && $p[0] !== $p[1];
+}
+function ok_meta($m) {
+  global $GAMES;
+  if (!is_array($m) || !isset($m['rev'], $m['names'], $m['cfg']) || !is_int($m['rev'])) return false;
+  if (!is_array($m['names']) || count($m['names']) !== 8) return false;
+  foreach ($m['names'] as $n) if (!is_string($n) || strlen($n) > 80) return false;
+  if (!is_array($m['cfg']) || !isset($m['cfg']['g']) || !is_array($m['cfg']['g']) || count($m['cfg']['g']) !== 6) return false;
+  foreach ($m['cfg']['g'] as $g) if (!in_array($g, $GAMES, true)) return false;
+  if (!array_key_exists('groups', $m) || !array_key_exists('manual', $m) || !is_array($m['manual'])) return false;
+  if ($m['groups'] !== null) {
+    if (!is_array($m['groups']) || count($m['groups']) !== 2) return false;
+    foreach ($m['groups'] as $grp) {
+      if (!is_array($grp) || count($grp) !== 4) return false;
+      foreach ($grp as $x) if (!is_int($x)) return false;
+    }
+  }
+  return true;
+}
+function bs_valid($ships) {
+  if (!is_array($ships) || count($ships) !== 5) return false;
+  $lens = []; $all = [];
+  foreach ($ships as $s) {
+    if (!is_array($s)) return false;
+    $lens[] = count($s);
+    foreach ($s as $c) {
+      if (!is_int($c) || $c < 0 || $c > 99 || isset($all[$c])) return false;
+      $all[$c] = 1;
+    }
+  }
+  sort($lens);
+  return $lens === [2, 3, 3, 4, 5];
+}
+function side_of($S, $h, $p) {
+  if ($h === '') return -1;
+  for ($i = 0; $i < 2; $i++) if ($S['seats'][$p[$i]] === $h) return $i;
+  return -1;
+}
+function view($S, $h) {
+  $me = null; $seats = [];
+  foreach ($S['seats'] as $i => $x) { $seats[] = $x !== null; if ($h !== '' && $x === $h) $me = $i; }
+  $mine = [];
+  if ($me !== null) foreach ($S['sec'] as $id => $sec) {
+    if (!isset($S['games'][$id])) continue;
+    $side = array_search($me, $S['games'][$id]['p'], true);
+    if ($side !== false && isset($sec[$side]) && $sec[$side] !== null) $mine[$id] = $sec[$side];
+  }
+  return ['v' => $S['v'], 'meta' => $S['meta'], 'seats' => $seats, 'me' => $me,
+          'games' => (object)$S['games'], 'mine' => (object)$mine];
+}
+function op(&$S, $a, $in, $h) {
+  if ($a === 'claim') {
+    $s = isset($in['seat']) ? $in['seat'] : null;
+    if ($h === '' || !is_int($s) || $s < 0 || $s > 7) return 'bad';
+    foreach ($S['seats'] as $i => $x) if ($x === $h) $S['seats'][$i] = null;
+    $S['seats'][$s] = $h; return null;
+  }
+  if ($a === 'release') {
+    foreach ($S['seats'] as $i => $x) if ($x === $h) $S['seats'][$i] = null;
+    return null;
+  }
+  if ($a === 'meta') {
+    $m = isset($in['meta']) ? $in['meta'] : null;
+    if (!ok_meta($m)) return 'bad';
+    if (($S['meta'] ? $S['meta']['rev'] : 0) !== $m['rev'] - 1) return 'conflict';
+    $S['meta'] = $m; return null;
+  }
+  if ($a === 'reset') {
+    $m = isset($in['meta']) ? $in['meta'] : null;
+    if (!ok_meta($m)) return 'bad';
+    $S['meta'] = $m; $S['games'] = []; $S['sec'] = [];
+    if (!empty($in['seats'])) $S['seats'] = array_fill(0, 8, null);
+    return null;
+  }
+  if ($a === 'game') {
+    $id = isset($in['id']) ? $in['id'] : null;
+    if (!ok_id($id) || !array_key_exists('game', $in)) return 'bad';
+    $g = $in['game'];
+    if ($g === null) { unset($S['games'][$id], $S['sec'][$id]); return null; }
+    if (!is_array($g) || !isset($g['t'], $g['p'], $g['rev']) || ($g['t'] !== 'c4' && $g['t'] !== 'fox')
+        || !ok_p($g['p']) || !is_int($g['rev'])) return 'bad';
+    $cur = isset($S['games'][$id]) ? $S['games'][$id] : null;
+    $same = $cur && $cur['t'] === $g['t'] && $cur['p'][0] === $g['p'][0] && $cur['p'][1] === $g['p'][1];
+    if ($g['rev'] !== ($same ? $cur['rev'] + 1 : 1)) return 'conflict';
+    $S['games'][$id] = $g; unset($S['sec'][$id]); return null;
+  }
+  if ($a === 'bsplace') {
+    $id = isset($in['id']) ? $in['id'] : null;
+    $p = isset($in['p']) ? $in['p'] : null;
+    $ships = isset($in['ships']) ? $in['ships'] : null;
+    if (!ok_id($id) || !ok_p($p) || !bs_valid($ships)) return 'bad';
+    $side = side_of($S, $h, $p); if ($side < 0) return 'seat';
+    $g = isset($S['games'][$id]) ? $S['games'][$id] : null;
+    if (!($g && $g['t'] === 'bs' && $g['p'][0] === $p[0] && $g['p'][1] === $p[1])) {
+      $g = ['t' => 'bs', 'p' => [$p[0], $p[1]], 'ready' => [false, false], 'shots' => [[], []],
+            'sunk' => [[], []], 'turn' => 0, 'win' => null, 'rev' => 0];
+      $S['sec'][$id] = [null, null];
+    }
+    if ($g['ready'][0] && $g['ready'][1]) return 'late';
+    $clean = []; foreach ($ships as $s) $clean[] = array_values($s);
+    $S['sec'][$id][$side] = $clean;
+    $g['ready'][$side] = true; $g['rev']++;
+    $S['games'][$id] = $g; return null;
+  }
+  if ($a === 'bsshoot') {
+    $id = isset($in['id']) ? $in['id'] : null;
+    $c = isset($in['cell']) ? $in['cell'] : null;
+    if (!ok_id($id) || !isset($S['games'][$id], $S['sec'][$id]) || !is_int($c) || $c < 0 || $c > 99) return 'bad';
+    $g = $S['games'][$id];
+    if ($g['t'] !== 'bs') return 'bad';
+    if (!($g['ready'][0] && $g['ready'][1]) || $g['win'] !== null) return 'late';
+    $side = side_of($S, $h, $g['p']); if ($side < 0) return 'seat';
+    if ($side !== $g['turn']) return 'turn';
+    foreach ($g['shots'][$side] as $s) if ($s[0] === $c) return 'bad';
+    $ship = null;
+    foreach ($S['sec'][$id][1 - $side] as $s) if (in_array($c, $s, true)) { $ship = $s; break; }
+    $g['shots'][$side][] = [$c, $ship ? 1 : 0];
+    if ($ship) {
+      $hits = [];
+      foreach ($g['shots'][$side] as $s) if ($s[1]) $hits[$s[0]] = 1;
+      $all = true;
+      foreach ($ship as $x) if (!isset($hits[$x])) { $all = false; break; }
+      if ($all) {
+        $g['sunk'][1 - $side][] = $ship;
+        if (count($g['sunk'][1 - $side]) === 5) { $g['win'] = $side; $g['reveal'] = $S['sec'][$id]; }
+      }
+    } else {
+      $g['turn'] = 1 - $side;
+    }
+    $g['rev']++;
+    $S['games'][$id] = $g; return null;
+  }
+  return 'bad';
+}
+
+$raw = file_get_contents('php://input');
+if (strlen($raw) > 200000) { echo '{"err":"bad"}'; exit; }
+$in = json_decode($raw, true);
+if (!is_array($in)) $in = [];
+$a = isset($_GET['a']) ? (string)$_GET['a'] : 'get';
+$h = (isset($in['tok']) && is_string($in['tok']) && $in['tok'] !== '') ? hash('sha256', $in['tok']) : '';
+
+$fp = @fopen(__DIR__ . '/turnier-state.php', 'c+');
+if (!$fp) { echo '{"err":"storage"}'; exit; }
+flock($fp, $a === 'get' ? LOCK_SH : LOCK_EX);
+$txt = stream_get_contents($fp);
+$S = strlen($txt) > strlen(HEAD) ? json_decode(substr($txt, strlen(HEAD)), true) : null;
+if (!is_array($S) || !isset($S['v'], $S['seats'], $S['games'], $S['sec'])) {
+  $S = ['v' => 1, 'meta' => null, 'seats' => array_fill(0, 8, null), 'games' => [], 'sec' => []];
+}
+
+if ($a === 'get') {
+  $v = isset($in['v']) && is_int($in['v']) ? $in['v'] : 0;
+  echo json_encode($v === $S['v'] ? ['v' => $S['v'], 'same' => true] : view($S, $h), JSON_UNESCAPED_UNICODE);
+} else {
+  $err = op($S, $a, $in, $h);
+  if ($err === null) {
+    $S['v']++;
+    $out = $S; $out['games'] = (object)$S['games']; $out['sec'] = (object)$S['sec'];
+    rewind($fp); ftruncate($fp, 0);
+    fwrite($fp, HEAD . json_encode($out, JSON_UNESCAPED_UNICODE));
+    fflush($fp);
+  }
+  $res = view($S, $h);
+  if ($err !== null) $res['err'] = $err;
+  echo json_encode($res, JSON_UNESCAPED_UNICODE);
+}
+flock($fp, LOCK_UN);
+fclose($fp);
