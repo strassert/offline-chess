@@ -106,7 +106,7 @@ if "!PULLRC!"=="0" (
 echo.
 echo === Dateien pruefen ===
 set "MISSING="
-for %%F in (chess.html vier.html dashboard.html manifest.webmanifest sw.js icon-192.png icon-512.png apple-touch-icon.png php\.htaccess php\api\state.php php\api\hist.php php\api\speed.php php\api\muell.php php\api\health.php php\api\reset.php php\api\.htaccess) do (
+for %%F in (chess.html vier.html dashboard.html manifest.webmanifest sw.js icon-192.png icon-512.png apple-touch-icon.png php\.htaccess php\api\state.php php\api\hist.php php\api\speed.php php\api\muell.php php\api\health.php php\api\reset.php php\api\turnier.php php\api\.htaccess) do (
   if not exist "%ROOT%\%%F" set "MISSING=!MISSING! %%F"
 )
 if not "!MISSING!"=="" (
@@ -192,6 +192,7 @@ if defined WITHENGINE (
 >> "%LIST%" echo put muell.php
 >> "%LIST%" echo put health.php
 >> "%LIST%" echo put reset.php
+>> "%LIST%" echo put turnier.php
 >> "%LIST%" echo put .htaccess .htaccess
 rem Schreibrecht fuer die Zustandsdatei; scheitert auf manchen Tarifen - egal
 >> "%LIST%" echo -chmod 777 .
@@ -263,6 +264,7 @@ if defined WITHENGINE (
 >> "%WS%" echo put muell.php
 >> "%WS%" echo put health.php
 >> "%WS%" echo put reset.php
+>> "%WS%" echo put turnier.php
 >> "%WS%" echo put .htaccess .htaccess
 >> "%WS%" echo chmod 777 .
 >> "%WS%" echo exit
@@ -288,6 +290,7 @@ echo.
 echo   Startseite:   https://%SFTP_HOST%/
 echo   Schach:       https://%SFTP_HOST%/chess.html
 echo   Vier gewinnt: https://%SFTP_HOST%/vier.html
+echo   Turnier:      https://%SFTP_HOST%/turnier.html
 echo   Pruefen:      https://%SFTP_HOST%/api/health.php
 echo                 muss {"ok":true,...,"writable":true} liefern.
 echo.

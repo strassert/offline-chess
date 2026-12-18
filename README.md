@@ -10,6 +10,7 @@ AR-Webserver einer B&R-SPS. Läuft komplett offline, ohne externe Bibliotheken.
 | `chess.html` | Das Spiel – vollständige Schachregeln, Zugliste, Undo, Brett drehen |
 | `vier.html` | Vier gewinnt – dieselbe Lobby, Uhr und Auswertung wie beim Schach, aber mit eingebautem Löser statt Engine-Datei (siehe [Vier gewinnt](#vier-gewinnt)) |
 | `zug.html` | Zugsimulator (Shinkansen, S-Bahn Salzburg) – klassisch oder Kindermodus (3+); Einzeldatei, aus [strassert/Test](https://github.com/strassert/Test) gebaut via `build-zug.js` |
+| `turnier.html` | Stammtisch-Turnier für acht Spieler: zwei Vierergruppen, danach K.-o. mit Platzierungsspielen; Vier gewinnt, Schiffe versenken und Fuchs und Henne werden direkt gegeneinander gespielt. **Nur Webhosting** – braucht `php/api/turnier.php`, sonst läuft es als Testmodus im Browser |
 | `build-zug.js` | baut `zug.html` neu aus den Quellen des Zugsimulators (`node build-zug.js`) |
 | `dashboard.html` | Startseite fürs Webhosting: Anwendungen, dazu Wetter und Abfuhrtermine (siehe [README-WEBHOSTING](README-WEBHOSTING.md#startseite)) |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | damit die Startseite auf dem Handy als App abgelegt werden kann |

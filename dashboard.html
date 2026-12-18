@@ -275,7 +275,9 @@ const APPS=[
   { name:'Vier gewinnt', datei:'vier.html', icon:'vier',
     text:'Vier in eine Reihe - zwei Rechner, Zuschauer, Uhr und Auswertung.' },
   { name:'Zugsimulator', datei:'zug.html', icon:'zug',
-    text:'Shinkansen auf der S-Bahn Salzburg - klassisch oder Kindermodus (3+).' }
+    text:'Shinkansen auf der S-Bahn Salzburg - klassisch oder Kindermodus (3+).' },
+  { name:'Stammtisch-Turnier', datei:'turnier.html', icon:'turnier',
+    text:'Acht Spieler, Gruppenphase und K.-o. - Vier gewinnt, Schiffe versenken, Fuchs und Henne.' }
 ];
 
 /* ---------- Wettersymbole (WMO-Schlüssel) ---------- */
@@ -374,7 +376,11 @@ const APPICON={
     '<path d="M4 15V8a3 3 0 0 1 3-3h6l6 5.5V15"/>'+
     '<path d="M4 11.5h11"/><rect x="6" y="7.4" width="6" height="3.4" rx="0.7"/>'+
     '<path d="M3 15h18"/>'+
-    '<circle cx="8" cy="18" r="1.7"/><circle cx="15.5" cy="18" r="1.7"/></svg>'
+    '<circle cx="8" cy="18" r="1.7"/><circle cx="15.5" cy="18" r="1.7"/></svg>',
+  turnier:'<svg viewBox="0 0 24 24" fill="none" stroke="#e8d3a8" stroke-width="1.7" '+
+    'stroke-linecap="round" stroke-linejoin="round">'+
+    '<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 5.5H5a3 3 0 0 0 3 4M16 5.5h3a3 3 0 0 1-3 4"/>'+
+    '<path d="M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/></svg>'
 };
 function zeigeApps(){
   const box=el('apps');
