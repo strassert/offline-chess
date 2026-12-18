@@ -21,6 +21,10 @@ function ok_meta($m) {
   if (!is_array($m['cfg']) || !isset($m['cfg']['g']) || !is_array($m['cfg']['g']) || count($m['cfg']['g']) !== 6) return false;
   foreach ($m['cfg']['g'] as $g) if (!in_array($g, $GAMES, true)) return false;
   if (!array_key_exists('groups', $m) || !array_key_exists('manual', $m) || !is_array($m['manual'])) return false;
+  if (isset($m['bots'])) {
+    if (!is_array($m['bots']) || count($m['bots']) !== 8) return false;
+    foreach ($m['bots'] as $b) if (!is_bool($b)) return false;
+  }
   if ($m['groups'] !== null) {
     if (!is_array($m['groups']) || count($m['groups']) !== 2) return false;
     foreach ($m['groups'] as $grp) {
@@ -43,6 +47,37 @@ function bs_valid($ships) {
   }
   sort($lens);
   return $lens === [2, 3, 3, 4, 5];
+}
+function is_bot($S, $i) {
+  return is_int($i) && $i >= 0 && $i < 8 && is_array($S['meta']) && isset($S['meta']['bots'][$i]) && $S['meta']['bots'][$i] === true;
+}
+// Zufaellige Flotte 5-4-3-3-2, Schiffe beruehren sich nicht. Fuer Bots wuerfelt der Server,
+// damit kein Geraet ihre Aufstellung kennt.
+function bs_random() {
+  while (true) {
+    $occ = []; $ships = []; $ok = true;
+    foreach ([5, 4, 3, 3, 2] as $L) {
+      $placed = false;
+      for ($t = 0; $t < 200 && !$placed; $t++) {
+        $hor = mt_rand(0, 1) === 1;
+        $x = mt_rand(0, $hor ? 10 - $L : 9);
+        $y = mt_rand(0, $hor ? 9 : 10 - $L);
+        $cells = [];
+        for ($k = 0; $k < $L; $k++) $cells[] = ($y + ($hor ? 0 : $k)) * 10 + $x + ($hor ? $k : 0);
+        $free = true;
+        foreach ($cells as $c) {
+          $cx = $c % 10; $cy = intdiv($c, 10);
+          for ($dy = -1; $dy <= 1; $dy++) for ($dx = -1; $dx <= 1; $dx++) {
+            $nx = $cx + $dx; $ny = $cy + $dy;
+            if ($nx >= 0 && $nx < 10 && $ny >= 0 && $ny < 10 && isset($occ[$ny * 10 + $nx])) $free = false;
+          }
+        }
+        if ($free) { foreach ($cells as $c) $occ[$c] = 1; $ships[] = $cells; $placed = true; }
+      }
+      if (!$placed) { $ok = false; break; }
+    }
+    if ($ok) return $ships;
+  }
 }
 function side_of($S, $h, $p) {
   if ($h === '') return -1;
@@ -101,8 +136,12 @@ function op(&$S, $a, $in, $h) {
     $id = isset($in['id']) ? $in['id'] : null;
     $p = isset($in['p']) ? $in['p'] : null;
     $ships = isset($in['ships']) ? $in['ships'] : null;
-    if (!ok_id($id) || !ok_p($p) || !bs_valid($ships)) return 'bad';
-    $side = side_of($S, $h, $p); if ($side < 0) return 'seat';
+    if (!ok_id($id) || !ok_p($p)) return 'bad';
+    $bot = -1;
+    if (isset($in['bot']) && is_bot($S, $in['bot'])) { $k = array_search($in['bot'], $p, true); if ($k !== false) $bot = $k; }
+    if ($bot < 0 && !bs_valid($ships)) return 'bad';
+    $side = $bot >= 0 ? $bot : side_of($S, $h, $p); if ($side < 0) return 'seat';
+    if ($bot >= 0) $ships = bs_random();
     $g = isset($S['games'][$id]) ? $S['games'][$id] : null;
     if (!($g && $g['t'] === 'bs' && $g['p'][0] === $p[0] && $g['p'][1] === $p[1])) {
       $g = ['t' => 'bs', 'p' => [$p[0], $p[1]], 'ready' => [false, false], 'shots' => [[], []],
@@ -110,6 +149,7 @@ function op(&$S, $a, $in, $h) {
       $S['sec'][$id] = [null, null];
     }
     if ($g['ready'][0] && $g['ready'][1]) return 'late';
+    if ($bot >= 0 && $g['ready'][$side]) return 'late';
     $clean = []; foreach ($ships as $s) $clean[] = array_values($s);
     $S['sec'][$id][$side] = $clean;
     $g['ready'][$side] = true; $g['rev']++;
@@ -122,7 +162,9 @@ function op(&$S, $a, $in, $h) {
     $g = $S['games'][$id];
     if ($g['t'] !== 'bs') return 'bad';
     if (!($g['ready'][0] && $g['ready'][1]) || $g['win'] !== null) return 'late';
-    $side = side_of($S, $h, $g['p']); if ($side < 0) return 'seat';
+    $side = side_of($S, $h, $g['p']);
+    if (isset($in['as']) && is_bot($S, $in['as'])) { $k = array_search($in['as'], $g['p'], true); if ($k !== false) $side = $k; }
+    if ($side < 0) return 'seat';
     if ($side !== $g['turn']) return 'turn';
     foreach ($g['shots'][$side] as $s) if ($s[0] === $c) return 'bad';
     $ship = null;
