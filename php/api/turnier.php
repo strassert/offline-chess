@@ -112,6 +112,21 @@ function op(&$S, $a, $in, $h, $isAdm) {
     if (is_bot($S, $s)) { $S['meta']['bots'][$s] = false; $S['meta']['rev']++; }
     return null;
   }
+  if ($a === 'name') {
+    // Wer einen Platz hat, darf den eigenen Namen eintragen
+    $s = -1;
+    if ($h !== '') foreach ($S['seats'] as $i => $x) if ($x === $h) $s = $i;
+    if ($s < 0) return 'seat';
+    if (!isset($in['name']) || !is_string($in['name'])) return 'bad';
+    $n = trim($in['name']);
+    $n = function_exists('mb_substr') ? mb_substr($n, 0, 18, 'UTF-8') : substr($n, 0, 18);
+    if (!is_array($S['meta'])) {
+      $S['meta'] = ['rev' => 0, 'names' => array_fill(0, 8, ''), 'bots' => array_fill(0, 8, false), 'groups' => null,
+                    'cfg' => ['g' => ['c4', 'bs', 'fox', 'c4', 'bs', 'fox']], 'manual' => []];
+    }
+    $S['meta']['names'][$s] = trim($n); $S['meta']['rev']++;
+    return null;
+  }
   if ($a === 'admin') {
     if (!$isAdm) return 'admin';
     $np = isset($in['newpin']) ? $in['newpin'] : null;
