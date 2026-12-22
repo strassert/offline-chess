@@ -11,7 +11,8 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 define('HEAD', "<?php exit; ?>\n");
-$GAMES = ['c4', 'bs', 'fox'];
+$GAMES = ['c4', 'bs', 'fox', 'pk'];
+define('LOGOS_N', 24);
 
 function ok_id($id) { return is_string($id) && preg_match('/^[a-z][a-zA-Z0-9]{0,7}$/', $id) === 1; }
 function ok_p($p) {
@@ -29,6 +30,10 @@ function ok_meta($m) {
   if (isset($m['bots'])) {
     if (!is_array($m['bots']) || count($m['bots']) !== 8) return false;
     foreach ($m['bots'] as $b) if (!is_bool($b)) return false;
+  }
+  if (isset($m['logos'])) {
+    if (!is_array($m['logos']) || count($m['logos']) !== 8) return false;
+    foreach ($m['logos'] as $x) if (!is_int($x) || $x < 0 || $x >= LOGOS_N) return false;
   }
   if ($m['groups'] !== null) {
     if (!is_array($m['groups']) || count($m['groups']) !== 2) return false;
@@ -84,6 +89,17 @@ function bs_random() {
     if ($ok) return $ships;
   }
 }
+// Elfmeterschiessen: Tore, Schuesse und Sieger aus der Liste [Schuss, Sprung, Powerschuss, Tor]
+function pk_state($k) {
+  $g = [0, 0]; $n = [0, 0]; $used = [false, false]; $win = null;
+  foreach ($k as $i => $x) { $s = $i % 2; $n[$s]++; if ($x[3]) $g[$s]++; if ($x[2]) $used[$s] = true; }
+  if ($n[0] <= 5 && $n[1] <= 5) {
+    if ($g[0] > $g[1] + 5 - $n[1]) $win = 0;
+    elseif ($g[1] > $g[0] + 5 - $n[0]) $win = 1;
+  }
+  if ($win === null && $n[0] === $n[1] && $n[0] >= 5 && $g[0] !== $g[1]) $win = $g[0] > $g[1] ? 0 : 1;
+  return ['used' => $used, 'win' => $win, 'shooter' => count($k) % 2];
+}
 function side_of($S, $h, $p) {
   if ($h === '') return -1;
   for ($i = 0; $i < 2; $i++) if ($S['seats'][$p[$i]] === $h) return $i;
@@ -99,14 +115,14 @@ function view($S, $h, $isAdm) {
     if ($side !== false && isset($sec[$side]) && $sec[$side] !== null) $mine[$id] = $sec[$side];
   }
   return ['v' => $S['v'], 'meta' => $S['meta'], 'seats' => $seats, 'me' => $me,
-          'games' => (object)$S['games'], 'mine' => (object)$mine,
+          'games' => (object)$S['games'], 'mine' => (object)$mine, 'votes' => $S['votes'],
           'adm' => [isset($S['admin']) && $S['admin'] !== null, $isAdm]];
 }
 function op(&$S, $a, $in, $h, $isAdm) {
   if ($a === 'claim') {
     $s = isset($in['seat']) ? $in['seat'] : null;
     if ($h === '' || !is_int($s) || $s < 0 || $s > 7) return 'bad';
-    foreach ($S['seats'] as $i => $x) if ($x === $h) $S['seats'][$i] = null;
+    foreach ($S['seats'] as $i => $x) if ($x === $h) { $S['seats'][$i] = null; if ($i !== $s) $S['votes'][$i] = null; }
     $S['seats'][$s] = $h;
     // Wer einen Bot-Platz nimmt, uebernimmt ihn
     if (is_bot($S, $s)) { $S['meta']['bots'][$s] = false; $S['meta']['rev']++; }
@@ -121,10 +137,34 @@ function op(&$S, $a, $in, $h, $isAdm) {
     $n = trim($in['name']);
     $n = function_exists('mb_substr') ? mb_substr($n, 0, 18, 'UTF-8') : substr($n, 0, 18);
     if (!is_array($S['meta'])) {
-      $S['meta'] = ['rev' => 0, 'names' => array_fill(0, 8, ''), 'bots' => array_fill(0, 8, false), 'groups' => null,
+      $S['meta'] = ['rev' => 0, 'names' => array_fill(0, 8, ''), 'bots' => array_fill(0, 8, false), 'logos' => [0, 1, 2, 3, 4, 5, 6, 7], 'groups' => null,
                     'cfg' => ['g' => ['c4', 'bs', 'fox', 'c4', 'bs', 'fox']], 'manual' => []];
     }
+    if (array_key_exists('logo', $in)) {
+      $l = $in['logo'];
+      if (!is_int($l) || $l < 0 || $l >= LOGOS_N) return 'bad';
+      // Jedes Logo gibt es nur einmal. Liegt es auf einem Platz ohne Mitspieler, wird getauscht.
+      $L = isset($S['meta']['logos']) ? $S['meta']['logos'] : [0, 1, 2, 3, 4, 5, 6, 7];
+      foreach ($L as $j => $x) if ($j !== $s && $x === $l) {
+        if ($S['seats'][$j] !== null) return 'logo';
+        $L[$j] = $L[$s];
+      }
+      $L[$s] = $l; $S['meta']['logos'] = $L;
+    }
     $S['meta']['names'][$s] = trim($n); $S['meta']['rev']++;
+    return null;
+  }
+  if ($a === 'vote') {
+    // Vor der Auslosung stimmt jeder Mitspieler ab, welche Spiele ihm gefallen
+    global $GAMES;
+    $s = -1;
+    if ($h !== '') foreach ($S['seats'] as $i => $x) if ($x === $h) $s = $i;
+    if ($s < 0) return 'seat';
+    $g = isset($in['games']) ? $in['games'] : null;
+    if (!is_array($g) || count($g) > 20) return 'bad';
+    foreach ($g as $k) if (!in_array($k, $GAMES, true)) return 'bad';
+    if (is_array($S['meta']) && $S['meta']['groups'] !== null) return 'late';
+    $S['votes'][$s] = array_values(array_unique($g));
     return null;
   }
   if ($a === 'admin') {
@@ -135,7 +175,7 @@ function op(&$S, $a, $in, $h, $isAdm) {
     return null;
   }
   if ($a === 'release') {
-    foreach ($S['seats'] as $i => $x) if ($x === $h) $S['seats'][$i] = null;
+    foreach ($S['seats'] as $i => $x) if ($x === $h) { $S['seats'][$i] = null; $S['votes'][$i] = null; }
     return null;
   }
   if ($a === 'meta') {
@@ -150,7 +190,7 @@ function op(&$S, $a, $in, $h, $isAdm) {
     $m = isset($in['meta']) ? $in['meta'] : null;
     if (!ok_meta($m)) return 'bad';
     $S['meta'] = $m; $S['games'] = []; $S['sec'] = [];
-    if (!empty($in['seats'])) $S['seats'] = array_fill(0, 8, null);
+    if (!empty($in['seats'])) { $S['seats'] = array_fill(0, 8, null); $S['votes'] = array_fill(0, 8, null); }
     return null;
   }
   if ($a === 'game') {
@@ -221,6 +261,39 @@ function op(&$S, $a, $in, $h, $isAdm) {
     $g['rev']++;
     $S['games'][$id] = $g; return null;
   }
+  if ($a === 'pkpick') {
+    // Elfmeterschiessen: beide waehlen gleichzeitig und verdeckt. Erst wenn beide Wahlen da sind,
+    // steht das Ergebnis im Spielstand.
+    $id = isset($in['id']) ? $in['id'] : null;
+    $p = isset($in['p']) ? $in['p'] : null;
+    $z = isset($in['z']) ? $in['z'] : null;
+    $n = isset($in['n']) ? $in['n'] : null;
+    if (!ok_id($id) || !ok_p($p) || !is_int($z) || $z < 0 || $z > 5 || !is_int($n)) return 'bad';
+    $side = side_of($S, $h, $p);
+    if (isset($in['as']) && is_bot($S, $in['as'])) { $k = array_search($in['as'], $p, true); if ($k !== false) $side = $k; }
+    if ($side < 0) return 'seat';
+    $g = isset($S['games'][$id]) ? $S['games'][$id] : null;
+    if (!($g && $g['t'] === 'pk' && $g['p'][0] === $p[0] && $g['p'][1] === $p[1])) {
+      if ($n !== 0) return 'late';
+      $g = ['t' => 'pk', 'p' => [$p[0], $p[1]], 'k' => [], 'got' => [false, false], 'win' => null, 'rev' => 0];
+      $S['sec'][$id] = [null, null];
+    }
+    if ($g['win'] !== null || $n !== count($g['k']) || $g['got'][$side]) return 'late';
+    $st = pk_state($g['k']); $o = $st['shooter'];
+    $pow = isset($in['pow']) && $in['pow'] === true && $side === $o && !$st['used'][$side];
+    $S['sec'][$id][$side] = [$z, $pow];
+    $g['got'][$side] = true;
+    if ($g['got'][0] && $g['got'][1]) {
+      $shot = $S['sec'][$id][$o]; $save = $S['sec'][$id][1 - $o];
+      // Gehalten: richtiges Feld immer, richtige Seite bei falscher Hoehe jedes zweite Mal (Powerschuss nie)
+      $held = $shot[0] === $save[0] || (!$shot[1] && $shot[0] % 3 === $save[0] % 3 && mt_rand(0, 1) === 1);
+      $g['k'][] = [$shot[0], $save[0], $shot[1], !$held];
+      $g['got'] = [false, false]; $S['sec'][$id] = [null, null];
+      $g['win'] = pk_state($g['k'])['win'];
+    }
+    $g['rev']++;
+    $S['games'][$id] = $g; return null;
+  }
   return 'bad';
 }
 
@@ -250,6 +323,7 @@ $S = load_state($file);
 if ($S === null) $S = load_state($backup);
 if ($S === null) $S = ['v' => 1, 'meta' => null, 'seats' => array_fill(0, 8, null), 'games' => [], 'sec' => [], 'admin' => null];
 if (!array_key_exists('admin', $S)) $S['admin'] = null;
+if (!isset($S['votes']) || !is_array($S['votes']) || count($S['votes']) !== 8) $S['votes'] = array_fill(0, 8, null);
 
 $pin = (isset($in['pin']) && is_string($in['pin'])) ? $in['pin'] : '';
 $isAdm = $S['admin'] === null || hash_equals($S['admin'], hash('sha256', 'turnier:' . $pin));

@@ -13,7 +13,7 @@ Getestet gegen Apache 2 mit PHP/FPM (z. B. cablelink `[CL MSP] Linux`).
 | `dashboard.html` | Wurzel als `index.html` | 35 KB |
 | `chess.html` | Wurzel | ~220 KB |
 | `vier.html` | Wurzel | ~90 KB |
-| `turnier.html` | Wurzel | ~110 KB |
+| `turnier.html` | Wurzel | ~170 KB |
 | `zug.html` und jede weitere `.html` im Projektordner | Wurzel | je nach Datei |
 | `manifest.webmanifest`, `sw.js` | Wurzel – für „Zum Startbildschirm" | 2 KB |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Wurzel | 23 KB |
@@ -65,7 +65,7 @@ Browser liefert deshalb nichts, obwohl dort auch die Schiffe für Schiffe
 versenken liegen. Zeigt die Seite oben „Testmodus ohne Server", erreicht sie
 den Endpunkt nicht.
 
-**Turnierleitung:** Im Reiter „Turnierleitung" lässt sich eine PIN festlegen.
+**Turnierleitung:** Über „Turnierleitung" oben rechts lässt sich eine PIN festlegen.
 Danach dürfen nur angemeldete Geräte Namen, Bots, Auslosung und Ergebnisse
 ändern oder Partien neu starten; spielen kann weiterhin jeder. Gespeichert wird
 nur ein Hash. PIN vergessen: `api/turnier-state.php` und
