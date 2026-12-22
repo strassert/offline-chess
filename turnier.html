@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#092821">
 <title>Stammtisch-Turnier</title>
-<meta name="claude:search" content="Spiele-Turnier für acht Spieler: zwei Vierergruppen, danach Finalrunde mit Platzierungsspielen, sodass alle bis zum Schluss spielen. Vier gewinnt, Schiffe versenken, Fuchs und Henne und Elfmeterschießen werden direkt auf der Seite gegeneinander oder gegen den Computer gespielt. Vor der Auslosung stimmen alle über die Spiele ab, jeder wählt Name und Logo, Ergebnisse landen von selbst in Tabelle und Turnierbaum. Tannengrün mit goldenem Pokal und Tier-Avataren. Auch: Bracket, Turnierbaum, Spieleabend, Battleship, Connect Four.">
+<meta name="claude:search" content="Spiele-Turnier für acht Spieler: zwei Vierergruppen, danach Finalrunde mit Platzierungsspielen, sodass alle bis zum Schluss spielen. Vier gewinnt, Schiffe versenken, Fuchs und Henne, Elfmeterschießen und die Quizduelle Karriere raten, Höher oder tiefer und Schmäh werden direkt auf der Seite gegeneinander oder gegen den Computer gespielt. Vor der Auslosung stimmen alle über die Spiele ab, jeder wählt Name und Logo, Ergebnisse landen von selbst in Tabelle und Turnierbaum. Tannengrün mit goldenem Pokal und Tier-Avataren. Auch: Fußballquiz, Bracket, Turnierbaum, Spieleabend, Battleship, Connect Four.">
 <style>
 /* Hülle nach der Astra-Fassung: dunkles Tannengrün, Georgia für Überschriften, Gold für die eine Hauptaktion und "am Zug".
    In den Spielen zusätzlich Türkis = hier kannst du hintippen, Korallrot = Treffer. */
@@ -141,7 +141,7 @@ input::placeholder{color:var(--dim);opacity:.8}
 input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--gold);margin:0;flex:none}
 .field{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:10px;margin:9px 0}
 label{font-size:15px;color:#dfeadf}.field label{display:flex;gap:7px;align-items:center;cursor:pointer;min-height:44px}
-.plan{display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:12px;margin:10px 0}
+.plan{display:grid;grid-template-columns:8.2em minmax(0,1fr);align-items:center;gap:12px;margin:10px 0;min-height:46px}.plan b{color:var(--text);font-weight:650}.plan b:empty{display:none}
 
 /* Dialog und Meldung */
 dialog{color:var(--text);border:1px solid var(--stroke);border-radius:19px;background:var(--panel);width:min(480px,93%);max-height:90vh;max-height:90svh;padding:27px;overflow:auto}
@@ -223,7 +223,7 @@ nav button{padding:8px 0 10px;font-size:clamp(14px,3.9vw,16px)}nav .profile{orde
 .tree,.tree.two{grid-template-columns:minmax(0,1fr);gap:14px}.tree>span{display:none}.pair::after,.node.fed::before{display:none}
 .round-head{min-height:0}.slots,.solo{display:block}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:0 8px}
 .node{font-size:15px;height:calc(100% - 12px)}.node .person{min-height:26px}.node .src{font-size:14px}.node .top{flex-wrap:wrap}
-.field{grid-template-columns:30px minmax(0,1fr) auto;gap:8px}.field label{font-size:14px}.plan{grid-template-columns:1fr 1.35fr}
+.field{grid-template-columns:30px minmax(0,1fr) auto;gap:8px}.field label{font-size:14px}.plan{grid-template-columns:minmax(0,1fr);gap:3px;margin:12px 0;min-height:0}
 input,select{font-size:16px;padding:9px}
 .g-top .outline{padding:8px 12px}.g-ttl{display:contents}.g-ttl h2{grid-row:1;grid-column:2;font-size:clamp(17px,5vw,22px)}.g-ttl .kicker{grid-row:2;grid-column:1/4;letter-spacing:.08em}.g-top{gap:0 4px}.g-top .quiet,.g-top .outline{font-size:15px}
 .duel{gap:7px}.contender{height:58px;padding:6px 9px;gap:9px;border-radius:12px}.contender .avatar,.contender .pc{width:36px;height:36px}.contender .pill{display:none}
@@ -256,12 +256,22 @@ dialog.dlg-wide{width:min(620px,94%)}
 .vote-open{margin-top:14px}
 .own{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
 select:disabled{opacity:.7}
-dialog .plan-l{margin-top:12px}dialog .plan-l li{align-items:center;justify-content:flex-start}dialog .plan-l span{margin-left:auto}dialog .plan-l .gi{width:32px;height:32px}
+dialog .plan-l{margin-top:12px}dialog .plan-l li{align-items:center;justify-content:flex-start}dialog .plan-l span{margin-left:auto;white-space:nowrap}dialog .plan-l .gi{width:32px;height:32px}
 @media (hover:hover){.vote:enabled:hover{border-color:#ffc663bc}}
 @media (max-width:650px){
 .votes{grid-template-columns:minmax(0,1fr);gap:9px}.vote{min-height:0;padding:11px 12px;gap:12px;grid-template-columns:44px minmax(0,1fr) 30px}.vote.fixed{grid-template-columns:44px minmax(0,1fr)}.gi{width:44px;height:44px}
 .logos{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.me-row .avatar{width:66px}dialog{padding:20px 18px}
 }
+
+/* Vor der Auslosung */
+.welcome{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}.welcome.ribbon{padding:20px 26px}.welcome h1{font-size:clamp(30px,3.4vw,42px);margin:5px 0 6px}.welcome h2{margin:0 0 4px}.welcome>div{min-width:0;flex:1 1 300px}
+.vote-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px;margin-bottom:8px}.vote-head h2{margin:0}.vote-head span{color:var(--gold);font-weight:700;font-size:15px}
+.vote .var{display:table;margin:5px 0 4px}
+@media (max-width:650px){
+.welcome.ribbon{padding:14px 16px}.welcome>div{flex-basis:100%}.welcome .go{width:100%}.welcome h1{margin:3px 0 4px}.welcome.ribbon{gap:10px}
+#land .hero{min-height:150px}#land .hero .copy{padding:16px 0 12px}#land .seat{min-height:74px;padding:9px}#land .watch{margin:10px auto 12px}#land .stats{padding-top:12px}
+}
+.podium .spread>small{white-space:nowrap}
 </style>
 <style>
 /* Vier gewinnt */
@@ -393,6 +403,67 @@ button.sq{cursor:crosshair}
 .pk-dots{gap:4px}.pk-dots i{width:13px;height:13px}
 .pk-shot{flex:1 1 calc(50% - 8px)}
 }
+
+/* Quizduelle: Karriere raten, Höher oder tiefer, Schmäh */
+.var{font:700 13px/1 var(--ui);font-style:normal;letter-spacing:0;color:var(--gold);border:1px solid #ffca6566;border-radius:6px;padding:3px 7px;display:inline-block;white-space:nowrap;vertical-align:2px}
+.is-quiz .info{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+.qz{width:min(100%,900px);display:flex;flex-direction:column;gap:14px}
+.qz-head{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;align-items:center;gap:14px;min-height:30px;font-variant-numeric:tabular-nums}
+.qz-head b{white-space:nowrap}.qz-sek{font:700 21px/1 var(--ui);text-align:right}
+.qz-uhr{height:10px;border-radius:9px;background:#ffffff17;overflow:hidden}.qz-uhr i{display:block;height:100%;border-radius:9px;background:var(--aqua);transform-origin:left;transition:transform .1s linear}.qz-uhr .knapp{background:var(--coral)}
+.qz-head.aus .qz-uhr{visibility:hidden}
+.qz-card{border:1px solid var(--stroke);border-radius:16px;background:radial-gradient(ellipse at top right,#295d46,transparent 70%),var(--panel);padding:20px 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.qz-card>div{min-width:0}.qz-card h3{margin:0 0 4px;font:700 clamp(24px,3vw,32px)/1.1 var(--serif);letter-spacing:-.02em}.qz-card h3 small{font:700 15px/1.3 var(--ui);color:var(--gold);letter-spacing:0;display:inline-block}
+.qz-start .gi{width:74px;height:74px}.qz-start>div{flex:1}.qz-card .go{flex:none;white-space:nowrap}
+.qz-wer{display:flex;align-items:center;gap:9px;margin-top:9px;color:var(--text)}
+.qz-tipp{display:flex;gap:10px;margin:0}.qz-tipp .feld{flex:1;font-size:18px;min-height:52px;background:#fff8df;color:#12281f;border-color:transparent}.qz-tipp .feld::placeholder{color:#4d6459;opacity:1}.qz-tipp .feld:disabled{opacity:.5}
+.qz-tipp .go{min-height:52px}
+.qz-vor{display:flex;flex-wrap:wrap;gap:8px}.qz-vor:empty{display:none}.qz-vor .outline{min-height:44px;padding:8px 14px;border-color:var(--aqua);background:#0d3d38}
+.qz-hin{min-height:1.5em;color:var(--gold);font-weight:650;text-align:center}
+.maske{display:inline-block;letter-spacing:.14em;color:var(--text);white-space:nowrap;margin-left:.4em}
+.contender .pill.role.plus{background:var(--gold);color:var(--dark)}
+.qz-himmel{display:flex;flex-direction:column;gap:14px}
+.qz-leine{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;max-width:900px;width:100%;min-height:148px}
+.qz-leine .seil{position:absolute;left:0;top:0;width:100%;height:34px;overflow:visible}.qz-leine .seil path{fill:none;stroke:#c79a63;stroke-width:3;vector-effect:non-scaling-stroke}
+.qz-stk{position:relative;text-align:center;min-width:0}
+.qz-stk .haengt{transform-origin:50% 0}.qz-stk .neu{animation:aufhaengen .8s cubic-bezier(.3,1.5,.5,1)}
+.qz-stk .haengt::before,.qz-stk .haengt::after{content:"";position:absolute;width:5px;height:14px;border-radius:2px;background:#e6bd86;box-shadow:0 1px 1px #0006;margin-top:-4px;z-index:1}
+.qz-stk .haengt::before{left:calc(50% - 25px)}.qz-stk .haengt::after{right:calc(50% - 25px);top:0}.qz-stk .haengt{position:relative}.qz-stk .haengt::before{top:0}
+.qz-stk .dress{width:min(92px,86%);margin:0 auto 3px;height:auto;filter:drop-shadow(0 4px 4px #0005)}
+.qz-stk b{display:block;font-size:15px;line-height:1.2;hyphens:auto}.qz-stk small{font-size:13px;font-variant-numeric:tabular-nums}
+@keyframes aufhaengen{0%{transform:translateY(-34px) rotate(-14deg);opacity:0}40%{opacity:1;transform:rotate(9deg)}65%{transform:rotate(-5deg)}85%{transform:rotate(2deg)}100%{transform:none}}
+.qz-bad{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--dim);font-size:15px}.qz-bad:empty{display:none}.qz-chip{display:flex;align-items:center;gap:7px;border-radius:99px;background:#ffffff0e;padding:3px 12px 3px 4px;color:var(--text)}.qz-chip .mini{width:24px}
+.qz.wackel .qz-tipp{animation:wackel .4s}@keyframes wackel{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.qz-frage{margin:4px 0 2px;text-align:center;font:700 clamp(23px,3.2vw,34px)/1.25 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.qz-frage u{text-decoration-color:var(--gold);text-decoration-thickness:.09em;text-underline-offset:.14em}
+.luecke{display:inline-block;width:3.6em;height:.95em;border-bottom:.1em solid var(--gold);background:#ffca651f;border-radius:4px 4px 0 0;vertical-align:-.12em;margin:0 .1em}
+.qz-duell{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.qz-seite{position:relative;border:2px solid var(--stroke);border-radius:18px;background:#0b3128;padding:20px 14px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-height:264px;color:var(--text)}
+.qz-seite:enabled{border-color:var(--aqua)}
+.qz-seite .dress{width:min(52%,130px);height:auto;margin-bottom:4px;filter:drop-shadow(0 5px 5px #0005)}.qz-seite b{font:700 clamp(20px,2.7vw,28px)/1.15 var(--serif);letter-spacing:-.02em}.qz-seite small{font-weight:500;font-size:15px}
+.qz-seite.zu>*{visibility:hidden}.qz-seite.zu::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:700 84px/1 var(--serif);color:#ffffff38}
+.qz-seite.meins,.qz-opt.meins{border-color:var(--gold);background:#294835}
+.qz-seite.sieg,.qz-opt.wahr{border-color:#5fe0a2;background:#16503b}.qz-seite.nix{opacity:.72}
+.qz-seite .wert{font:700 clamp(23px,3vw,32px)/1.1 var(--ui);font-variant-numeric:tabular-nums;color:var(--gold);margin-top:4px}
+.qz-tips{display:flex;gap:4px;min-height:36px}.qz-mid{display:flex;justify-content:center}
+.qz-mein{text-align:center;font-size:18px;color:var(--text)}
+.qz-opts{display:grid;gap:9px;width:min(100%,680px);margin:0 auto}
+.qz-opt{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 12px;text-align:left;border:2px solid var(--stroke);background:#0b3128;border-radius:13px;padding:9px 16px;min-height:56px;font-size:18px;color:var(--text)}
+.qz-opt span:first-child{overflow-wrap:anywhere}.qz-opt:enabled{border-color:var(--aqua)}.qz-opt small{font-weight:600}.qz-opt.wahr small{color:#9bf0c8}.qz-opt.nix{color:#dce8df}.qz-opt .qz-tips{min-height:0}.qz-opt .qz-tips:empty{display:none}.qz-opt .mini{width:32px}
+.qz-sol p{max-width:62ch}
+@media (hover:hover){.qz-seite:enabled:hover,.qz-opt:enabled:hover{background:#17503f}.vote:enabled:hover .var{border-color:var(--gold)}}
+@media (min-width:900px){.votes{grid-template-columns:repeat(3,minmax(0,1fr))}.vote{grid-template-columns:46px minmax(0,1fr) 28px;padding:14px;gap:12px}.vote .gi{width:46px;height:46px}.vote.fixed{grid-template-columns:46px minmax(0,1fr)}.vote .tick{width:28px;height:28px}}
+@media (max-width:650px){
+.vote .who{margin-top:5px;min-height:0}.vote .who.leer{display:none}.vote{padding:9px 12px}.vote b{font-size:17px}.vote small{line-height:1.3}
+.qz{gap:11px}.qz-head{gap:10px}.qz-head b{font-size:14px}.qz-sek{font-size:18px}
+.qz-card{flex-direction:column;align-items:stretch;gap:14px;padding:16px;text-align:left}.qz-start{align-items:center;text-align:center}.qz-start .go{width:100%}.qz-card .go{width:100%}
+.qz-tipp{flex-wrap:wrap;gap:8px}.qz-tipp .feld{flex:1 1 60%;min-width:0;min-height:48px}.qz-tipp .go{min-height:48px;padding:8px 14px}.qz-tipp .quiet{flex-basis:100%;min-height:40px;padding:6px}
+.qz-leine{min-height:112px;gap:2px}.qz-stk b{font-size:12.5px}.qz-stk small{font-size:12px}.qz-stk .dress{width:min(64px,84%)}.qz-stk .haengt::before{left:calc(50% - 18px)}.qz-stk .haengt::after{right:calc(50% - 18px)}
+.qz-himmel{gap:8px}.qz-duell{gap:9px}.qz-seite{min-height:206px;padding:14px 8px}.qz-seite small{font-size:13px}.qz-opt{font-size:16px;padding:8px 12px;min-height:50px;gap:3px 9px}.qz-opt.wahr,.qz-opt.nix{grid-template-columns:minmax(0,1fr) auto}.qz-opt.wahr small,.qz-opt.nix small{grid-column:1;grid-row:2}.qz-opt .qz-tips{grid-column:2;grid-row:1/3}
+.game.is-quiz{gap:8px}.game.is-quiz #g-status{min-height:1.25em;font-size:17px}.game.is-quiz #g-sub{min-height:1.3em;font-size:14px}
+}
+
+.g-net{margin:0;border:1px solid #ff9d8d88;background:#5b231bcc;color:#ffe3dc;border-radius:12px;padding:9px 14px;text-align:center;font-weight:650}
 </style>
 </head>
 <body>
@@ -403,6 +474,11 @@ button.sq{cursor:crosshair}
   <symbol id="i-pk" viewBox="0 0 24 24"><path d="M2.500 17V4.500h19V17" fill="none" stroke="#f3f7f4" stroke-width="2" stroke-linejoin="round"/><path d="M6 5.500V16M9.700 5.500V11M14.300 5.500V11M18 5.500V16M3.500 8.500h17M3.500 12h17" stroke="#9fc4b4" stroke-width=".8"/><circle cx="12" cy="16.500" r="5.500" fill="#fff" stroke="#1d2a2a" stroke-width="1.300"/><path d="M12 13.900l2.500 1.800-1 2.900h-3l-1-2.900z" fill="#1d2a2a"/></symbol>
   <symbol id="i-hen" viewBox="0 0 24 24"><path d="M8.2 6.4c-.9-2.3 1.5-3 2.1-1.3.1-2.4 3.2-2.4 3.4 0 .7-1.7 3-1 2.1 1.3z" fill="#d9463b"/><circle cx="12" cy="13.2" r="7.6" fill="#ffffff"/><circle cx="9.3" cy="11.4" r="1.1" fill="#2a1410"/><circle cx="14.7" cy="11.4" r="1.1" fill="#2a1410"/><path d="M12 12.6l-2.2 2.3h4.4z" fill="#ef9a2b"/><path d="M11 15.4h2c.3 1.6-.2 2.4-1 2.4s-1.3-.8-1-2.4z" fill="#d9463b"/></symbol>
   <symbol id="i-fox" viewBox="0 0 24 24"><path d="M2.6 3.2l6 3.6h6.8l6-3.6-1.7 9.6L12 21.4l-7.7-8.6z" fill="#f08a34"/><path d="M4.3 12.8L12 21.4l7.7-8.6-4.5 1.3L12 17.6l-3.2-3.5z" fill="#fff3e0"/><path d="M4.4 5.4l2.9 1.8-2.2 2z" fill="#3a2010"/><path d="M19.6 5.4l-2.9 1.8 2.2 2z" fill="#3a2010"/><circle cx="8.9" cy="11.2" r="1.15" fill="#2a1410"/><circle cx="15.1" cy="11.2" r="1.15" fill="#2a1410"/><circle cx="12" cy="19.2" r="1.4" fill="#2a1410"/></symbol>
+  <symbol id="i-ks" viewBox="0 0 24 24"><path d="M7.5 3Q12 6 16.500 3L20.500 4.500 23.500 10 19.500 12.800 18.500 11.500V22Q12 23 5.500 22V11.500L4.500 12.800.5 10 3.500 4.500Z" fill="#1d4fb8" stroke="#dfe8ff" stroke-width=".9" stroke-linejoin="round"/><path d="M12.00 9.10 L13.11 11.97 L16.18 12.14 L13.80 14.08 L14.59 17.06 L12.00 15.39 L9.41 17.06 L10.20 14.08 L7.82 12.14 L10.89 11.97Z" fill="#ffd21f"/></symbol>
+  <symbol id="i-ka" viewBox="0 0 24 24"><path d="M7.5 3Q12 6 16.500 3L20.500 4.500 23.500 10 19.500 12.800 18.500 11.500V22Q12 23 5.500 22V11.500L4.500 12.800.5 10 3.500 4.500Z" fill="#d81e2c"/><path d="M5.500 11.500h13v5h-13z" fill="#fff"/><path d="M7.5 3Q12 6 16.500 3L20.500 4.500 23.500 10 19.500 12.800 18.500 11.500V22Q12 23 5.500 22V11.500L4.500 12.800.5 10 3.500 4.500Z" fill="none" stroke="#ffe3e0" stroke-width=".9" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hs" viewBox="0 0 24 24"><path d="M7.500 1.500 14 9H10.200V16H4.800V9H1Z" fill="#5fe0a2"/><path d="M16.500 22.500 10.700 15.500H14V8.500H19V15.500H22.300Z" fill="#ef6a55" stroke="#0b2b23" stroke-width=".9" stroke-linejoin="round"/><path d="M19.00 0.60 L20.01 3.21 L22.80 3.36 L20.64 5.13 L21.35 7.84 L19.00 6.32 L16.65 7.84 L17.36 5.13 L15.20 3.36 L17.99 3.21Z" fill="#ffd21f"/></symbol>
+  <symbol id="i-ha" viewBox="0 0 24 24"><path d="M7.500 1.500 14 9H10.200V16H4.800V9H1Z" fill="#5fe0a2"/><path d="M16.500 22.500 10.700 15.500H14V8.500H19V15.500H22.300Z" fill="#ef6a55" stroke="#0b2b23" stroke-width=".9" stroke-linejoin="round"/><path d="M15.500 1.500h7.500v5.400h-7.500z" fill="#d81e2c"/><path d="M15.500 3.300h7.500v1.800h-7.500z" fill="#fff"/></symbol>
+  <symbol id="i-sm" viewBox="0 0 24 24"><path d="M2 4.500Q2 2.500 4 2.500H20Q22 2.500 22 4.500V14.500Q22 16.500 20 16.500H12L6.500 21.500V16.500H4Q2 16.500 2 14.500Z" fill="#fff8df"/><path d="M6.200 7.800q1.500-1.600 3 0M14.800 7.200v1.400" stroke="#182d22" stroke-width="1.600" fill="none" stroke-linecap="round"/><path d="M7 11.300q5 3.800 10-.8" stroke="#182d22" stroke-width="1.600" fill="none" stroke-linecap="round"/></symbol>
 </defs></svg>
 <header><div class="wrap bar">
   <button class="brand" type="button" data-do="home" aria-label="Zur Startseite">
@@ -423,7 +499,7 @@ button.sq{cursor:crosshair}
 
   <section id="land" hidden>
     <div class="hero">
-      <div class="copy"><div class="kicker">Spielerauswahl</div><h1>Wer bist du?</h1><p>Wähle deinen Namen und nimm Platz am Tisch.</p></div>
+      <div class="copy"><div class="kicker">Spielerauswahl</div><h1>Wer bist du?</h1><p>Wähle deinen Namen oder einen freien Platz.</p></div>
       <div id="scenery"></div>
     </div>
     <div class="seats" id="seats"></div>
@@ -448,6 +524,7 @@ button.sq{cursor:crosshair}
       <div class="panel">
         <h2>Spiel je Runde</h2>
         <p id="rounds-lead"></p>
+        <p class="note" id="quizfehlt" hidden></p>
         <label class="own" id="own-l"><input type="checkbox" id="own">Spiele selbst festlegen statt abstimmen</label>
         <div id="rounds"></div>
       </div>
@@ -465,6 +542,7 @@ button.sq{cursor:crosshair}
       <button class="outline" id="g-help" type="button">Regeln</button>
     </div>
     <div class="duel"><div class="contender" id="g-p0"></div><div class="contender" id="g-p1"></div></div>
+    <p class="g-net" id="g-net" role="alert" hidden></p>
     <div class="g-say" id="g-say">
       <div><div id="g-status" role="status"></div><div id="g-sub"></div></div>
       <div class="g-act" id="g-act" hidden></div>
@@ -478,7 +556,7 @@ button.sq{cursor:crosshair}
 
 <script>
 /* ===== Spiellogik und Turniermodus (ohne Oberfläche) ===== */
-const GAMES={c4:'Vier gewinnt',bs:'Schiffe versenken',fox:'Fuchs und Henne',pk:'Elfmeterschießen'};
+const GAMES={c4:'Vier gewinnt',bs:'Schiffe versenken',fox:'Fuchs und Henne',pk:'Elfmeterschießen',ks:'Karriere raten: Stars',ka:'Karriere raten: Österreich & Salzburg',hs:'Höher oder tiefer: Stars',ha:'Höher oder tiefer: Österreich & Salzburg',sm:'Schmäh'};
 const LOGOS_N=24; /* Anzahl der wählbaren Logos, siehe art.js */
 const ROUNDS=['Gruppenphase, Runde 1','Gruppenphase, Runde 2','Gruppenphase, Runde 3','Viertelfinale','Halbfinale und Platzierung','Finalspiele'];
 const DEFG=['c4','bs','fox','c4','bs','fox'];
@@ -616,9 +694,9 @@ const pkHeld=(shot,save,pow,rnd)=>shot===save||(!pow&&shot%3===save%3&&(rnd||Mat
 /* --- Abstimmung: Die drei Spiele mit den meisten Stimmen kommen ins Turnier, jedes einmal in der
        Gruppenphase und einmal in der Finalrunde, das beliebteste im Finale. Gleichstand entscheidet das Los. --- */
 function tally(votes){const n={};for(const k in GAMES)n[k]=0;(votes||[]).forEach(v=>{if(Array.isArray(v))v.forEach(k=>{if(k in n)n[k]++})});return n}
-function votePlan(votes,rnd){
-  const n=tally(votes);if(!Object.values(n).some(x=>x>0))return DEFG.slice();
-  const L=Object.keys(GAMES).map(k=>[k,n[k],(rnd||Math.random)()]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>x[0]);
+function votePlan(votes,rnd,allowed){
+  const n=tally(votes),keys=Object.keys(GAMES).filter(k=>!allowed||allowed(k));if(!keys.some(k=>n[k]>0))return DEFG.slice();
+  const L=keys.map(k=>[k,n[k],(rnd||Math.random)()]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]).map(x=>x[0]);
   return[L[1],L[2],L[0],L[2],L[1],L[0]];
 }
 
@@ -697,6 +775,7 @@ function okDoc(d,type,p){
   if(!d||d.t!==type||!Array.isArray(d.p)||d.p[0]!==p[0]||d.p[1]!==p[1])return false;
   if(type==='c4')return Array.isArray(d.m)&&(d.s===0||d.s===1);
   if(type==='fox')return Array.isArray(d.legs);
+  if(isQuiz(type))return Array.isArray(d.pts)&&Array.isArray(d.got);
   if(type==='pk')return Array.isArray(d.k)&&Array.isArray(d.got);
   return Array.isArray(d.shots)&&Array.isArray(d.ready)&&Array.isArray(d.sunk);
 }
@@ -747,7 +826,14 @@ const newState=()=>({v:1,meta:null,seats:Array(8).fill(null),games:{},sec:{},vot
 function view(S,h,isAdm){
   const me=h?S.seats.indexOf(h):-1,mine={};
   if(me>=0)for(const id in S.sec){const g=S.games[id];if(!g)continue;const side=g.p.indexOf(me);if(side>=0&&S.sec[id][side])mine[id]=S.sec[id][side]}
-  return{v:S.v,meta:S.meta,seats:S.seats.map(x=>x!==null),me:me<0?null:me,games:S.games,mine,votes:S.votes||Array(8).fill(null),adm:[S.admin!=null,isAdm]};
+  return{v:S.v,meta:S.meta,seats:S.seats.map(x=>x!==null),me:me<0?null:me,games:S.games,mine,votes:S.votes||Array(8).fill(null),adm:[S.admin!=null,isAdm],kat:!!QDATEN};
+}
+/* Gibt es diese Partie im Turnier? Geprüft werden Partie, Spiel der Runde und in der Gruppenphase die Paarung. */
+function geplant(m,id,t,p){
+  if(!m||!m.groups)return false;let r,x=/^g([AB])([012])([01])$/.exec(id);
+  if(x){r=+x[2];const i=GP[r][+x[3]],g=m.groups[x[1]==='A'?0:1];if(p[0]!==g[i[0]]||p[1]!==g[i[1]])return false}
+  else if(/^(q[0-3]|[st][01]|f[1357])$/.test(id))r=id[0]==='q'?3:id[0]==='f'?5:4;else return false;
+  return t==='lot'||m.cfg.g[r]===t;
 }
 function op(S,a,inp,h,isAdm){
   const okId=id=>typeof id==='string'&&/^[a-z][a-zA-Z0-9]{0,7}$/.test(id);
@@ -795,6 +881,8 @@ function op(S,a,inp,h,isAdm){
   if(a==='reset'){
     if(!isAdm)return'admin';
     if(!okMeta(inp.meta))return'bad';
+    /* Zwei Geräte losen gleichzeitig aus: nur die erste Auslosung zählt */
+    if(!inp.seats&&S.meta&&inp.meta.rev!==S.meta.rev+1)return'conflict';
     S.meta=inp.meta;S.games={};S.sec={};if(inp.seats){S.seats=Array(8).fill(null);S.votes=Array(8).fill(null)}return null;
   }
   if(a==='game'){
@@ -805,6 +893,7 @@ function op(S,a,inp,h,isAdm){
     if(g.t==='lot'&&(!(g.win===0||g.win===1)||!isBot(S.meta,g.p[0])||!isBot(S.meta,g.p[1])))return'bad';
     const same=cur&&cur.t===g.t&&cur.p[0]===g.p[0]&&cur.p[1]===g.p[1];
     if(g.rev!==(same?cur.rev+1:1))return'conflict';
+    if(!same&&!geplant(S.meta,inp.id,g.t,g.p))return'late';
     S.games[inp.id]=g;delete S.sec[inp.id];return null;
   }
   if(a==='bsplace'){
@@ -815,6 +904,7 @@ function op(S,a,inp,h,isAdm){
     if(bot>=0)inp.ships=bsRandom();
     let g=S.games[inp.id];
     if(!(g&&g.t==='bs'&&g.p[0]===inp.p[0]&&g.p[1]===inp.p[1])){
+      if(!geplant(S.meta,inp.id,'bs',inp.p))return'late';
       g=S.games[inp.id]={t:'bs',p:inp.p.slice(),ready:[false,false],shots:[[],[]],sunk:[[],[]],turn:0,win:null,rev:0};
       S.sec[inp.id]=[null,null];
     }
@@ -846,7 +936,7 @@ function op(S,a,inp,h,isAdm){
     const side=Number.isInteger(inp.as)&&isBot(S.meta,inp.as)&&inp.p.includes(inp.as)?inp.p.indexOf(inp.as):sideOf(inp.p);if(side<0)return'seat';
     let g=S.games[inp.id];
     if(!(g&&g.t==='pk'&&g.p[0]===inp.p[0]&&g.p[1]===inp.p[1])){
-      if(inp.n!==0)return'late';
+      if(inp.n!==0||!geplant(S.meta,inp.id,'pk',inp.p))return'late';
       g=S.games[inp.id]={t:'pk',p:inp.p.slice(),k:[],got:[false,false],win:null,rev:0};S.sec[inp.id]=[null,null];
     }
     if(g.win!==null||inp.n!==g.k.length||g.got[side])return'late';
@@ -859,24 +949,207 @@ function op(S,a,inp,h,isAdm){
     }
     g.rev++;return null;
   }
+  if(['qready','qnext','qpass','qguess','qpick','qlie'].includes(a)){
+    if(!okId(inp.id)||(a==='qready'&&!okP(inp.p)))return'bad';
+    return quizOp(S,a,inp,sideOf,Date.now()/1000);
+  }
   return'bad';
 }
 /* Im Testmodus steht die PIN im Klartext im Browser; api.php speichert nur einen Hash. */
 const pinHash=p=>'pin:'+p;
 function serverCall(S,a,inp,h){
   const adm=()=>S.admin==null||(typeof inp.pin==='string'&&pinHash(inp.pin)===S.admin);
-  if(a==='get')return inp.v===S.v?{v:S.v,same:true}:view(S,h,adm());
-  const err=op(S,a,inp,h,adm());
-  if(!err)S.v++;
-  return Object.assign(view(S,h,adm()),err?{err}:{});
+  /* q = Quizduell, das auf dem Gerät gerade offen ist: Uhr weiterdrehen und seinen Inhalt mitschicken */
+  const now=Date.now()/1000,q=typeof inp.q==='string'?inp.q:'',quiz=()=>{const g=S.games[q];return g?quizView(S,q,h?g.p.findIndex(x=>S.seats[x]===h):-1,now):null};
+  if(a==='get'){
+    if(q&&QDATEN&&quizTick(S,q,now))S.v++;
+    const z=q?quiz():null;
+    if(inp.v===S.v)return Object.assign({v:S.v,same:true},z&&z.st!==inp.qs?{quiz:z}:{});
+    return Object.assign(view(S,h,adm()),z?{quiz:z}:{});
+  }
+  QANS=null;QCH=false;const err=op(S,a,inp,h,adm()),ans=QANS;
+  if(!err||QCH)S.v++;
+  const z=q?quiz():null;
+  return Object.assign(view(S,h,adm()),err?{err}:{},ans?{ans}:{},z?{quiz:z}:{});
+}
+/* ===== Quizduelle aus der Stammtisch-Gaudi: Karriere raten, Höher oder tiefer, Schmäh =====
+   Diese Spiele laufen auf Zeit, die Uhr geht am Server. Fragen und Antworten liegen dort in api/party-*.php;
+   hier laufen dieselben Regeln nur im Testmodus, mit den Daten in QDATEN.
+   Ablauf eines Dokuments: ph = wait (bereit?) -> play | lie -> pick -> show -> nächste Runde ... bis win feststeht.
+   got = wer hat den aktuellen Schritt erledigt. Geheimes steht in sec[id], ein Gerät bekommt nur quizView. */
+const QTYPES={ks:'k',ka:'k',hs:'h',ha:'h',sm:'s'};
+const isQuiz=t=>Object.prototype.hasOwnProperty.call(QTYPES,t);
+const QR={k:{zeit:45,sieg:3,n:7,max:12,show:9},h:{zeit:12,n:7,max:15,show:6},s:{luege:75,wahl:35,n:3,max:5,show:15}};
+let QDATEN=typeof window!=='undefined'&&window.QUIZ_DATEN||null,QANS=null,QCH=false;
+const QMAP={ß:'ss',ẞ:'ss',ø:'o',Ø:'o',ł:'l',Ł:'l',ı:'i',İ:'i',đ:'d',Đ:'d',æ:'a',Æ:'a',œ:'o','-':' '};
+const qNorm=t=>String(t).replace(/[ßẞøØłŁıİđĐæÆœ-]/g,c=>QMAP[c]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/[^a-z0-9 ]+/g,'').replace(/\s+/g,' ').trim();
+function qLev(a,b){let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]}
+function qGleich(a,b){if(!a||!b)return false;if(a===b)return true;const l=Math.min(a.length,b.length);if(l<5||a.length>60||b.length>60)return false;return qLev(a,b)<=(l>=8?2:1)}
+const qKern=t=>(qNorm(t)+' ').replace(/^(der|die|das|den|dem|ein|eine|einen|einem|einer|eines|sein|seine|seinen|ihr|ihre|ihren|ihrer|am|im|an|in|auf|zu|zum|zur|mit)\s+/,'').trim();
+const qPutz=(t,max)=>typeof t!=='string'?'':[...t.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g,' ').replace(/\s+/g,' ').trim()].slice(0,max).join('').trim();
+const qR=n=>Math.floor(Math.random()*n),qIn=(a,b)=>a+Math.random()*(b-a);
+const qKar=id=>QDATEN.karriere.find(c=>c.id===id);
+/* Stars: die bekanntesten Namen. Österreich & Salzburg: Österreicher und alle, die bei Salzburg gespielt haben. */
+function qPool(t){
+  const at=c=>c.tag.includes('at')||c.tag.includes('sbg'),K=QDATEN.karriere;
+  if(t==='ks')return K.filter(c=>c.lv===1).map(c=>c.id);
+  if(t==='ka')return K.filter(at).map(c=>c.id);
+  if(t==='sm')return QDATEN.fragen.fragen.map((_,i)=>i);
+  const star=new Set(K.filter(c=>c.lv===1).map(c=>c.n)),oe=new Set(K.filter(at).map(c=>c.n)),out=[];
+  QDATEN.vergleich.forEach((p,i)=>{if(t==='hs'?star.has(p.n)||(p.v.peak||0)>=80000000:p.nat==='Österreich'||oe.has(p.n)||p.c.includes('Salzburg'))out.push(i)});
+  return out;
+}
+/* Was schon dran war, kommt erst wieder, wenn der Vorrat aufgebraucht ist */
+function qZieh(S,t){
+  const all=qPool(t);if(!S.used)S.used={};
+  let frei=all.filter(x=>!(S.used[t]||[]).includes(x));if(!frei.length){S.used[t]=[];frei=all}
+  const x=frei[qR(frei.length)];S.used[t]=(S.used[t]||[]).concat(x);return x;
+}
+/* Art -> [Gewicht, Mindestwert, kleinster und größter Faktor bzw. Abstand] */
+const QART={hs:{peak:[4,8e6,1.25,3],fee:[3,8e6,1.25,3],caps:[3,40,1.15,2],ig:[3,10,1.25,3],cl:[2,8,1.3,3],bl:[3,20,1.2,3],pl:[2,20,1.2,3],h:[2,150,4,25],y:[2,0,400,3000]},
+  ha:{peak:[4,1e6,1.3,4],fee:[3,1e6,1.3,4],caps:[4,10,1.25,3],ig:[3,3,1.4,4],cl:[1,2,1.5,4],bl:[3,5,1.3,4],pl:[1,3,1.4,4],h:[2,150,4,25],y:[2,0,400,3000]}};
+function qVergleich(t,x){
+  const P=QDATEN.vergleich,A=QART[t],pool=qPool(t),topf=[],hat={};
+  for(const k in A){for(let j=0;j<A[k][0];j++)topf.push(k);hat[k]=pool.filter(i=>P[i].v[k]!==null&&(k==='y'||P[i].v[k]>=A[k][1]))}
+  let best=null;
+  for(let v=0;v<3000;v++){
+    const k=topf[qR(topf.length)],a=A[k],H=hat[k];if(H.length<2||(k===x.kat&&v<1500))continue;
+    const i=H[qR(H.length)],j=H[qR(H.length)];if(i===j)continue;
+    const p=P[i].v[k],q=P[j].v[k];let d;
+    if(k==='h')d=Math.abs(p-q);else if(k==='y')d=Math.abs(Date.parse(p)-Date.parse(q))/864e5;
+    else{const jung=p<q?P[i].act:P[j].act;d=Math.max(p,q)/Math.min(p,q)-(jung?.2:0)}
+    if(d<a[2]||d>a[3])continue;
+    best=[k,i,j];if(!x.u.includes(i)&&!x.u.includes(j))break;
+  }
+  return best;
+}
+const qSieger=d=>{const P=QDATEN.vergleich,x=P[d[1]].v[d[0]],y=P[d[2]].v[d[0]];return d[0]==='y'?(x<y?0:1):x>y?0:1};
+function qRunde(S,id,now){
+  const g=S.games[id],k=QTYPES[g.t],x=S.sec[id];g.got=[false,false];x.bot=[null,null];
+  if(k==='k'){Object.assign(x,{q:qZieh(S,g.t),bad:[],ok:null,zu:[0,0]});g.ph='play';g.ab=now+3;g.bis=g.ab+QR.k.zeit}
+  else if(k==='h'){x.u=x.u||[];x.zeit=x.zeit||[0,0];x.q=qVergleich(g.t,x);x.kat=x.q[0];x.u.push(x.q[1],x.q[2]);x.tipp=[null,null];g.ph='play';g.ab=now+2;g.bis=g.ab+QR.h.zeit}
+  else{Object.assign(x,{q:qZieh(S,g.t),text:[null,null],opt:[],tipp:[null,null]});g.ph='lie';g.ab=now;g.bis=now+QR.s.luege}
+}
+/* Runde auflösen: plus = Punkte dieser Runde. Danach steht vielleicht schon der Sieger fest. */
+function qShow(S,id,now,plus){
+  const g=S.games[id],k=QTYPES[g.t],R=QR[k],x=S.sec[id],n=g.r+1;
+  g.pts=[g.pts[0]+plus[0],g.pts[1]+plus[1]];g.log.push(plus);g.ph='show';g.ab=now;g.bis=now+R.show;g.got=[false,false];x.bot=[null,null];
+  const d=g.pts[0]-g.pts[1],lead=d>0?0:1;
+  if(k==='k'?g.pts[lead]>=R.sieg:k==='h'?Math.abs(d)>Math.max(0,R.n-n):false)g.win=lead;
+  else if(n>=R.n&&d)g.win=lead;
+  else if(n>=R.max)g.win=k==='h'&&x.zeit[0]!==x.zeit[1]?(x.zeit[0]<x.zeit[1]?0:1):qR(2);
+}
+function qWahl(S,id,now){
+  const g=S.games[id],x=S.sec[id],f=QDATEN.fragen.fragen[x.q],opt=[{x:f.a,von:[],wahr:1}];
+  x.text.forEach((t,i)=>{if(t===null)return;const o=opt.find((o,k)=>k&&qKern(o.x)===qKern(t));if(o)o.von.push(i);else opt.push({x:t,von:[i],wahr:0})});
+  const d=f.d.slice().sort(()=>Math.random()-.5);
+  while(opt.length<5&&d.length){const t=d.pop();if(!opt.some(o=>qKern(o.x)===qKern(t)))opt.push({x:t,von:[],wahr:0})}
+  for(let i=opt.length-1;i>0;i--){const j=qR(i+1);[opt[i],opt[j]]=[opt[j],opt[i]]}
+  x.opt=opt;x.bot=[null,null];g.ph='pick';g.got=[false,false];g.ab=now;g.bis=now+QR.s.wahl;
+}
+const qAufloesung={
+  k(S,id,now){const x=S.sec[id];qShow(S,id,now,x.ok?[x.ok[0]===0?1:0,x.ok[0]===1?1:0]:[0,0])},
+  h(S,id,now){const x=S.sec[id],w=qSieger(x.q);[0,1].forEach(i=>{x.zeit[i]+=x.tipp[i]?x.tipp[i][1]:QR.h.zeit});qShow(S,id,now,[0,1].map(i=>x.tipp[i]&&x.tipp[i][0]===w?1:0))},
+  s(S,id,now){const x=S.sec[id],p=[0,0];x.tipp.forEach((k,i)=>{if(k===null)return;const o=x.opt[k];if(o.wahr)p[i]+=2;else o.von.forEach(j=>{if(j!==i)p[j]+=1})});qShow(S,id,now,p)}
+};
+/* Computer: mittelstark. Der Server legt bei Beginn eines Schritts fest, wann und was er macht. */
+function qBotPlan(S,id,i,now){
+  const g=S.games[id],k=QTYPES[g.t],x=S.sec[id];
+  if(k==='k')return Math.random()<.5?[g.ab+qIn(14,42),1]:[g.ab+qIn(30,44),0]; /* 1 = weiß es, 0 = gibt auf */
+  if(k==='h'){const w=qSieger(x.q);return[g.ab+qIn(2,8),Math.random()<.62?w:1-w]}
+  if(g.ph==='lie'){const d=QDATEN.fragen.fragen[x.q].d;return[now+qIn(6,16),d[qR(d.length)]]}
+  const w=x.opt.findIndex(o=>o.wahr),a=x.opt.map((o,j)=>j).filter(j=>j!==w&&!x.opt[j].von.includes(i));return[now+qIn(4,12),Math.random()<.45||!a.length?w:a[qR(a.length)]];
+}
+/* Fristen und Computer-Züge. true, wenn sich etwas geändert hat. */
+function quizTick(S,id,now){
+  const g=S.games[id];if(!g||!isQuiz(g.t)||g.win!==null||!S.sec[id])return false;
+  const x=S.sec[id],k=QTYPES[g.t];let ch=false;
+  for(const i of[0,1]){
+    if(!isBot(S.meta,g.p[i])||g.got[i])continue;
+    if(g.ph==='wait'||g.ph==='show'){g.got[i]=true;ch=true;continue}
+    if(!x.bot[i]){x.bot[i]=qBotPlan(S,id,i,now);ch=true}
+    /* hat der Gegner schon aufgegeben, soll niemand auf den Computer warten müssen */
+    if(k==='k'&&g.got[1-i]&&x.bot[i][0]>now+4){x.bot[i][0]=now+qIn(1.5,4);ch=true}
+    if(now<x.bot[i][0])continue;
+    const[at,a]=x.bot[i];ch=true; /* gewertet wird der geplante Zeitpunkt, nicht der des nächsten Abrufs */g.got[i]=true;
+    if(k==='k'){if(a){x.ok=[i,Math.round((at-g.ab)*10)/10];qAufloesung.k(S,id,now);g.rev++;return true}}
+    else if(k==='h')x.tipp[i]=[a,Math.max(0,at-g.ab)];else if(g.ph==='lie')x.text[i]=a;else x.tipp[i]=a;
+  }
+  const both=g.got[0]&&g.got[1],over=s=>now>g.bis+s;
+  if(g.ph==='wait'){if(both){qRunde(S,id,now);ch=true}}
+  else if(g.ph==='show'){if(both||over(0)){g.r++;qRunde(S,id,now);ch=true}}
+  else if(g.ph==='lie'){if(both||over(3)){qWahl(S,id,now);ch=true}}
+  else if(both||over(k==='k'?1:.7)){qAufloesung[k](S,id,now);ch=true}
+  if(ch)g.rev++;
+  return ch;
+}
+function quizOp(S,a,inp,sideOf,now){
+  QANS=null;if(!QDATEN)return'daten';
+  if(a==='qready'){
+    if(!isQuiz(inp.t))return'bad';const side=sideOf(inp.p);if(side<0)return'seat';
+    let g=S.games[inp.id];
+    if(!(g&&g.t===inp.t&&g.p[0]===inp.p[0]&&g.p[1]===inp.p[1])){if(!geplant(S.meta,inp.id,inp.t,inp.p))return'late';g=S.games[inp.id]={t:inp.t,p:inp.p.slice(),ph:'wait',r:0,pts:[0,0],got:[false,false],log:[],ab:0,bis:0,win:null,rev:0};S.sec[inp.id]={bot:[null,null]}}
+    if(g.win!==null)return'late';if(g.ph!=='wait')return null;
+    g.got[side]=true;g.rev++;quizTick(S,inp.id,now);return null;
+  }
+  const g=S.games[inp.id],x=S.sec[inp.id];if(!g||!isQuiz(g.t)||!x)return'bad';
+  const side=sideOf(g.p),k=QTYPES[g.t];if(side<0)return'seat';
+  if(quizTick(S,inp.id,now))QCH=true; /* eine Frist war vorbei: gilt auch, wenn die Antwort zu spät kommt */
+  if(inp.r!==g.r||g.win!==null)return'late';
+  if(a==='qnext'){if(g.ph!=='show')return'late';g.got[side]=true}
+  else if(a==='qpass'){if(k!=='k'||g.ph!=='play')return'late';g.got[side]=true}
+  else if(a==='qguess'){
+    if(k!=='k'||g.ph!=='play'||g.got[side]||now<g.ab)return'late';
+    if(now<x.zu[side]){QANS='pause';return null} /* nach einem falschen Tipp kurz gesperrt */
+    const t=qNorm(String(inp.x||'').slice(0,80));if(t.length<2){QANS='kurz';return null}
+    if(qKar(x.q).al.some(y=>qGleich(t,qNorm(y)))){QANS='richtig';x.ok=[side,Math.round((now-g.ab)*10)/10];qAufloesung.k(S,inp.id,now);g.rev++;return null}
+    QANS='falsch';x.zu[side]=now+1.4;x.bad.push([side,qPutz(inp.x,28)]);if(x.bad.length>16)x.bad.shift();
+  }else if(a==='qpick'&&k==='h'){
+    if(g.ph!=='play'||g.got[side]||now<g.ab-.3)return'late';if(inp.k!==0&&inp.k!==1)return'bad';
+    x.tipp[side]=[inp.k,Math.max(0,now-g.ab)];g.got[side]=true;
+  }else if(a==='qpick'&&k==='s'){
+    if(g.ph!=='pick'||g.got[side])return'late';const o=Number.isInteger(inp.k)?x.opt[inp.k]:null;if(!o||o.von.includes(side))return'bad';
+    x.tipp[side]=inp.k;g.got[side]=true;
+  }else if(a==='qlie'){
+    if(k!=='s'||g.ph!=='lie'||g.got[side])return'late';
+    const t=qPutz(inp.x,60);if(!t){QANS='leer';return null}
+    if(qGleich(qKern(t),qKern(QDATEN.fragen.fragen[x.q].a))){QANS='wahr';return null}
+    x.text[side]=t;g.got[side]=true;
+  }else return'bad';
+  g.rev++;quizTick(S,inp.id,now);return null;
+}
+/* Vereine und Hinweise gehen erst kurz vor ihrer Zeit hinaus: [Zahl der Vereine, Hinweisstufe] */
+const qTakt=n=>Math.round(Math.min(3.5,QR.k.zeit*.55/Math.max(1,n-1))*100)/100;
+function qFrei(g,n,now){
+  if(g.ph!=='play')return[n,2];
+  const t=now+1.3-g.ab,a=t/QR.k.zeit;return[Math.max(0,Math.min(n,Math.floor(t/qTakt(n))+1)),a>=.8?2:a>=.6?1:0];
+}
+const qMaske=n=>n.replace(/\s*\(.*\)|„.*?“\s*/g,'').trim().replace(/\S+/g,w=>w[0]+w.slice(1).replace(/[^\-']/g,'_'));
+function quizView(S,id,side,now){
+  const g=S.games[id],x=S.sec[id];if(!g||!isQuiz(g.t)||!x)return null;
+  const k=QTYPES[g.t],o={id,z:now,r:g.r,ph:g.ph,st:g.rev+'.0'};if(g.ph==='wait'||!QDATEN)return o;
+  if(k==='k'){
+    const c=qKar(x.q),f=qFrei(g,c.s.length,now);o.st=g.rev+'.'+(f[0]*10+f[1]);o.s=c.s.slice(0,f[0]);o.sn=c.s.length;o.takt=qTakt(c.s.length);o.bad=x.bad;
+    if(f[1]>0)o.tip=c.pos+', '+c.nat;if(f[1]>1)o.maske=qMaske(c.n);
+    if(g.ph==='show'){o.l={n:c.n,y:c.y,nat:c.nat,pos:c.pos,caps:c.caps};o.ok=x.ok}
+  }else if(k==='h'){
+    const P=QDATEN.vergleich,d=x.q;o.art=d[0];o.k=[d[1],d[2]].map(i=>({n:P[i].n,c:P[i].c,t:P[i].t,nat:P[i].nat}));o.mein=side>=0&&x.tipp[side]?x.tipp[side][0]:null;
+    if(g.ph==='show'){o.w=[P[d[1]].v[d[0]],P[d[2]].v[d[0]]];o.sieg=qSieger(d);o.tipp=x.tipp.map(t=>t?t[0]:null)}
+  }else{
+    const f=QDATEN.fragen.fragen[x.q];o.q=f.q;
+    if(g.ph==='lie')o.mein=side>=0?x.text[side]:null;
+    if(g.ph==='pick'){o.opt=x.opt.map(p=>({x:p.x,mein:side>=0&&p.von.includes(side)}));o.mein=side>=0?x.tipp[side]:null}
+    if(g.ph==='show'){o.opt=x.opt;o.tipp=x.tipp;o.info=f.i}
+  }
+  return o;
 }
 </script>
 <script>
 /* ===== Oberfläche und Verbindung zum Server ===== */
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
-const ERR={seat:'Dieser Name wird gerade an einem anderen Gerät benutzt. Wähle deinen Namen neu.',turn:'Du bist nicht am Zug.',logo:'Dieses Logo hat schon jemand. Such dir ein anderes aus.',late:'Das geht in dieser Partie nicht mehr.',bad:'Das hat der Server nicht angenommen.',admin:'Das darf nur die Turnierleitung. Oben auf „Turnierleitung“ tippen und mit der PIN anmelden.',storage:'Der Server kann den Spielstand nicht speichern. Schreibrechte für den Ordner prüfen.'};
-let S={v:0,votes:Array(8).fill(null),meta:null,seats:Array(8).fill(false),me:null,games:{},mine:{},has:false,adm:true},T=null;
+const ERR={seat:'Dieser Name wird gerade an einem anderen Gerät benutzt. Wähle deinen Namen neu.',turn:'Du bist nicht am Zug.',logo:'Dieses Logo hat schon jemand. Such dir ein anderes aus.',late:'Das geht in dieser Partie nicht mehr.',daten:'Die Quizfragen fehlen am Server: api/party-karriere.php, party-vergleich.php und party-fragen.php hochladen.',bad:'Das hat der Server nicht angenommen.',admin:'Das darf nur die Turnierleitung. Oben auf „Turnierleitung“ tippen und mit der PIN anmelden.',storage:'Der Server kann den Spielstand nicht speichern. Schreibrechte für den Ordner prüfen.'};
+let S={v:0,votes:Array(8).fill(null),meta:null,seats:Array(8).fill(false),me:null,games:{},mine:{},has:false,adm:true,kat:false},T=null;
 let mode='?',online=true,openId=null,foxSel=-1,bsDraft={},toastTimer=null,picking=false,watching=false,bsAim=-1,bsTab='aim';
 
 const meta=()=>S.meta||blankMeta();
@@ -886,24 +1159,30 @@ function norm(r){
   if(m&&Array.isArray(m.manual))m.manual={};
   const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
   return{v:r.v,meta:m,seats:Array.isArray(r.seats)&&r.seats.length===8?r.seats:Array(8).fill(false),me:Number.isInteger(r.me)?r.me:null,votes:Array.isArray(r.votes)&&r.votes.length===8?r.votes:Array(8).fill(null),games:obj(r.games),mine:obj(r.mine),
-    has:Array.isArray(r.adm)&&r.adm[0]===true,adm:!Array.isArray(r.adm)||r.adm[1]===true};
+    has:Array.isArray(r.adm)&&r.adm[0]===true,adm:!Array.isArray(r.adm)||r.adm[1]===true,kat:r.kat===true};
 }
 
 /* Verbindung: api/turnier.php am eigenen Server. Fehlt sie, läuft alles als Testmodus nur in diesem Browser. */
 let TOK=null;try{TOK=localStorage.getItem('st-tok')}catch(e){}
 if(!TOK){TOK=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('st-tok',TOK)}catch(e){}}
 let PIN='';try{PIN=localStorage.getItem('st-pin')||''}catch(e){}
-let LOC=null;
+let LOC=null,quizLoad=false,quizFehlt=false;
 function localCall(a,inp){
   if(!LOC){try{LOC=JSON.parse(localStorage.getItem('st-local'))}catch(e){}if(!LOC||!LOC.v||!LOC.seats)LOC=newState()}
-  const r=copy(serverCall(LOC,a,Object.assign({pin:PIN},copy(inp)),'lokal'));
-  if(a!=='get'){try{localStorage.setItem('st-local',JSON.stringify(LOC))}catch(e){}}
+  if(!QDATEN&&!quizLoad){
+    /* Testmodus: die Quizfragen liegen in einer eigenen Datei daneben. Fehlt sie, gibt es nur die anderen Spiele. */
+    quizLoad=true;const s=document.createElement('script');s.src='quiz-daten.js';s.onerror=()=>{quizFehlt=true;renderAll()};s.onload=()=>{QDATEN=window.QUIZ_DATEN||null;call('get',{v:-1})};document.head.append(s);
+  }
+  const was=LOC.v,r=copy(serverCall(LOC,a,Object.assign({pin:PIN},copy(inp)),'lokal'));
+  if(a!=='get'||LOC.v!==was){try{localStorage.setItem('st-local',JSON.stringify(LOC))}catch(e){}}
   return r;
 }
 async function doCall(a,inp){
+  /* Ist gerade ein Quizduell offen, will das Gerät auch dessen Inhalt */
+  if(qzOpen())inp=Object.assign({q:openId,qs:QZ.v&&QZ.v.id===openId?QZ.v.st:''},inp);
   if(mode==='local')return localCall(a,inp);
   try{
-    const r=await fetch('api/turnier.php?a='+a,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(Object.assign({tok:TOK,pin:PIN},inp))});
+    const r=await fetch('api/turnier.php?a='+a,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(5000):undefined,body:JSON.stringify(Object.assign({tok:TOK,pin:PIN},inp))});
     if(!r.ok)throw Object.assign(new Error('http'),{gone:r.status===404||r.status===405});
     let j;try{j=await r.json()}catch(e){throw Object.assign(new Error('json'),{gone:true})}
     if(!j||typeof j.v!=='number')throw Object.assign(new Error('shape'),{gone:true});
@@ -925,6 +1204,7 @@ function call(a,inp,quiet){
 function apply(r,quiet,a){
   const was=S.me,before=S.v>0&&!(S.meta&&S.meta.groups);
   if(r.err&&r.err!=='conflict'&&!quiet)toast(ERR[r.err]||ERR.bad);
+  if(r.quiz&&r.quiz.id===openId){quizTake(r.quiz);if(r.same)renderGame()}
   if(!r.same&&typeof r.v==='number'){
     S=norm(r);
     if(a==='get'&&was!==null&&S.me===null){
@@ -941,6 +1221,7 @@ function syncLabel(){
   $('sync-t').textContent=mode==='local'?'Testmodus':!online?'Offline':mode==='remote'?'Verbunden':'Verbinde …';
   s.title=mode==='local'?'Ohne Server: alles bleibt auf diesem Gerät':!online?'Keine Verbindung zum Server, es wird weiter versucht':'Verbindung zum Turnierserver';
   s.className='tag'+(mode==='local'?' local':online?'':' err');
+  const net=$('g-net');net.hidden=online||mode==='local';net.textContent=net.hidden?'':'Keine Verbindung. Es wird weiter versucht'+(qzOpen()?', die Uhr läuft.':'.');
   $('testmode').hidden=!(mode==='?'&&!online);$('localnote').hidden=mode!=='local';
 }
 /* Meldung: im offenen Dialog direkt im Dialog, sonst unten am Rand */
@@ -948,7 +1229,7 @@ function toast(t){
   if($('modal').open&&$('dlg-err')){$('dlg-err').textContent=t;return}
   const x=$('toast');x.textContent=t;x.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{x.hidden=true},4500);
 }
-function poll(){setTimeout(()=>{if(!pending)call('get',{v:S.v});poll()},document.hidden?3000:!online?2500:openId?500:1000)}
+function poll(){setTimeout(()=>{if(!pending)call('get',{v:S.v});poll()},document.hidden?3000:!online?(openId?1000:2500):openId?500:1000)}
 
 /* Änderungen */
 /* fn beschreibt nur die Aenderung. Hat inzwischen ein anderes Geraet etwas geaendert, wird sie auf den neuen Stand nochmal angewendet. */
@@ -1091,7 +1372,7 @@ function dlgRun(i){const a=dlgActs[i];if(!a)return;const r=a.fn?a.fn():undefined
 const ask=(title,text,yes,fn,cls)=>dialog(title,'<p>'+text+'</p>',[{t:'Abbrechen',cls:'quiet'},{t:yes,go:true,fn}]);
 
 /* --- Zustand einer Partie in einem Wort --- */
-function started(m){const d=m.doc;return!!d&&(d.t==='c4'?d.m.length>0:d.t==='fox'?d.legs[0].m.length>0:d.t==='pk'?d.k.length>0||[0,1].some(k=>d.got[k]&&!isBot(meta(),m.p[k])):(d.ready[0]&&d.ready[1])||[0,1].some(k=>d.ready[k]&&!isBot(meta(),m.p[k])))}
+function started(m){const d=m.doc;return!!d&&(isQuiz(d.t)?d.ph!=='wait'||[0,1].some(k=>d.got[k]&&!isBot(meta(),m.p[k])):d.t==='c4'?d.m.length>0:d.t==='fox'?d.legs[0].m.length>0:d.t==='pk'?d.k.length>0||[0,1].some(k=>d.got[k]&&!isBot(meta(),m.p[k])):(d.ready[0]&&d.ready[1])||[0,1].some(k=>d.ready[k]&&!isBot(meta(),m.p[k])))}
 function firstOwn(){return S.me===null||!T?null:T.order.map(id=>T.M[id]).find(m=>m.w===null&&m.p.includes(S.me)&&m.p[0]!==null&&m.p[1]!==null)||null}
 function badge(m){
   if(m.w!==null)return['',m.by==='los'?'gelost':m.by==='hand'?'eingetragen':'beendet'];
@@ -1117,10 +1398,9 @@ const here=()=>S.seats.filter((x,i)=>x||isBot(meta(),i)).length;
 const HOWTO='<ol class="howto"><li>Jeder wählt Name, Logo und seine Lieblingsspiele. Wer fehlt, wird vom Computer gespielt.</li><li>Gruppenphase: zwei ausgeloste Vierergruppen, jeder spielt einmal gegen jeden.</li><li>Finalrunde: Es geht um die Plätze 1 bis 8. Niemand scheidet aus, jeder hat sechs Partien.</li></ol>';
 function waiting(){
   const boss=!S.has||S.adm;
-  return panel(kick('Vor der Auslosung')+'<h1>'+(S.me===null?'Du schaust zu':'Servus, '+esc(nameOf(S.me))+'!')+'</h1><p class="hint">'+here()+' von 8 sind dabei. '+
-    (boss?'Wenn alle da sind und abgestimmt haben, die Gruppen auslosen.':'Sobald die Turnierleitung die Gruppen auslost, steht hier dein erstes Spiel.')+'</p><div class="row">'+
-    (boss?goB('Gruppen auslosen','draw',true):'')+(S.me===null?outB('Mitspielen','seats'):outB(ico('edit')+'Name und Logo','rename','quiet'))+'</div>','ribbon')+
-    votePanel()+'<div class="cols">'+panel('<h2>Am Tisch</h2><div class="podium">'+[0,1,2,3,4,5,6,7].map(i=>'<div class="spread">'+(!S.seats[i]&&!isBot(meta(),i)&&!(meta().names[i]||'').trim()?'<span class="person src"><i class="avatar mini plus"></i><b>Freier Platz</b></span>':person(i))+'<small>'+(isBot(meta(),i)?((meta().names[i]||'').trim()?'':'spielt mit'):S.seats[i]?(S.votes[i]||meta().cfg.own?'dabei':'stimmt noch ab'):(meta().names[i]||'').trim()?'fehlt noch':'')+'</small></div>').join('')+'</div>')+
+  return panel('<div>'+kick(here()+' von 8 sind dabei')+'<h1>'+(S.me===null?'Du schaust zu':'Servus, '+esc(nameOf(S.me))+'!')+'</h1><p>'+
+    (meta().cfg.own?'Gleich werden die Gruppen ausgelost.':S.me===null?'Die Mitspieler wählen gerade ihre Spiele.':'Wähle unten deine Lieblingsspiele.')+'</p></div>'+(S.me===null?outB('Mitspielen','seats'):outB(ico('edit')+'Name und Logo','rename')),'ribbon welcome')+
+    votePanel()+panel('<div><h2>'+(boss?'Alle da?':'Gleich geht es los')+'</h2><p>'+(boss?'Dann die Gruppen auslosen. Freie Plätze kann der Computer übernehmen.':'Sobald die Turnierleitung die Gruppen auslost, steht hier dein erstes Spiel.')+'</p></div>'+(boss?goB('Gruppen auslosen','draw',true):''),'welcome')+'<div class="cols">'+panel('<h2>Am Tisch</h2><div class="podium">'+[0,1,2,3,4,5,6,7].map(i=>'<div class="spread">'+(!S.seats[i]&&!isBot(meta(),i)&&!(meta().names[i]||'').trim()?'<span class="person src"><i class="avatar mini plus"></i><b>Freier Platz</b></span>':person(i))+'<small>'+(isBot(meta(),i)?((meta().names[i]||'').trim()?'':'spielt mit'):S.seats[i]?(voted(i)||meta().cfg.own?'dabei':'stimmt noch ab'):(meta().names[i]||'').trim()?'fehlt noch':'')+'</small></div>').join('')+'</div>')+
     panel('<h2>So läuft das Turnier</h2>'+HOWTO)+'</div>';
 }
 function prize(){
@@ -1135,7 +1415,7 @@ function homePage(){
   if(isBot(meta(),S.me))top=panel(kick('Dein Platz')+'<h1>Für dich spielt der Computer</h1><p class="hint">Die Turnierleitung hat deinen Platz dem Computer gegeben.</p>'+goB('Selbst weiterspielen','take:'+S.me,true),'ribbon');
   else if(m){
     const opp=m.p[0]===S.me?m.p[1]:m.p[0],t=turnOf(m),now=myMove(m);
-    const st=t==='setup'?(now?'Du stellst zuerst deine Schiffe auf.':esc(nameOf(opp))+' stellt noch auf.'):t==='both'?(started(m)?'Du bist dran.':'Ihr legt gleichzeitig los.'):t===S.me?(started(m)?'Du bist am Zug.':'Du beginnst.'):t!==null?esc(nameOf(t))+(started(m)?' ist am Zug.':' beginnt.'):'';
+    const st=isQuiz(m.type)&&m.doc&&m.doc.ph==='wait'&&t===S.me&&!isBot(meta(),opp)?esc(nameOf(opp))+' wartet schon auf dich.':t==='setup'?(now?'Du stellst zuerst deine Schiffe auf.':esc(nameOf(opp))+' stellt noch auf.'):t==='both'?(started(m)?'Du bist dran.':'Ihr legt gleichzeitig los.'):t===S.me?(started(m)?'Du bist am Zug.':'Du beginnst.'):t!==null?esc(nameOf(t))+(started(m)?' ist am Zug.':' beginnt.'):'';
     top=panel(kick('Nächste Partie · '+roundOf(m))+'<h1>'+GAMES[m.type]+'</h1><div class="vsline"><span class="muted">gegen</span>'+person(opp)+'</div>'+(m.ri>=3?'<p class="hint">'+pathOf(m.id)+'</p>':'')+
       '<div class="row">'+goB(started(m)?'Weiterspielen':'Jetzt spielen','match:'+m.id,true)+'<span class="state'+(now?' now':'')+'">'+st+'</span></div>','ribbon');
   }else{
@@ -1231,10 +1511,12 @@ function renderAdm(){
     inp.placeholder=(isBot(mt,i)?'Computer ':'Spieler ')+(i+1);$('b'+i).checked=isBot(mt,i);put('av'+i,avatar(i));
   }
   /* vor der Auslosung entscheidet die Abstimmung, außer die Turnierleitung legt die Spiele selbst fest */
-  const own=!!mt.cfg.own,plan=dr||own?mt.cfg.g:votePlan(S.votes,()=>.5);
+  const own=!!mt.cfg.own,plan=dr||own?mt.cfg.g:votePlan(S.votes,()=>.5,gameOk);
+  const fehlt=!S.kat&&(mode==='remote'||quizFehlt);$('quizfehlt').hidden=!fehlt;
+  if(fehlt)$('quizfehlt').textContent=mode==='remote'?'Die Quizduelle fehlen in der Auswahl, weil ihre Fragen am Server nicht da sind: api/party-karriere.php, api/party-vergleich.php und api/party-fragen.php hochladen.':'Die Quizduelle fehlen in der Auswahl. Dafür muss die Datei quiz-daten.js neben der Seite liegen.';
   $('own-l').hidden=dr;$('own').checked=own;
-  $('rounds-lead').textContent=dr?'Ändern musst du hier nichts. Bei einem Wechsel beginnen die Partien dieser Runde von vorne.':own?'Lege für jede Runde ein Spiel fest.':'Die Abstimmung entscheidet. So sieht es gerade aus:';
-  for(let i=0;i<6;i++){const s=$('r'+i);s.disabled=!dr&&!own;if(document.activeElement!==s)s.value=plan[i]}
+  $('rounds-lead').textContent=dr?'Ändern musst du hier nichts. Bei einem Wechsel beginnen die Partien dieser Runde von vorne.':own?'Lege für jede Runde ein Spiel fest.':'Die Abstimmung entscheidet. So sieht es gerade aus, bei Gleichstand lost erst die Auslosung:';
+  for(let i=0;i<6;i++){const s=$('r'+i);s.hidden=!dr&&!own;$('p'+i).textContent=s.hidden?GAMES[plan[i]]:'';if(document.activeElement!==s)s.value=plan[i];for(const o of s.options){const no=!gameOk(o.value);if(o.hidden!==no)o.hidden=o.disabled=no}}
   $('adm-fix').hidden=!dr;
   if(dr){
     const all=T.order.map(id=>T.M[id]).filter(m=>m.p[0]!==null&&m.p[1]!==null);
@@ -1280,46 +1562,55 @@ function profileDialog(first){
 }
 
 /* --- Abstimmung vor der Auslosung --- */
-const ABOUT={c4:'Vier Steine in eine Reihe bringen',bs:'Die Flotte des Gegners finden',fox:'Salzburger Brettspiel mit Rollentausch',pk:'Schießen und halten im Pixel-Stadion'};
+const ABOUT={c4:'Vier Steine in eine Reihe bringen',bs:'Die Flotte des Gegners finden',fox:'Salzburger Brettspiel mit Rollentausch',pk:'Schießen und halten im Pixel-Stadion',ks:'Bekannte Fußballer an ihren Vereinen erkennen',ka:'Österreicher und Salzburg-Spieler an ihren Vereinen erkennen',hs:'Zwei bekannte Fußballer vergleichen',ha:'Zwei Österreicher oder Salzburg-Spieler vergleichen',sm:'Eine Lüge erfinden und die Wahrheit finden'};
+/* Die Quizduelle gibt es nur, wenn ihre Fragen am Server liegen */
+const gameOk=k=>!isQuiz(k)||S.kat,catalog=()=>Object.keys(GAMES).filter(gameOk);
+const gameName=k=>VARIANT[k]?TITLE[k]+' <i class="var">'+esc(VARIANT[k])+'</i>':GAMES[k];
 const gameIcon=k=>'<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+k+'"/></svg>';
+const voted=i=>Array.isArray(S.votes[i])&&S.votes[i].some(gameOk);
 const voters=()=>[0,1,2,3,4,5,6,7].filter(i=>S.seats[i]&&!isBot(meta(),i));
 const listOf=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
 /* Spiele in der Reihenfolge der Stimmen, bei Gleichstand wie in der Liste (die echte Auslosung lost dann) */
-const ranking=()=>{const n=tally(S.votes);return Object.keys(GAMES).map(k=>[k,n[k]]).sort((a,b)=>b[1]-a[1])};
+const ranking=()=>{const n=tally(S.votes);return catalog().map(k=>[k,n[k]]).sort((a,b)=>b[1]-a[1])};
 function votePanel(){
   const c=meta().cfg;
-  if(c.own)return panel('<h2>Diese Spiele werden gespielt</h2><p>Die Turnierleitung hat die Spiele festgelegt.</p><div class="votes">'+[...new Set(c.g)].map(k=>'<div class="vote fixed">'+gameIcon(k)+'<span><b>'+GAMES[k]+'</b><small>'+ABOUT[k]+'</small></span></div>').join('')+'</div>');
-  const mine=S.me===null?null:S.votes[S.me]||[],n=tally(S.votes),open=voters().filter(i=>!S.votes[i]);
-  return panel('<h2>Welche Spiele wollt ihr spielen?</h2><p>'+(mine?'Tippe alle Spiele an, die dir gefallen. ':'Die Mitspieler stimmen gerade ab. ')+'Die drei beliebtesten kommen ins Turnier, das beliebteste ins Finale.</p><div class="votes">'+Object.keys(GAMES).map(k=>{
+  if(c.own)return panel('<h2>Diese Spiele werden gespielt</h2><p>Die Turnierleitung hat die Spiele festgelegt.</p><div class="votes">'+[...new Set(c.g)].map(k=>'<div class="vote fixed">'+gameIcon(k)+'<span><b>'+gameName(k)+'</b><small>'+ABOUT[k]+'</small></span></div>').join('')+'</div>');
+  const mine=S.me===null?null:S.votes[S.me]||[],n=tally(S.votes),all=voters(),open=all.filter(i=>!voted(i));
+  return panel('<div class="vote-head"><h2>Welche Spiele wollt ihr spielen?</h2>'+(all.length?'<span>'+(all.length-open.length)+' von '+all.length+' abgestimmt</span>':'')+'</div><p>'+(mine?'Tippe alle Spiele an, die dir gefallen. ':'')+'Die drei beliebtesten kommen ins Turnier, das beliebteste ins Finale. Bei Gleichstand entscheidet das Los.</p><div class="votes">'+catalog().map(k=>{
     const on=!!mine&&mine.includes(k),who=[0,1,2,3,4,5,6,7].filter(i=>S.votes[i]&&S.votes[i].includes(k));
-    return'<button type="button" class="vote" data-do="vote:'+k+'" aria-pressed="'+on+'"'+(mine?'':' disabled')+'>'+gameIcon(k)+'<span><b>'+GAMES[k]+'</b><small>'+ABOUT[k]+'</small><span class="who">'+who.map(i=>avatar(i)).join('')+'<em>'+(n[k]===1?'1 Stimme':n[k]+' Stimmen')+'</em></span></span><i class="tick">'+(on?ico('check'):'')+'</i></button>'}).join('')+'</div>'+
-    (open.length?'<p class="vote-open">Noch nicht abgestimmt: '+listOf(open.map(i=>i===S.me?'du':esc(nameOf(i))))+'.</p>':voters().length?'<p class="vote-open">Alle haben abgestimmt.</p>':''));
+    return'<button type="button" class="vote" data-do="vote:'+k+'" aria-pressed="'+on+'"'+(mine?'':' disabled')+'>'+gameIcon(k)+'<span><b>'+gameName(k)+'</b><small>'+ABOUT[k]+'</small><span class="who'+(n[k]?'':' leer')+'">'+who.map(i=>avatar(i)).join('')+'<em>'+(n[k]===1?'1 Stimme':n[k]+' Stimmen')+'</em></span></span><i class="tick">'+(on?ico('check'):'')+'</i></button>'}).join('')+'</div>'+
+    (open.length?'<p class="vote-open">Noch nicht abgestimmt: '+listOf(open.map(i=>i===S.me?'du':esc(nameOf(i))))+'.</p>':all.length?'<p class="vote-open">'+(here()<8?'Alle, die schon da sind, haben abgestimmt.':'Alle haben abgestimmt.')+'</p>':''));
 }
 /* Nach der Auslosung bekommt jedes Gerät einmal die Ansage, wer wo spielt */
 function announce(){
-  const mt=meta(),g=mt.cfg.g,games=[...new Set([g[0],g[1],g[2],g[5]])],i=S.me===null?-1:mt.groups.findIndex(x=>x.includes(S.me)),m=firstOwn();
+  const mt=meta(),g=mt.cfg.g,games=[...new Set(g)],i=S.me===null?-1:mt.groups.findIndex(x=>x.includes(S.me)),m=firstOwn();
   if($('modal').open||(S.me===null&&!watching))return;
   dialog('Die Gruppen sind ausgelost',(i>=0?'<p>Du bist in <b>Gruppe '+'AB'[i]+'</b> mit '+listOf(mt.groups[i].filter(p=>p!==S.me).map(p=>esc(nameOf(p))))+'.</p>':'')+
-    '<p>'+(mt.cfg.own||!ranking()[0][1]?'Gespielt wird:':'Eure Abstimmung hat entschieden. Gespielt wird:')+'</p><ul class="plan-l">'+games.map(k=>'<li>'+gameIcon(k)+'<b>'+GAMES[k]+'</b><span>'+(k===g[5]?'auch im Finale':'')+'</span></li>').join('')+'</ul>',
+    '<p>'+(mt.cfg.own||!ranking()[0][1]?'Gespielt wird:':'Eure Abstimmung hat entschieden. Gespielt wird:')+'</p><ul class="plan-l">'+games.map(k=>'<li>'+gameIcon(k)+'<b>'+gameName(k)+'</b><span>'+(k===g[5]?'auch im Finale':'')+'</span></li>').join('')+'</ul>',
     m?[{t:'Zum ersten Spiel',go:true,fn(){closeDialog();openGame(m.id);return false}},{t:'Schließen',cls:'quiet'}]:[{t:'Alles klar',go:true}]);
 }
 function drawDialog(){
-  const free=8-here(),c=meta().cfg,r=ranking(),open=voters().filter(i=>!S.votes[i]),any=r[0][1]>0;
+  const was=grp(),free=8-here(),c=meta().cfg,r=ranking(),open=voters().filter(i=>!voted(i)),any=r[0][1]>0;
   const names=a=>listOf(a.map(k=>GAMES[k]));
   dialog('Gruppen auslosen?','<p>'+(free?(free===1?'Ein Platz ist noch frei. ':'Noch '+free+' Plätze sind frei. ')+'Der Computer spielt sie mit. Wer später kommt, übernimmt seinen Platz einfach wieder.':'Alle acht sind dabei.')+'</p><p>'+
-    (c.own?'Gespielt wird: '+names([...new Set(c.g)])+'.':any?'Stand der Abstimmung: '+r.map(x=>GAMES[x[0]]+' '+x[1]).join(', ')+'. Die ersten drei kommen dran, bei Gleichstand entscheidet das Los.':'Noch niemand hat abgestimmt. Dann gibt es '+names([...new Set(DEFG)])+'.')+'</p>'+
+    (c.own?'Gespielt wird: '+names([...new Set(c.g)])+'.':any?'Stand der Abstimmung:</p><ul class="plan-l">'+r.filter(x=>x[1]).map(x=>'<li>'+gameIcon(x[0])+'<b>'+gameName(x[0])+'</b><span>'+(x[1]===1?'1 Stimme':x[1]+' Stimmen')+'</span></li>').join('')+'</ul><p> Die drei beliebtesten kommen dran, bei Gleichstand entscheidet das Los.':'Noch niemand hat abgestimmt. Dann gibt es '+names([...new Set(DEFG)])+'.')+'</p>'+
     (!c.own&&open.length?'<p>Noch nicht abgestimmt: '+listOf(open.map(i=>esc(nameOf(i))))+'.</p>':''),
-    [{t:free?'Mit Computern starten':'Jetzt auslosen',go:true,fn(){doDraw(free>0)}},{t:'Noch warten',cls:'quiet'}]);
+    [{t:free?'Mit Computern starten':'Jetzt auslosen',go:true,fn(){doDraw(free>0,was)}},{t:'Noch warten',cls:'quiet'}]);
 }
+const grp=()=>JSON.stringify(meta().groups||null);
 /* vorher den frischen Stand holen, damit ein gerade eingetragener Name nicht verloren geht */
-async function doDraw(bots){
+async function doDraw(bots,vorher,n){
   await call('get',{v:-1});if(!online)return toast('Keine Verbindung. Bitte gleich nochmal versuchen.');
+  if(vorher!==undefined&&grp()!==vorher)return toast('Die Gruppen hat gerade schon jemand anderer ausgelost.');
   const a=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
   const m=copy(meta());if(bots){if(!Array.isArray(m.bots))m.bots=Array(8).fill(false);for(let i=0;i<8;i++)if(!S.seats[i])m.bots[i]=true}
-  if(!m.cfg.own)m.cfg.g=votePlan(S.votes);
+  if(!m.cfg.own)m.cfg.g=votePlan(S.votes,null,gameOk);
+  if(!m.cfg.g.every(gameOk))return toast('Die Quizfragen fehlen am Server. Bitte in der Turnierleitung andere Spiele wählen.');
   m.groups=[a.slice(0,4),a.slice(4)];m.manual={};m.rev++;bsDraft={};
   if(S.me===null)setWatch(true);
-  call('reset',{meta:m});tab='home';picking=false;scrollTo(0,0);
+  tab='home';picking=false;scrollTo(0,0);
+  /* Hat sich gerade noch ein Name geändert, nochmal. Hat jemand anderer ausgelost, gilt dessen Auslosung. */
+  const old=grp(),r=await call('reset',{meta:m});if(r&&r.err==='conflict'&&grp()===old&&(n||0)<4)return doDraw(bots,old,(n||0)+1);
 }
 function restartGame(id){delete bsDraft[id];if(meta().manual[id]!==undefined)setMeta(x=>{delete x.manual[id]});call('game',{id,game:null})}
 function fixDialog(id){
@@ -1355,7 +1646,7 @@ const ACT={
   },
   fill(){setMeta(m=>{if(!Array.isArray(m.bots))m.bots=Array(8).fill(false);for(let i=0;i<8;i++)if(!S.seats[i])m.bots[i]=true})},
   draw(){
-    if(meta().groups)return ask('Neu auslosen?','Alle bisherigen Partien und Ergebnisse werden gelöscht. Namen und Plätze bleiben.','Neu auslosen',()=>doDraw());
+    const was=grp();if(meta().groups)return ask('Neu auslosen?','Alle bisherigen Partien und Ergebnisse werden gelöscht. Namen und Plätze bleiben.','Neu auslosen',()=>doDraw(false,was));
     drawDialog();
   },
   fix(id){fixDialog(id)},
@@ -1389,6 +1680,7 @@ function botTick(){
       if(d.ready[0]&&d.ready[1]&&d.win===null&&d.turn===k){call('bsshoot',{id,cell:botBS(d,k),as:seat},true);return}
       continue;
     }
+    if(isQuiz(m.type))continue; /* im Quiz spielt der Computer am Server mit */
     if(m.type==='pk'){
       const d=m.doc;if(d&&(d.got[k]||d.win!==null))continue;
       const c=botPK(d,k);call('pkpick',{id,p:m.p.slice(),n:d?d.k.length:0,z:c.z,pow:c.pow,as:seat},true);return;
@@ -1415,6 +1707,7 @@ function turnOf(m){
   if(m.type==='fox'){const R=foxResult(m.doc||{legs:[{m:[]}]}),st=R.legs[R.cur];return m.p[st.turn==='F'?R.cur:1-R.cur]}
   /* Elfmeter: beide wählen gleichzeitig. 'both' = es fehlen noch beide Wahlen */
   if(m.type==='pk'){const g=m.doc?m.doc.got:[false,false];return g[0]===g[1]?'both':m.p[g[0]?1:0]}
+  if(isQuiz(m.type)){const g=m.doc?m.doc.got:[false,false];return g[0]===g[1]?'both':m.p[g[0]?1:0]}
   const d=m.doc;return d&&d.ready[0]&&d.ready[1]?m.p[d.turn]:'setup';
 }
 function myMove(m){
@@ -1425,16 +1718,17 @@ function myMove(m){
 /* Die Zurück-Taste am Handy schließt das Spiel, statt die Seite zu verlassen. */
 let pushed=false;
 function openGame(id){
-  openId=id;foxSel=-1;bsAim=-1;bsTab='aim';PK.id=null;delete seen[id];
+  openId=id;foxSel=-1;bsAim=-1;bsTab='aim';PK.id=null;QZ.v=null;QZ.key='';QZ.note='';delete seen[id];
   if(!pushed){try{history.pushState({spiel:1},'');pushed=true}catch(e){}}
   document.body.classList.add('playing');$('overlay').hidden=false;$('overlay').scrollTop=0;renderGame();
   const m=T&&T.M[id];if(!m||!openId)return;
+  if(isQuiz(m.type))call('get',{v:S.v});
   try{const k='st-help-'+m.type;if(!localStorage.getItem(k)&&m.w===null){localStorage.setItem(k,'1');rulesDialog(m.type)}}catch(e){}
 }
 function shut(){if(!openId)return;openId=null;$('overlay').hidden=true;document.body.classList.remove('playing')}
 function closeGame(){if(!openId)return;shut();if(pushed){pushed=false;try{history.back()}catch(e){}}}
 addEventListener('popstate',()=>{if(openId){pushed=false;closeDialog();shut();renderAll()}});
-function rulesDialog(type){dialog('So geht '+GAMES[type],'<ul>'+RULES[type].map(x=>'<li>'+x+'</li>').join('')+'</ul>')}
+function rulesDialog(type){dialog('So geht '+(TITLE[type]||GAMES[type]),'<ul>'+RULES[type].map(x=>'<li>'+x+'</li>').join('')+'</ul>')}
 function icon(name){
   const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg'),u=document.createElementNS(NS,'use');
   s.setAttribute('viewBox','0 0 24 24');u.setAttribute('href','#i-'+name);s.append(u);return s;
@@ -1449,14 +1743,14 @@ function renderGame(){
   if(!openId)return;
   const m=T&&T.M[openId];
   if(!m||m.p[0]===null||m.p[1]===null){closeGame();return}
-  $('g-title').textContent=GAMES[m.type];$('g-title').closest('.game').className='game is-'+m.type;
-  const body=$('g-body');if(m.type!=='pk')body.textContent='';
-  const out=m.type==='pk'?drawPK(m,body):m.type==='c4'?drawC4(m,body):m.type==='bs'?drawBS(m,body):drawFox(m,body);
+  $('g-title').textContent=TITLE[m.type]||GAMES[m.type];$('g-title').closest('.game').className='game is-'+m.type+(isQuiz(m.type)?' is-quiz':'');
+  const body=$('g-body');if(m.type!=='pk'&&!isQuiz(m.type))body.textContent='';
+  const out=isQuiz(m.type)?drawQuiz(m,body):m.type==='pk'?drawPK(m,body):m.type==='c4'?drawC4(m,body):m.type==='bs'?drawBS(m,body):drawFox(m,body);
   $('g-round').textContent=roundOf(m)+(out.ctx?' · '+out.ctx:'');
   /* busy: der entscheidende Elfmeter läuft hier noch, das Ergebnis wird erst danach verraten */
   const t=out.busy?null:turnOf(m),fin=m.w!==null&&!out.busy;
   m.p.forEach((p,k)=>{
-    const pl=$('g-p'+k),on=t===p||t==='both'||(t==='setup'&&!(m.doc&&m.doc.ready[k]));pl.textContent='';
+    const pl=$('g-p'+k),on=!out.calm&&(t===p||t==='both'||(t==='setup'&&!(m.doc&&m.doc.ready[k])));pl.textContent='';
     pl.className='contender'+(fin&&m.w!==p?' lost':on?' turn':'');
     /* bei Fuchs und Henne steht hier die Rolle statt des Tier-Avatars, sonst gäbe es zwei Füchse */
     if(out.toks)pl.append(out.toks[k]);else pl.insertAdjacentHTML('beforeend',avatar(p,false));
@@ -1464,7 +1758,7 @@ function renderGame(){
     who.innerHTML='<div class="nm"><b>'+esc(nameOf(p))+'</b>'+tagOf(p).replace('<small>Du','<small class="du">Du')+'</div>';
     if(out.marks)inf.append(out.marks[k]);inf.append(document.createTextNode(out.info[k]));who.append(inf);pl.append(who);
     if(fin&&m.w===p)pl.append(el('span','pill','Sieger'));
-    else if(out.roles)pl.append(el('span','pill role',out.roles[k]));
+    else if(out.roles){if(out.roles[k])pl.append(el('span','pill role'+(out.roles[k][0]==='+'?' plus':''),out.roles[k]))}
     else if(on&&t!=='setup')pl.append(el('span','pill','am Zug'));
   });
   const st=$('g-status'),sub=$('g-sub'),act=$('g-act'),over=fin;
@@ -1475,7 +1769,7 @@ function renderGame(){
     st.textContent=resultLine(m);st.className=m.w===S.me?'you':'';
     sub.textContent=m.by==='hand'?'Das Ergebnis hat die Turnierleitung eingetragen.':m.by==='los'?'Computer gegen Computer wird nicht gespielt, sondern gelost.':out.why||'';
     const nx=firstOwn();
-    if(nx&&amIn(m)){const b=el('button','go');b.type='button';b.innerHTML='Weiter: '+GAMES[nx.type]+' gegen '+esc(nameOf(nx.p[0]===S.me?nx.p[1]:nx.p[0]))+' '+ico('arrow');b.addEventListener('click',()=>openGame(nx.id));act.append(b)}
+    if(nx&&amIn(m)){const b=el('button','go');b.type='button';b.innerHTML='Weiter: '+(TITLE[nx.type]||GAMES[nx.type])+' gegen '+esc(nameOf(nx.p[0]===S.me?nx.p[1]:nx.p[0]))+' '+ico('arrow');b.addEventListener('click',()=>openGame(nx.id));act.append(b)}
     const h=el('button',nx&&amIn(m)?'outline':'go','Zur Startseite');h.type='button';h.addEventListener('click',()=>{closeGame();setTab('home')});act.append(h);
   }else{st.textContent=out.status;st.className=(out.you!==undefined?out.you:myMove(m))?'you':'';sub.textContent=out.sub||''}
   $('g-fix').hidden=S.has&&!S.adm;
@@ -2049,6 +2343,178 @@ function drawPK(m,body){
     why:n?'Endstand '+fin.g[0]+':'+fin.g[1]+(pens>5?' nach Stechen':'')+'.':'',
     marks:[pkDots(list,0,!busy&&actor===0&&!over),pkDots(list,1,!busy&&actor===1&&!over)],info:['',''],roles:over?null:actor===0?['schießt','im Tor']:['im Tor','schießt']};
 }
+/* Namen für die Vorschläge beim Karriere raten */
+const ALLE="Aaron Hughes|Aaron Mokoena|Aaron Mooy|Aaron Ramsdale|Aaron Ramsey|Abat Aymbetov|Abdoulaye Méïté|Abdukodir Khusanov|Abdul Rahman Baba|Abdullah Ercan|Abel Aguilar|Abel Ruiz|Abzal Beysebekov|Achraf Hakimi|Adalberto Carrasquilla|Adam Lallana|Adama Ba|Adama Guira|Adama Traoré|Adem Ljajic|Ademola Lookman|Adil Rami|Adlène Guédioura|Admir Mehmedi|Adrian Mariappa|Adrian Mierzejewski|Adriano|Adrien Rabiot|Adrien Silva|Adrián Ramos|Ahmed El Mohamady|Ahmed Fathi|Ahmed Hegazy|Ahmed Musa|Aidas Preiksaitis|Aiden McGeady|Akira Kaji|Akram Afif|Alaixys Romao|Alan Carvalho|Alan Dzagoev|Alan Franco|Alan Hutton|Alassane Ouédraogo|Alassane Pléa|Alban Bushi|Albert Gudmundsson|Alberto Aquilani|Alberto Medina|Alberto Quintero|Albin Ekdal|Aldo Simoncini|Alejandro Balde|Alejandro Bedoya|Alejandro Garnacho|Alejandro Grimaldo|Aleksandar Dragović|Aleksandar Kolarov|Aleksandar Pavlovic|Aleksandar Trajkovski|Aleksander Knavs|Aleksandr Golovin|Aleksandr Hleb|Aleksandr Kerzhakov|Aleksandr Kokorin|Aleksandr Martynovich|Aleksandr Mostovoy|Aleksandre Amisulashvili|Aleksey Eremenko Jr.|Aleksey Ionov|Aleksey Smertin|Alessandro Bastoni|Alessandro Buongiorno|Alessandro Costacurta|Alessandro Del Piero|Alessandro Nesta|Alex|Alex Iwobi|Alex Král|Alex Meret|Alex Nyarko|Alex Oxlade-Chamberlain|Alex Sandro|Alex Song|Alex Teixeira|Alex Telles|Alexander Callens|Alexander González|Alexander Iashvili|Alexander Isak|Alexander Manninger|Alexander Ring|Alexander Sørloth|Alexander Zickler|Alexandre Boucicaut|Alexandre Lacazette|Alexandre Pato|Alexandros Tziolis|Alexandru Chipciu|Alexandru Epureanu|Alexandru Maxim|Alexis Mac Allister|Alexis Sánchez|Alexis Vega|Alfred Finnbogason|Alfredo Mejía|Ali Adnan|Ali Al-Habsi|Ali Asad|Ali Zitouni|Alireza Beiranvand|Alireza Jahanbakhsh|Alisson|Allan|Allan McGregor|Allan Saint-Maximin|Alou Diarra|Alpay Özalan|Alphonso Davies|Altin Lala|Altin Rraklli|Alvas Powell|Aly Abeid|Amad Diallo|Amadou Diawara|Amadou Haidara|Amadou Onana|Amadou Wonkoye|Ambroise Oyongo|Amine Adli|Amine Gouiri|Amine Harit|Amir Abrashi|Amir Rrahmani|Anastasios Bakasetas|Anatoliy Trubin|Andranik Teymourian|Andraz Kirm|Andraz Sporar|Andre Boucaud|Andrea Barzagli|Andrea Cambiaso|Andrea Pirlo|Andreas Christensen|Andreas Cornelius|Andreas Herzog|Andreas Ivanschitz|Andreas Samaris|Andreas Skov Olsen|Andreas Ulmer|Andreas Weimann|Andrej Kramaric|Andrejs Ciganiks|Andres Oper|Andrew Robertson|Andrey Arshavin|Andrija Zivkovic|Andris Vanins|Andrius Skerla|Andriy Pyatov|Andriy Rusol|Andriy Shevchenko|Andriy Vorobey|Andriy Voronin|Andriy Yarmolenko|André Ayew|André Carrillo|André Gomes|André Macanga|André Onana|André Ooijer|André Poko|André Schürrle|André Silva|André-Pierre Gignac|Andrés Guardado|Andrés Iniesta|Andrés Mendoza|Andy Nájar|Andy Selva|Andy Williams|Angelo Preciado|Angelo Stiller|Angelos Basinas|Angelos Charisteas|Ansu Fati|Ante Budimir|Ante Rebić|Anthar Yahia|Anthony Elanga|Anthony Gordon|Anthony Martial|Anthony Modeste|Anthony Moris|Antoine Griezmann|Antoine Semenyo|Anton Putilo|Antonee Robinson|Antonio Candreva|Antonio Di Natale|Antonio Rüdiger|Antonio Sanabria|Antonio Valencia|Antony|Antony Silva|Antonín Barák|Aníbal Godoy|Aras Özbiliz|Archie Gray|Archie Thompson|Arda Turan|Ardian Ismajli|Ari Freyr Skúlason|Ariel Martínez|Arijanet Murić|Arjen Robben|Arkadiusz Milik|Armando Broja|Armando Cooper|Armend Dallku|Arnar Vidarsson|Arnaud Kalimuendo|Arnaut Danjuma|Arne Friedrich|Arnór Ingvi Traustason|Aron Gunnarsson|Arouna Koné|Artem Dovbyk|Artem Milevskyi|Arthur Boka|Arthur Melo|Artim Sakiri|Artur Boruc|Artur Ioniță|Artur Petrosyan|Arturo Vidal|Aruna Dindane|Arvydas Novikovas|Ary Papel|Asamoah Gyan|Ashley Cole|Ashley Williams|Ashley Young|Asmir Begovic|Atiba Hutchinson|Atsushi Yanagisawa|Atsuto Uchida|Attila Fiola|Attila Szalai|Auri Skarbalius|Aurélien Chedjou|Aurélien Joachim|Aurélien Tchouaméni|Axel Disasi|Aymeric Laporte|Aziz Behich|Azzedine Ounahi|Aílton|Aïssa Laïdouni|Aïssa Mandi|Babanco|Bacary Sagna|Badou Ndiaye|Baghdad Bounedjah|Bakary Koné|Bakhtiyor Zaynutdinov|Balázs Dzsudzsák|Barel Mouko|Barry Ferguson|Bartosz Bereszyński|Bassim Abbas|Bastian Schweinsteiger|Ben Brereton Díaz|Ben Chilwell|Ben Davies|Ben Sahar|Ben White|Benedikt Höwedes|Benjaloud Youssouf|Benjamin Büchel|Benjamin Mendy|Benjamin Moukandjo|Benjamin Pavard|Benjamin Sesko|Benjamin Verbic|Benjamín Galindo|Benjani|Benni McCarthy|Benny Feilhaber|Benoît Badiashile|Berat Djimsiti|Bernardo Silva|Bernd Leno|Bertrand Traoré|Beñat Turrientes|Bilal El Khannouss|Bilal Mohammed Rajab|Bill Tchato|Billy Gilmour|Birger Meling|Birkir Bjarnason|Bixente Lizarazu|Blaise Matuidi|Bobby Convey|Bobo Baldé|Bogdan Stancu|Bojan Jokic|Bono|Borek Dockal|Borja Mayoral|Bostjan Cesar|Boualem Khoukhi|Boubacar Kamara|Boulaye Dia|Brad Friedel|Brad Guzan|Bradley Barcola|Brahim Díaz|Brandur Hendriksson|Branislav Ivanovic|Breel Embolo|Bremer|Brenden Aaronson|Brennan Johnson|Brett Emerton|Brian Brobbey|Brian Ching|Bruno Alves|Bruno Ecuele Manga|Bruno Fernandes|Bruno Guimarães|Bruno Martins Indi|Bryan Acosta|Bryan Cristante|Bryan Mbeumo|Bryan Oviedo|Bryan Ruiz|Brynjar Gunnarsson|Bukayo Saka|Burak Yılmaz|Cacau|Cafu|Callum Hudson-Odoi|Callum Robinson|Calvin Bassey|Caner Erkin|Caoimhín Kelleher|Carl Medjani|Carl Robinson|Carl Valeri|Carlens Arcus|Carles Puyol|Carlo Costly|Carlos Bocanegra|Carlos Bonet|Carlos Carmona|Carlos Gamarra|Carlos Gruezo|Carlos Hermosillo|Carlos Kameni|Carlos Marchena|Carlos Pavón|Carlos Rodríguez|Carlos Salcedo|Carlos Salcido|Carlos Soler|Carlos Sánchez|Carlos Tevez|Carlos Vela|Casemiro|Castello Lukeba|Celso Borges|Cenk Tosun|Cesc Fàbregas|Chang-hoon Kwon|Charles Aránguiz|Charles De Ketelaere|Charles Kaboré|Charlie Mulgrew|Chavdar Yankov|Cheick Doucouré|Cheikhou Kouyaté|Chicharito|Choco Lozano|Chong-gug Song|Chris Armas|Chris Baird|Chris Brunt|Chris Durkin|Chris Gunter|Chris Killen|Chris Philipps|Chris Richards|Chris Smalling|Chris Wood|Christian Bassogog|Christian Benteke|Christian Bolaños|Christian Dailly|Christian Eriksen|Christian Fuchs|Christian Holst|Christian Karembeu|Christian Kouamé|Christian Maggio|Christian Noboa|Christian Nørgaard|Christian Panucci|Christian Poulsen|Christian Pulisic|Christian Vieri|Christian Wilhelmsson|Christoph Baumgartner|Christoph Spycher|Christopher Martins|Christopher Nkunku|Chu-young Park|Chul Hong|Chun-soo Lee|Chung-yong Lee|Ché Adams|Ciro Ferrara|Ciro Immobile|Clarence Seedorf|Claude Makélélé|Claudio Bravo|Claudio López|Claudio Marchisio|Claudio Pizarro|Claudio Reyna|Claudiu Keșerü|Clayton Ince|Clint Dempsey|Clément Lenglet|Clésio Baúque|Cody Gakpo|Cole Palmer|Collins Fai|Cong Phuong Nguyen|Connor Roberts|Conor Bradley|Conor Gallagher|Constantin Gâlcă|Cornelius Stewart|Cornell Glen|Corry Evans|Cosmin Contra|Craig Bellamy|Craig Cathcart|Craig Forrest|Craig Gordon|Craig Moore|Cristhian Stuani|Cristian Gamboa|Cristian Rodríguez|Cristian Romero|Cristian Zapata|Cristiano Ronaldo|Cuauhtémoc Blanco|Cuco Martina|Curtis Jones|Cyle Larin|Cyril Domoraud|Cyrille Bayala|Cédric Bakambu|Cédric Kanté|Cédric Mongongu|Cédric Soares|César Azpilicueta|César González|César Montes|DaMarcus Beasley|Dabao Yu|Daichi Kamada|Dakonam Djené|Daler Kuzyaev|Daley Blind|Damien Duff|Damien Johnson|Damion Lowe|Damion Stewart|Dan Ndoye|Danel Sinani|Dango Ouattara|Dani Alves|Dani Ceballos|Dani Olmo|Dani Parejo|Dani Vivian|Daniel Agger|Daniel Amartey|Daniel Andersson|Daniel Carvajal|Daniel Cousin|Daniel James|Daniel Majstorović|Daniel Muñoz|Daniel Osorno|Daniel Sturridge|Daniel Wass|Daniele De Rossi|Danijel Subasic|Danilo|Danilo Pereira|Danny Boffin|Danny Gabbidon|Danny Ings|Danny Rose|Danny Ward|Danny Welbeck|Darijo Srna|Dario Simic|Darren Fletcher|Darren Randolph|Darvydas Sernas|Darwin Machís|Darwin Núñez|Darío Rodríguez|David Alaba|David Beckham|David Brooks|David Edwards|David Healy|David James|David Kiki|David Luiz|David Marshall|David Neres|David Pizarro|David Raum|David Raya|David Rozehnal|David Silva|David Suazo|David Trezeguet|David Vaughan|David Villa|David Weir|David de Gea|Davide Frattesi|Davie Selke|Davinson Sánchez|Davor Suker|Davy Klaassen|Dayot Upamecano|DeAndre Yedlin|Dean Furman|Dean Huijsen|Declan Rice|Deco|Dejan Kulusevski|Dejan Lovren|Dejan Stanković|Dele Alli|Demarai Gray|Demba Ba|Deni Alar|Denis Bouanga|Denis Glushakov|Denis Irwin|Denis Zakaria|Deniss Ivanovs|Dennis Lawrence|Dennis Man|Dennis Rommedahl|Denny Landzaat|Denzel Dumfries|Deon Burton|Derek Boateng|Destiny Udogie|Deybi Flores|Diadié Samassékou|Dida|Didier Drogba|Didier Ovono|Didier Ya Konan|Didier Zokora|Diego|Diego Benaglio|Diego Carlos|Diego Costa|Diego Forlán|Diego Godín|Diego Lugano|Diego Maradona|Diego Pérez|Diego Reyes|Dietmar Hamann|Dimitar Berbatov|Dimitri Payet|Dimitrios Kourbelis|Dimitrios Pelkas|Diogo Costa|Diogo Dalot|Diogo Jota|Diomansy Kamara|Dirk Carlson|Dirk Kuyt|Divock Origi|Djibril Cissé|Djibril Sow|Djihad Bizimana|Dmitriy Khlestov|Dmitriy Kombarov|Do-heon Kim|Dodi Lukébakio|Domagoj Vida|Domenico Berardi|Dominic Calvert-Lewin|Dominic Solanke|Dominik Szoboszlai|Dong-won Ji|Donny van de Beek|Donovan Ricketts|Donyell Malen|Dorin Goian|Douglas Costa|Douglas Luiz|Dries Mertens|Duckens Nazon|Dudu Aouate|Duje Caleta-Car|Duván Zapata|Dušan Tadić|Dušan Vlahović|Dwayne de Rosario|Dwight Yorke|Dylan Bronn|Dzoni Novak|Dávid Hancko|Dénes Dibusz|Désiré Doué|Eberechi Eze|Eddie Johnson|Eddie Lewis|Eddie Nketiah|Eddy Heurlié|Eden Hazard|Ederson|Edgar Davids|Edgaras Jankauskas|Edin Džeko|Edin Visca|Edinson Cavani|Edmond Tapsoba|Edmílson|Edon Zhegrova|Edouard Mendy|Edson Álvarez|Eduard Spertsyan|Eduardo|Eduardo Camavinga|Eduardo Hurtado|Eduardo Vargas|Edvinas Girdvainis|Edwin van der Sar|Efe Ambrose|Egor Filipenko|Eidur Gudjohnsen|El Arbi Hillel Soudani|El-Hadji Diouf|Elderson|Eldor Shomurodov|Eli Dasa|Eliaquim Mangala|Elias Charalambous|Eljero Elia|Eljif Elmas|Ellyes Skhiri|Eloy Room|Elseid Hysaj|Elye Wahi|Emanuel Pogatetz|Emerson|Emil Forsberg|Emil Hallfredsson|Emil Krafth|Emil Martínez|Emile Mpenza|Emile Smith Rowe|Emiliano Martínez|Emir Spahic|Emmanuel Adebayor|Emmanuel Badu|Emmanuel Eboué|Emmanuel Emenike|Emmanuel Mayuka|Emmanuel Okwi|Emre Belözoğlu|Emre Can|Endrick|Enes Ünal|Enis Bardhi|Enner Valencia|Enrique Vera|Enzo Fernández|Enzo Millot|Enzo Pérez|Eran Zahavi|Eren Derdiyok|Eric Bailly|Eric Cantona|Eric Deflandre|Eric Dier|Eric Tinkler|Eric-Maxim Choupo-Moting|Erick Otieno|Erik Edman|Erik Lamela|Erjon Bogdani|Erling Haaland|Ermedin Demirovic|Ermin Bicakcic|Ermin Siljak|Erwin Hoffer|Essam El Hadary|Esteban Cambiasso|Estêvão|Ethan Ampadu|Ethan Nwaneri|Eul-yong Lee|Evan Ferguson|Evan Ndicka|Everton|Exequiel Palacios|Eyal Berkovic|Eyong Enoh|Ezequiel Garay|Ezequiel Lavezzi|Ezgjan Alioski|Fabian Schär|Fabien Barthez|Fabinho|Fabio Cannavaro|Fabio Grosso|Fabio Quagliarella|Fabián Balbuena|Fabián Carini|Fabián Estay|Fabián Orellana|Fabián Ruiz|Fabián Vargas|Fabrice Do Marcolino|Fabrice Ondoa|Fabricio Coloccini|Facundo Pellistri|Falaye Sacko|Faouzi Aaish|Faouzi Ghoulam|Farouk Miya|Faryd Mondragón|Fatih Akyel|Federico Bernardeschi|Federico Chiesa|Federico Dimarco|Federico Valverde|Fedor Kudryashov|Fedor Smolov|Felipe Anderson|Felipe Baloy|Felipe Caicedo|Ferdi Kadıoğlu|Ferland Mendy|Fermín López|Fernandinho|Fernando Arce|Fernando Llorente|Fernando Meira|Fernando Morientes|Fernando Muslera|Fernando Torres|Fernando Varela|Ferran Torres|Fidan Aliti|Fidel Escobar|Fikayo Tomori|Filip Djuricic|Filip Kostić|Filipe Luís|Filippo Inzaghi|Firas Al-Khatib|Florent Sinama-Pongolle|Florian Bohnert|Florian Grillitsch|Florian Kainz|Florian Klein|Florian Thauvin|Florian Wirtz|Floyd Ayité|Folarin Balogun|Francesco Acerbi|Francesco Bardi|Francesco Totti|Francisco Calvo|Francisco Conceição|Francisco Palencia|Francisco Trincão|Franck Kessié|Franck Ribéry|Frank Anguissa|Frank Lampard|Frank Leboeuf|Frankie Hejduk|François Kamano|Fred|Freddie Ljungberg|Fredy|Fredy Guarín|Frenkie de Jong|Frickson Erazo|Frédéric Kanouté|Fábio Coentrão|Fábio Silva|Fábio Vieira|Gabri Veiga|Gabriel Heinze|Gabriel Jesus|Gabriel Magalhães|Gabriel Martinelli|Gabriel Milito|Gabriel Tamaș|Gabriel Torje|Gabriel Urdaneta|Gaku Shibasaki|Gareth Bale|Gareth Barry|Gareth McAuley|Gareth Southgate|Garry Rodrigues|Gary Breen|Gary Cahill|Gary Caldwell|Gary Kelly|Gary Medel|Gary Naysmith|Gary Neville|Gary Speed|Gastón Ramírez|Gavi|Gedson Fernandes|Gelson Fernandes|Gelson Martins|Genki Haraguchi|Gennaro Gattuso|Geoff Cameron|Geoffrey Kondogbia|Geoffroy Serey Dié|George Gebro|George Pușcaș|George Saville|George Weah|Georges Mandjeck|Georges Mikautadze|Georginio Rutter|Georginio Wijnaldum|Georgios Efrem|Georgios Georgiadis|Georgios Karagounis|Georgios Samaras|Georgiy Sudakov|Geovany Quenda|Gerald Asamoah|Gerard Deulofeu|Gerard Piqué|Gerardo Torrado|Germán Pezzella|Germán Villa|Gerry Taggart|Gerson Rodrigues|Gervinho|Gevorg Ghazaryan|Ghislain Konan|Giacomo Raspadori|Giampaolo Pazzini|Giancarlo González|Gianluca Lapadula|Gianluca Scamacca|Gianluca Zambrotta|Gianluigi Buffon|Gianluigi Donnarumma|Gilberto Martínez|Gilberto Silva|Gilles Yapi|Giorgi Chakvetadze|Giorgi Loria|Giorgi Mamardashvili|Giorgian de Arrascaeta|Giorgio Chiellini|Giorgio Scalvini|Giovane Élber|Giovani Lo Celso|Giovani dos Santos|Giovanni Di Lorenzo|Giovanni van Bronckhorst|Giuseppe Rossi|Glen Johnson|Glen Kamara|Glenn Whelan|Gojko Cimirot|Gonzalo Higuaín|Gonzalo Jara|Gonzalo Montiel|Gonzalo Plata|Gonçalo Guedes|Gonçalo Inácio|Gonçalo Ramos|Goran Djorovic|Goran Pandev|Goran Popov|Gotoku Sakai|Graham Zusi|Granit Xhaka|Grant Hanley|Gregor Kobel|Gregory van der Wiel|Grétar Steinsson|Guido Burgstaller|Guido Rodríguez|Guillermo Maripán|Guillermo Ochoa|Gunnar Nielsen|Gustavo Gómez|Gyasi Zardes|Gylfi Sigurdsson|Gábor Király|Gökdeniz Karadeniz|Gökhan Gönül|Gökhan Inler|Habib Beye|Hai Yu|Haidong Hao|Hakan Yakin|Hakan Çalhanoğlu|Hakan Şükür|Hakim Ziyech|Hal Robson-Kanu|Hallur Hansson|Hamad Ndikumana|Hamari Traoré|Hamit Altıntop|Hanchao Yu|Hannes Wolf|Hannibal|Hannu Tihinen|Hans Krankl|Hany Ramzy|Haris Medunjanin|Haris Seferovic|Harrison Afful|Harry Kane|Harry Kewell|Harry Maguire|Harry Souttar|Harry Wilson|Harry Winks|Harutyun Vardanyan|Harvey Elliott|Hasan Al-Haydos|Hasan Salihamidzic|Hassan Abdel Fattah|Hee-chan Hwang|Heinz Lindner|Hendry Thomas|Henning Berg|Henri Bedimo|Henri Camara|Henrik Larsson|Henrik Ojamaa|Henrikh Mkhitaryan|Henry Martin|Hermann Hreidarsson|Hernanes|Hernán Crespo|Hervé Koffi|Heung-min Son|Hidemasa Morita|Hiroaki Morishima|Hiroki Ito|Hiroki Sakai|Hiroshi Kiyotake|Hirving Lozano|Holger Badstuber|Hossam Ghaly|Hotaru Yamaguchi|Houssem Aouar|Houssine Kharja|Hristo Stoichkov|Hugo Almeida|Hugo Ayala|Hugo Ekitiké|Hugo Guillamón|Hugo Lloris|Hugo Rodallega|Hulk|Humberto Suazo|Hyeon-woo Jo|Håvard Nordtveit|Héctor Bellerín|Héctor Herrera|Héctor Moreno|Hélder Postiga|Héldon|Ian Goodison|Ianis Hagi|Iban Salvador|Ibrahim Afellay|Ibrahim Majed|Ibrahim Sangaré|Ibrahim Sehic|Ibrahima Konaté|Idrissa Gueye|Igli Tare|Igor Akinfeev|Igor Denisov|Igor Mitreski|Igor Shitov|Igor Stimac|Igor Tudor|Igoris Morinas|Igors Stepanovs|Igors Tarasovs|Ihlas Bebou|Ikechukwu Uche|Iker Casillas|Iker Muniain|Ilaix Moriba|Ilija Nestorovski|Ilya Zabarnyi|Ima Andriatsima|In-beom Hwang|Ioan Lupescu|Ion Nicolaescu|Isaac Vorsah|Isak Hien|Isco|Islam Slimani|Ismaël Bennacer|Ismaïla Sarr|Issa Diop|Issa Kaboré|Issam Jemâa|Issiaga Sylla|Ivan Klasnic|Ivan Perišić|Ivan Rakitic|Ivan Toney|Ivan Vicelich|Ivelin Popov|Ivica Vastic|Iván Córdoba|Iván Helguera|Iñaki Williams|Iñigo Martínez|Ja-cheol Koo|Jaap Stam|Jaba Kankava|Jacek Bak|Jacek Krzynowek|Jack Butland|Jack Grealish|Jack Wilshere|Jackson Irvine|Jackson Martínez|Jacob Mulenga|Jacob Ramsey|Jadon Sancho|Jafet Soto|Jakob Jantscher|Jakub Jankto|Jakub Kiwior|Jakub Wawrzyniak|Jaloliddin Masharipov|Jamal Lewis|Jamal Musiala|Jameel Al-Yahmadi|James Chamanga|James Collins|James Maddison|James McCarthy|James McClean|James McFadden|James Milner|James Morrison|James Quinn|James Rodríguez|James Ward-Prowse|Jamie Carragher|Jamie Gittens|Jan Bednarek|Jan Durica|Jan Koller|Jan Mucha|Jan Oblak|Jan Vertonghen|Jannik Vestergaard|Jano Ananidze|Jared Borgetti|Jaroslav Plasil|Jarrad Branthwaite|Jarrod Bowen|Jasmin Kurtic|Jason Culina|Jason Knight|Jasper Cillessen|Javad Nekounam|Javi Guerra|Javi Martínez|Javier Aquino|Javier Margas|Javier Mascherano|Javier Pastore|Javier Saviola|Javier Zanetti|Javier „Chicharito“ Hernández|Jay-Jay Okocha|Jaycee John|Jean Beausejour|Jean Michaël Seri|Jean-Paul Abalo|Jean-Philippe Gbamin|Jeff Agoos|Jeff Hendrick|Jeff Reine-Adélaïde|Jeff Strasser|Jefferson Lerma|Jefferson Montero|Jeison Murillo|Jens Jeremies|Jens Lehmann|Jens Stryger Larsen|Jeong-soo Lee|Jerdy Schouten|Jere Uronen|Jeremain Lens|Jeremie Frimpong|Jeremy Brockie|Jermain Defoe|Jermaine Johnson|Jerzy Dudek|Jes Högh|Jesper Grønkjær|Jesper Lindstrøm|Jesse Lingard|Jesús Arellano|Jesús Corona|Jesús Gallardo|Jesús Navas|Jhon Arias|Jhon Lucumí|Jhon Murillo|Ji-sung Park|Jim Brennan|Jimmy Durmaz|Jiri Nemec|Joachim Andersen|Joaquín|Joaquín Correa|Jocelyn Ahouéya|Jodel Dossou|Joe Allen|Joe Aribo|Joe Cole|Joe Gomez|Joe Hart|Joe Ledley|Joe Nagbe|Joe Rodon|Joel Campbell|Joel Matip|Joel Pohjanpalo|Joelinton|Joevin Jones|Johan Djourou|Johan Mjällby|Johan Vonlanthen|Johan Vásquez|Johann Obiang|Johann Vogel|John Aloisi|John Arne Riise|John Boye|John Brooks|John Carew|John Egan|John Hartson|John Heitinga|John Machethe|John McGinn|John Moshoeu|John Obi Mikel|John Stones|John Terry|John Utaka|Johnny Cardoso|Johny Placide|Jon Dahl Tomasson|Jonas Hector|Jonas Wind|Jonatan Johansson|Jonathan Buatu|Jonathan Burkardt|Jonathan David|Jonathan Ikoné|Jonathan Mensah|Jonathan Osorio|Jonathan Pitroipa|Jonathan Soriano|Jonathan Tah|Jonathan Walters|Jonathan dos Santos|Jong-jin Park|Jonny Evans|Jonny Magallón|Joonas Tamm|Jordan Adéoti|Jordan Ayew|Jordan Henderson|Jordan Pickford|Jordan Veretout|Jordi Alba|Jordy Delem|Jorge Fucile|Jorge Sánchez|Jorge Torres Nilo|Jorge Valdivia|Jorginho|Joseba Etxeberria|Josep Antoni|Joseph Kamwendo|Joseph Yobo|Joseph-Désiré Job|Josh Cullen|Josh Magennis|Josh Simpson|Josh Wolff|Joshua Kimmich|Joshua King|Joshua Zirkzee|Josip Brekalo|Josip Drmic|Josip Ilicic|Josip Simunic|Josip Stanisic|Josko Gvardiol|José Antonio Reyes|José Cardozo|José Fonte|José Gayà|José Luis Rodríguez|José Manuel Abundis|José María Giménez|Jozy Altidore|João Cancelo|João Félix|João Gomes|João Moutinho|João Mário|João Neves|João Palhinha|João Pedro|João Pereira|Juan|Juan Arango|Juan Carlos Paredes|Juan Carlos Valerón|Juan Cuadrado|Juan Foyth|Juan Jayo|Juan Mata|Juan Pablo Rodríguez|Juan Román Riquelme|Juan Sebastián Verón|Jude Bellingham|Jules Koundé|Julian Baumgartlinger|Julian Brandt|Julian Draxler|Julian Ryerson|Julian de Guzmán|Julio Cáceres|Julio Enciso|Julio de León|Julián Alvarez|Jung-hwan Ahn|Jung-woo Kim|Junichi Inamoto|Juninho Paulista|Junior Adamu|Junior Hoilett|Junling Yan|Junmin Hao|Junya Ito|Juraj Kucka|Jurriën Timber|Jussi Jääskeläinen|Justin Kluivert|Justo Villar|Jákup Mikkelsen|Jérémie Boga|Jérémy Doku|Jérémy Toulalan|Jérôme Boateng|Jóan Símun Edmundsson|Jóhann Berg Gudmundsson|Jón Dadi Bödvarsson|Jón Dagur Thorsteinsson|Jørgen Strand Larsen|Júlio Baptista|Júlio César|Júnior Alonso|Júnior Díaz|Jürgen Klinsmann|Kai Havertz|Kakhaber Kaladze|Kaká|Kali|Kalidou Koulibaly|Kalvin Phillips|Kamil Glik|Kamil Grosicki|Kamil Zayatte|Kamran Agayev|Kang-in Lee|Kaoru Mitoma|Kara Mbodj|Karim Adeyemi|Karim Benzema|Karim El Ahmadi|Karim Haggui|Karim Ziani|Karl Toko Ekambi|Karol Swiderski|Kasey Keller|Kaspars Dubra|Kasper Dolberg|Kasper Hämäläinen|Kasper Schmeichel|Kawin Thamsatchanan|Kazuyoshi Miura|Keiji Tamada|Keisuke Honda|Keita Baldé|Keith Gillespie|Kellyn Acosta|Kenan Hasagic|Kenan Yıldız|Kengo Nakamura|Kenneth Omeruo|Kenneth Taylor|Kenny Miller|Kenwyne Jones|Kepa Arrizabalaga|Keun-ho Lee|Kevin Danso|Kevin De Bruyne|Kevin Doyle|Kevin Kampl|Kevin Kuranyi|Kevin McKenna|Kevin Mirallas|Kevin Molino|Kevin Strootman|Kevin Stöger|Kevin Volland|Kevin-Prince Boateng|Kewullay Conteh|Keylor Navas|Khaled Adénon|Khaleem Hyland|Khalid Boulahrouz|Khvicha Kvaratskhelia|Khéphren Thuram|Ki-hun Yeom|Kieffer Moore|Kieran Tierney|Kieran Trippier|Kieron Dyer|Kingsley Coman|Kithson Bain|Klaas-Jan Huntelaar|Ko Itakura|Kobbie Mainoo|Koji Nakata|Koke|Kolbeinn Sigthórsson|Kolo Touré|Konrad Laimer|Konstantin Vassiljev|Konstantinos Fortounis|Konstantinos Katsouranis|Konstantinos Laifis|Konstantinos Mavropanos|Konstantinos Mitroglou|Konstantinos Tsimikas|Kossi Agassa|Kosta Barbarouses|Kristjan Asllani|Kristoffer Ajer|Kristoffer Olsson|Krisztián Lisztes|Krépin Diatta|Kurt Zouma|Kwadwo Asamoah|Kyle Lafferty|Kyle Walker|Kylian Mbappé|Kyriakos Papadopoulos|Kári Árnason|Kévin Denkey|Lamine Diatta|Lamine Gassama|Lamine Yamal|Landon Donovan|Lars Gerson|Lars Hirschfeld|Lars Jacobsen|Lasha Dvali|Lassana Coulibaly|Lassana Diarra|Lasse Schöne|Laurent Blanc|Laurent Koscielny|Lautaro Martínez|Leander Dendoncker|Leandro Bacuna|Leandro Barreiro|Leandro Paredes|Leandro Trossard|Lei Wu|Leighton Baines|Leny Yoro|Leo Bertos|Leon Bailey|Leon Balogun|Leon Goretzka|Leonardo|Leonardo Bonucci|Leonardo González|Leonardo Spinazzola|Leroy Sané|Levan Kobiashvili|Levi Colwill|Levy Madinda|Liam Delap|Liam Walker|Lilian Thuram|Lin Gao|Linpeng Zhang|Lionel Messi|Lisandro Martínez|Lito|Lloyd Palun|Lorenzo Insigne|Lorenzo Pellegrini|Lorik Cana|Loris Karius|Lothar Matthäus|Louie Annesley|Louis Schaub|Loukas Vyntra|Loïc Nego|Loïc Rémy|Loïs Openda|Lubambo Musonda|Luca Toni|Lucas Barrios|Lucas Digne|Lucas Hernández|Lucas Moura|Lucas Neill|Lucas Ocampos|Lucas Paquetá|Lucas Torreira|Lucas Tousart|Lucho González|Ludovic Magnin|Ludwig Augustinsson|Luis Advíncula|Luis Alberto|Luis Chávez|Luis Díaz|Luis Haquín|Luis Pérez|Luis Romo|Luis Suárez|Luisão|Luiz Gustavo|Luka Jović|Luka Milivojevic|Luka Modrić|Lukas Haraslin|Lukas Hradecky|Lukas Klostermann|Lukas Podolski|Lukasz Fabianski|Lukasz Piszczek|Luke Shaw|Luke Wilkshire|Luton Shelton|Lutsharel Geertruida|Luuk de Jong|Luís Fabiano|Luís Figo|Lyndon Andrews|Lyndon Dykes|László Bodnár|László Kleinheisler|Lúcio|Maarten Stekelenburg|Maciej Rybus|Madjid Bougherra|Maghnes Akliouche|Magnus Hedman|Mahamadou Dissa|Mahamadou Sidibé|Mahamoudou Kéré|Mahmoud Trezeguet|Maicon|Maik Taylor|Makoto Hasebe|Maksim Bordachev|Maksim Shatskikh|Malcom|Mamadou Fofana|Mamadou Sakho|Mame Diouf|Manor Solomon|Manu Koné|Manuel Akanji|Manuel Locatelli|Manuel Neuer|Manuel Ugarte|Marash Kumbulla|Marc Cucurella|Marc Degryse|Marc Guéhi|Marc Janko|Marc-André ter Stegen|Marcel Desailly|Marcel Sabitzer|Marcel de Jong|Marcelo|Marcelo Brozović|Marcelo Moreno Martins|Marcelo Salas|Marco Asensio|Marco Carnesecchi|Marco Fabián|Marco Materazzi|Marco Reus|Marco Soares|Marco Verratti|Marcos Acuña|Marcos Alonso|Marcos Llorente|Marcos López|Marcos Ureña|Marcus Edwards|Marcus Rashford|Marcus Thuram|Marek Cech|Marek Hamsik|Marek Jankulovski|Marek Mintál|Marek Suchy|Marian Hristov|Mario Balotelli|Mario Basler|Mario Frick|Mario Gómez|Mario Götze|Mario Lemina|Mario Mandžukić|Mario Martínez|Mario Pasalić|Mario Stanic|Mario Yepes|Marius Stankevicius|Mark González|Mark Kinsella|Mark Milligan|Mark Schwarzer|Mark van Bommel|Mark-Anthony Kaye|Marko Arnautovic|Marko Babic|Marko Grujić|Marko Pantelic|Marko Simic|Marko Vesovic|Markus Babbel|Markus Henriksen|Marlon James|Marouane Chamakh|Marouane Fellaini|Marquinhos|Mart Poom|Marten de Roon|Martin Braithwaite|Martin Dúbravka|Martin Harnik|Martin Hinteregger|Martin Jørgensen|Martin Laursen|Martin Olsson|Martin Petrov|Martin Skrtel|Martin Stranzl|Martin Ødegaard|Martín Cáceres|Martín Demichelis|Martín Zubimendi|Masami Ihara|Mason Greenwood|Mason Mount|Masoud Shojaei|Massimo Ambrosini|Massimo Luongo|Matej Vydra|Mateo Kovacic|Mateo Retegui|Mateus|Matheus Cunha|Matheus Nunes|Matheus Uribe|Mathew Leckie|Mathew Ryan|Mathias Jensen|Mathieu Valbuena|Mathys Tel|Mathías Olivera|Matija Nastasić|Mats Hummels|Matt Doherty|Matt McKay|Matt Turner|Matteo Brighi|Matteo Darmian|Matteo Politano|Matthew Amoah|Matthias Ginter|Matthijs de Ligt|Mattia De Sciglio|Mattias Jonson|Mattias Käit|Mattias Svanberg|Matty Cash|Mattéo Guendouzi|Matías Vecino|Matías Viña|Maurice Edu|Mauricio Isla|Mauricio Pinilla|Mauro Camoranesi|Mauro Icardi|Max Aarons|Max Kruse|Maxence Caqueret|Maxi Gómez|Maxi Pereira|Maxi Rodríguez|Maxime Chanot|Maximilian Wöber|Maxwel Cornet|Maya Yoshida|Maynor Figueroa|Mbulelo Mabizela|Mehdi Lacen|Mehdi Mahdavikia|Mehdi Nafti|Mehdi Taremi|Mehmet Aurélio|Mehmet Topal|Memphis Depay|Mergim Mavraj|Merih Demiral|Mert Müldür|Meschack Elia|Meshaal Barsham|Mesut Özil|Mexer|Michael Ballack|Michael Bradley|Michael Carrick|Michael Essien|Michael Gregoritsch|Michael Hector|Michael Hughes|Michael Keane|Michael Krohn-Dehli|Michael McGlinchey|Michael Mifsud|Michael Olise|Michael Owen|Michal Kadlec|Michal Zewlakow|Michy Batshuayi|Mickaël Landreau|Mickaël Poté|Micky van de Ven|Mido|Miguel|Miguel Layún|Miguel Rebosio|Miguel Trauco|Miguel Zepeda|Mikael Forssell|Mikaël Silvestre|Mike Maignan|Mikel Merino|Mikel Oyarzabal|Mikkel Damsgaard|Miku|Milad Mohammadi|Milan Badelj|Milan Baros|Milan Borjan|Milan Rapaic|Milan Škriniar|Mile Jedinak|Milivoje Novakovic|Milos Degenek|Milos Kerkez|Milos Veljkovic|Milot Rashica|Min-jae Kim|Ming Li|Miralem Pjanić|Miranda|Mirko Vucinić|Miroslav Karhan|Miroslav Klose|Miso Brecko|Mitsuo Ogasawara|Mladen Petric|Moatasem Al-Musrati|Moctar El Hacen|Modibo Maïga|Mohamed Amoura|Mohamed Camara|Mohamed El Yamani|Mohamed Elneny|Mohamed Elyounoussi|Mohamed Kader|Mohamed Kallon|Mohamed Salah|Mohamed Sissoko|Mohamed Youssef|Mohammed Kudus|Mohammed Waad|Mohanad Ali|Moise Kean|Moisés Caicedo|Montassar Talbi|Morgan Gibbs-White|Morgan Rogers|Morten Gamst Pedersen|Morten Hjulmand|Moses Simon|Mostafa Mohamed|Moumouni Dagano|Mousa Dembélé|Mousa Tamari|Moussa Dembélé|Moussa Diaby|Moussa Djenepo|Moussa Sissoko|Moustapha Salifou|Mubarak Wakaso|Muhamed Besic|Muhammed Cham|Munas Dabbur|Munir El Kajoui|Murat Yakin|Murillo|Musa Barrow|Mustapha Hadji|Mykhaylo Mudryk|Mykola Matvienko|Myles Lewis-Skelly|Myrto Uzuni|Mário Fernandes|Mërgim Vojvoda|Míchel Salgado|Nabil Bentaleb|Nabil Fekir|Naby Keïta|Naby-Moussa Yattara|Nacer Chadli|Nacho Fernández|Nadir Belhadj|Nahuel Molina|Nani|Naohiro Takahara|Naoki Soma|Nathan Aké|Nathan Collins|Nathan Redmond|Nathaniel Chalobah|Nayef Aguerd|Neco Williams|Nedim Bajrami|Neil Etheridge|Neil Taylor|Nelson Valdez|Nemanja Gudelj|Nemanja Matic|Nemanja Nikolics|Nemanja Radonjić|Nemanja Vidic|Neven Subotic|Neymar|Niall McGinn|Nicholas Hagen|Nick Woltemade|Nicklas Bendtner|Nicky Butt|Niclas Füllkrug|Nico Gaitán|Nico Gonzalez|Nico González|Nico Schlotterbeck|Nico Williams|Nicola Nanni|Nicola Zalewski|Nicolae Stanciu|Nicolai Jørgensen|Nicolas Anelka|Nicolas Jackson|Nicolas Pépé|Nicolás Burdisso|Nicolás Lodeiro|Nicolás Otamendi|Nicolás Schiappacasse|Nicolás Tagliafico|Nicolò Barella|Nicolò Fagioli|Nicolò Zaniolo|Nigel de Jong|Nihat Kahveci|Niklas Moisander|Niklas Süle|Niko Kranjcar|Nikola Kalinić|Nikola Milenković|Nikola Vlašić|Nikola Vukcevic|Nikola Zigic|Nikolas Ioannou|Nikolas Ledgerwood|Nikolay Bodurov|Nikolay Mihaylov|Nikolce Noveski|Ninrod Medina|Njitap Geremi|Noah Okafor|Nolberto Solano|Noni Madueke|Norbert Gyömbér|Nordin Amrabat|Noureddine Naybet|Noussair Mazraoui|Nuno Gomes|Nuno Mendes|Nuraly Alip|Nuri Şahin|Nwankwo Kanu|Nélson Semedo|Néstor Araújo|Obafemi Martins|Odil Akhmedov|Odilon Kossounou|Odion Ighalo|Odise Roshi|Odysseas Vlachodimos|Ogenyi Onazi|Oguchi Onyewu|Oihan Sancet|Okan Buruk|Okay Yokuşlu|Ola Aina|Ola Toivonen|Ole Gunnar Solskjær|Oleg Reabciuk|Oleksandr Kucher|Oleksandr Zinchenko|Oleksandr Zubkov|Oliver Kahn|Oliver Norwood|Olivier Giroud|Ollie Watkins|Olof Mellberg|Omar Bravo|Omar Colley|Omar Daley|Omar González|Omar Marmoush|Onandi Lowe|Ondrej Duda|Orbelín Pineda|Orestis Karnezis|Oribe Peralta|Orkun Kökçü|Oscar|Oswaldo Sánchez|Oswaldo Vizcarrondo|Otar Kakabadze|Otávio|Ousmane Dembélé|Ousmane Diomande|Owen Hargreaves|Ozan Kabak|Ozan Tufan|Oğuzhan Özyakup|Pablo Aimar|Pablo Armero|Pablo Barrera|Pablo Barrios|Pablo Contreras|Pablo Fornals|Pablo Ganet|Pablo Sarabia|Pablo Zabaleta|Paco Alcácer|Paddy McNair|Paolo Guerrero|Paolo Maldini|Paolo Montero|Papa Bouba Diop|Pape Matar Sarr|Pape Sarr|Papiss Demba Cissé|Papy Kimoto|Pascal Zuberbühler|Pat Onstad|Patrice Bernier|Patrice Evra|Patrick Cutrone|Patrick Müller|Patrick Vieira|Patrik Berger|Patrik Hrosovsky|Patrik Schick|Patson Daka|Pau Cubarsí|Pau Torres|Paul Aguilar|Paul Arriola|Paul Gascoigne|Paul Hall|Paul Ince|Paul Jones|Paul Onuachu|Paul Peschisolido|Paul Pogba|Paul Robinson|Paul Scharner|Paul Scholes|Paul Stalteri|Paulinho|Paulo Dybala|Paulo Ferreira|Paulo da Silva|Paulus Arajuuri|Pavel Kaderabek|Pavel Nedved|Pavel Srnicek|Pedri|Pedro|Pedro Aquino|Pedro Gallese|Pedro Gonçalves|Pedro Miguel|Pedro Neto|Pedro Porro|Pepe|Pepe Reina|Per Ciljan Skjelbred|Per Mertesacker|Perparim Hetemaj|Pervis Estupiñán|Petar Stojanović|Peter Crouch|Peter Etebo|Peter Odemwingie|Peter Pekarík|Peter Schmeichel|Petit|Petr Cech|Petri Pasanen|Petros Mantalos|Petter Rudi|Phil Foden|Phil Jagielka|Phil Jones|Phil Neville|Philipp Lahm|Philipp Lienhart|Philippe Coutinho|Philippe Mexès|Philippe Senderos|Piero Hincapié|Pierre Issa|Pierre Kalulu|Pierre Kunde|Pierre Webó|Pierre Womé|Pierre van Hooijdonk|Pierre-Emerick Aubameyang|Pierre-Emile Højbjerg|Piotr Zieliński|Po-Liang Chen|Predrag Rajković|Przemyslaw Frankowski|Préjuce Nakoulma|Pyry Soiri|Pál Dárdai|Pável Pardo|Péter Gulácsi|Qasem Burhan|Quincy Promes|Quinten Timber|Quinton Fortune|Radamel Falcao|Radhi Jaïdi|Radja Nainggolan|Radosav Petrovic|Radoslav Zabavník|Radostin Kishishev|Radu Drăgușin|Rafa Márquez|Rafa Silva|Rafael Borré|Rafael García|Rafael Leão|Rafael van der Vaart|Rafal Murawski|Rafik Saïfi|Ragnar Klavan|Ragnar Sigurdsson|Raheem Sterling|Rajaei Ayed|Ramires|Ramy Bensebaini|Ramón Morales|Ramón Ramírez|Ramón Sánchez|Randal Kolo Muani|Raoul Bellanova|Raphaël Guerreiro|Raphaël Varane|Raphinha|Rasmus Elm|Rasmus Højlund|Rayan Aït-Nouri|Rayan Cherki|Razundara Tjikuzu|Raúl|Raúl Jiménez|Raúl Ruidíaz|Rebin Sulaka|Reece James|Reggie Lambe|Reinildo Mandava|Remo Freuler|Renan Lodi|Renato Augusto|Renato Ibarra|Renato Sanches|Renato Steffen|Renato Tapia|Rene Krhin|Rey Manaj|Reza Ghoochannejhad|Riadh Bouazizi|Ricardo|Ricardo Carvalho|Ricardo David Páez|Ricardo Jérez|Ricardo Pepi|Ricardo Pereira|Ricardo Quaresma|Ricardo Rodríguez|Riccardo Calafiori|Riccardo Montolivo|Richard Dunne|Richard Hastings|Richard Kingson|Richarlison|Richie Laryea|Rico Lewis|Rigobert Song|Rio Ferdinand|Ritsu Doan|Rivaldo|Riyad Mahrez|Robbie Brady|Robbie Keane|Robbie Kruse|Robert Earnshaw|Robert Jarni|Robert Kovac|Robert Lewandowski|Robert Mak|Robert Pirès|Roberto Alvarado|Roberto Baggio|Roberto Carlos|Roberto Firmino|Roberto Palacios|Roberto Rosales|Roberto Sensini|Roberto Soldado|Roberts Uldrikis|Robin Gosens|Robin Le Normand|Robin Olsen|Robin Quaison|Robin van Persie|Robinho|Roda Antar|Rodolfo Pizarro|Rodolph Austin|Rodri|Rodrigo|Rodrigo Bentancur|Rodrigo De Paul|Rodrigo Mora|Rodrygo|Roland Linz|Roland Sallai|Romain Saïss|Romaine Sawyers|Roman Berezovskiy|Roman Eremenko|Roman Kienast|Roman Pavlyuchenko|Roman Shirokov|Roman Yaremchuk|Roman Zobnin|Romaric|Romelu Lukaku|Rommy Boco|Román Torres|Roméo Lavia|Ronald Araujo|Ronald Matarrita|Ronald de Boer|Ronaldinho|Ronaldo|Ronny Büchel|Ronny Johnsen|Rony Lopes|Roque Júnior|Roque Santa Cruz|Ross Barkley|Roy Carroll|Roy Keane|Roy Krishna|Roy Makaay|Royston Drenthe|Ruben Loftus-Cheek|Rubin Okotie|Rubén Vargas|Rudi Vata|Rui Costa|Rui Patrício|Rune Jarstein|Ruslan Rotan|Russell Latapy|Ruud van Nistelrooy|Ryan Babel|Ryan Christie|Ryan Fraser|Ryan Giggs|Ryan Gravenberch|Ryan Nelsen|Ryan Sessegnon|Róbert Vittek|Róger Espinoza|Rógvi Jacobsen|Rómulo Otero|Rúben Dias|Rúben Neves|Rúrik Gíslason|Rüştü Reçber|Răzvan Cociș|Răzvan Marin|Răzvan Raț|Saad Al-Sheeb|Saba Lobjanidze|Saber Khalifa|Sacha Kljestan|Sadio Mané|Saeed Ezatolahi|Saidou Panandetiguiri|Salif Diao|Salif Sané|Salomon Kalou|Salomón Rondón|Salvador Cabañas|Salvador Carmona|Salvatore Sirigu|Sam Ricketts|Sam Vokes|Saman Ghoddos|Sami Hyypiä|Sami Khedira|Samir Handanovič|Samir Nasri|Samu Aghehowa|Samuel Caballero|Samuel Eto'o|Samuel Kuffour|Samuel Moutoussamy|Samuel Umtiti|Samuele Ricci|Sandi Lovrić|Sandro Tonali|Sandro Wagner|Sandro Wieser|Santi Cazorla|Santiago Acasiete|Santiago Arias|Santiago Castro|Santiago Gimenez|Sanzhar Tursunov|Sardar Azmoun|Sasa Kalajdzic|Saturnin Allagbé|Savinho|Saïd Benrahma|Saúl Ñíguez|Scott Brown|Scott Chipperfield|Scott McKenna|Scott McTominay|Sead Kolasinac|Sebastian Deisler|Sebastian Larsson|Sebastian Prödl|Sebastian Szymański|Sebastián Coates|Sebastián Soria|Segundo Castillo|Sejad Salihovic|Seko Fofana|Selim Benachour|Semi Ajayi|Senad Lulic|Serge Akakpo|Serge Aurier|Serge Gakpé|Serge Gnabry|Sergei Pareiko|Sergey Khizhnichenko|Sergey Kislyak|Sergey Kornilenko|Sergey Politevich|Sergi Roberto|Sergio Agüero|Sergio Busquets|Sergio Peña|Sergio Ramos|Sergio Romero|Sergiy Nazarenko|Sergiy Sydorchuk|Sergiño Dest|Serhou Guirassy|Servet Çetin|Seung-woo Ryu|Seydou Keita|Shane Duffy|Shane Long|Shaun Maloney|Shaun Wright-Phillips|Shavar Thomas|Shay Given|Shefki Kuqi|Sheldon Bateau|Shin-wook Kim|Shinji Kagawa|Shinji Okazaki|Shinji Ono|Shkodran Mustafi|Shomari Kapombe|Shota Arveladze|Shunsuke Nakamura|Sidney Govou|Sime Vrsaljko|Simeon Jackson|Simon Davies|Simon Elliott|Simon Kjær|Simon Mignolet|Simon Terodde|Simon Vukcevic|Simone Perrotta|Simão|Sinha|Siyabonga Nomvethe|Slavisa Jokanovic|Sofiane Boufal|Sofiane Feghouli|Sokol Cikalleshi|Sokratis Papastathopoulos|Sol Bamba|Sol Campbell|Sonni Nattestad|Sotiris Kyrgiakos|Souleymane Diamoutene|Stan Lazaridis|Stanislav Lobotka|Stanislav Sestak|Stanislav Varga|Steeve Yago|Stefan Effenberg|Stefan Ilsanker|Stefan Johansen|Stefan Lainer|Stefan Maierhofer|Stefan Mugosa|Stefan Posch|Stefan Ristovski|Stefan Savic|Stefan de Vrij|Stephan El Shaarawy|Stephan Lichtsteiner|Stephan Schröck|Stephen Appiah|Stephen Craigan|Stephen Eustaquio|Stephen Ward|Stern John|Stevan Jovetić|Steve Finnan|Steve Lomas|Steve Mounié|Steve Staunton|Steve von Bergen|Steven Berghuis|Steven Bergwijn|Steven Cherundolo|Steven Davis|Steven Defour|Steven Fletcher|Steven Gerrard|Steven Naismith|Steven Nzonzi|Steven Pienaar|Steven Vitória|Stewart Downing|Stig Inge Bjørnebye|Stiliyan Petrov|Stipe Pletikosa|Stopira|Stoppila Sunzu|Strahinja Pavlović|Stuart Armstrong|Stuart Dallas|Stuart Pearce|Stéphane Grichting|Stéphane Henchoz|Stéphane Mbia|Stéphane Sessègnon|Subrata Paul|Sulley Muntari|Sung-ryong Jung|Sung-yong Choi|Sung-yueng Ki|Suso|Svetoslav Todorov|Syam Ben Youssef|Szabolcs Huszti|Szilárd Németh|Séamus Coleman|Sébastien Haller|Sérgio Conceição|Tae-young Kim|Tajon Buchanan|Takayuki Suzuki|Takefusa Kubo|Takehiro Tomiyasu|Takis Fyssas|Takuma Asano|Takumi Minamino|Tal Ben Haim|Talal El Karkouri|Tammy Abraham|Tamás Hajnal|Tamás Kádár|Tamás Priskin|Tanguy Ndombélé|Taras Stepanenko|Tarek Salman|Tarik El Taib|Tayfur Havutçu|Taylor Harwood-Bellis|Teddy Sheringham|Teddy Teuma|Teemu Pukki|Teemu Tainio|Teerasil Dangda|Teun Koopmeiners|Theo Walcott|Theofanis Gekas|Thiago Alcántara|Thiago Motta|Thibaut Courtois|Thierry Henry|Thilo Kehrer|Thimothée Atouba|Thomas Delaney|Thomas Gravesen|Thomas Helveg|Thomas Hitzlsperger|Thomas Kahlenberg|Thomas Lemar|Thomas Linke|Thomas Meunier|Thomas Myhre|Thomas Müller|Thomas Partey|Thomas Sörensen|Thomas Vermaelen|Thorgan Hazard|Thórdur Gudjónsson|Tiago Mendes|Tibor Selymes|Tie Li|Tiemoué Bakayoko|Tijjani Reijnders|Tim Cahill|Tim Howard|Tim Matavz|Tim Ream|Tim Sparv|Timo Werner|Timofey Kalachev|Titi Camara|Toby Alderweireld|Todor Nedelev|Tom Bischof|Tom Boyd|Tom Høgli|Tom Rogic|Tomas Hübschman|Tomas Necid|Tomas Repka|Tomas Rosicky|Tomas Sivok|Tomas Zvirgzdauskas|Tomasz Hajto|Tomasz Jodlowiec|Tomasz Klos|Tommy Smith|Tomás Araújo|Tomáš Souček|Tomáš Vaclík|Toni Kroos|Toni Polster|Tony Meola|Tony Vidmar|Tore André Flo|Torsten Frings|Tosaint Ricketts|Trent Alexander-Arnold|Trent Sainsbury|Trevoh Chalobah|Tsuneyasu Miyamoto|Tugay Kerimoğlu|Tuncay Şanlı|Tyler Adams|Tyrone Marshall|Tyrone Mings|Uche Okechukwu|Ui-jo Hwang|Ulises de la Cruz|Umaru Bangura|Unai Simón|Uğurcan Çakır|Vahid Hashemian|Valdo|Valentino Lazaro|Valeri Bozhinov|Valeri Qazaishvili|Valeriane Gvilia|Valeriy Karpin|Valon Behrami|Valon Berisha|Valter Birsa|Vangelis Pavlidis|Vedad Ibisevic|Vedat Muriqi|Vedran Corluka|Victor Boniface|Victor Lindelöf|Victor Moses|Victor Nelsson|Victor Obinna|Victor Osimhen|Victor Pálsson|Victor Wanyama|Viktor Claesson|Viktor Gyökeres|Viljormur Davidsen|Vilmos Sebők|Vilmos Vanczák|Vincent Aboubakar|Vincent Kompany|Vincenzo Grella|Vincenzo Iaquinta|Vinicius Junior|Viorel Moldovan|Virgil van Dijk|Visar Musliu|Vitalie Bordian|Vitaliy Denisov|Vitaliy Kutuzov|Vitaliy Mykolenko|Vitinha|Vladimir Smicer|Vladimír Coufal|Vladimír Weiss|Vladislavs Gutkovskis|Volkan Demirel|Vratislav Lokvenc|Vyacheslav Shevchuk|Vykintas Slivka|Víctor Aristizábal|Wahbi Khazri|Walker Zimmerman|Walter Boyd|Walter Gargano|Walter Samuel|Warren Zaïre-Emery|Wataru Endo|Wayne Hennessey|Wayne Rooney|Wei Du|Weifeng Li|Wes Hoolahan|Wesley Fofana|Wesley Sneijder|Weston McKennie|Wilfred Ndidi|Wilfried Singo|Wilfried Zaha|Will Johnson|Willi Orbán|William Carvalho|William Gallas|William Saliba|William Troost-Ekong|Willian|Willian Pacho|Willy Sagnol|Wilmar Barrios|Wilson Palacios|Wissam Ben Yedder|Wojciech Szczesny|Woo-young Jung|Woon-jae Lee|Wout Faes|Wout Weghorst|Wuilker Fariñez|Wálter Ayoví|Xabi Alonso|Xaver Schlager|Xavi|Xavi Simons|Xherdan Shaqiri|Xi Wu|Xiang Sun|Xiaoting Feng|Xu Yang|Xuri Zhao|Yakubu Aiyegbeni|Yan Vorogovskiy|Yangel Herrera|Yann Sommer|Yannick Bolasie|Yannick Carrasco|Yaroslav Rakitskyi|Yasuhito Endo|Yasuyuki Konno|Yaya Touré|Yazid Mansouri|Yeferson Soteldo|Yerry Mina|Yevgen Konoplyanka|Yevgen Seleznyov|Ylber Ramadani|Yoane Wissa|Yoel Bárcenas|Yohan Cabaye|Yong Lee|Yong-soo Choi|Yoshimar Yotún|Yoshito Okubo|Yossi Benayoun|Youcef Atal|Youcef Belaïli|Young-gwon Kim|Young-pyo Lee|Youri Djorkaeff|Youri Tielemans|Youssef El Arabi|Youssef En-Nesyri|Youssef Mohamad|Youssef Msakni|Youssouf Fofana|Yuki Abe|Yunus Musah|Yura Movsisyan|Yuriy Zhirkov|Yussuf Poulsen|Yusuf Demir|Yuto Nagatomo|Yuya Osako|Yves Bissouma|Yves Oehri|Yves Vanderhaeghe|Yıldıray Baştürk|Zach Muscat|Zdenek Grygera|Zdravko Kuzmanovic|Zeki Çelik|Zhi Zheng|Zhiyi Fan|Zinédine Zidane|Zisis Vryzas|Zlatan Ibrahimović|Zlatko Dedic|Zlatko Junuzovic|Zlatko Zahovic|Zoltán Gera|Zoran Tosic|Zoubaier Baya|Zurab Khizanishvili|Zvonimir Soldo|Zé Roberto|Ádám Szalai|Ákos Elek|Álvaro Arbeloa|Álvaro González|Álvaro Morata|Álvaro Negredo|Álvaro Recoba|Álvaro Saborío|Ángel Correa|Ángel Di María|Ángel Mena|Ángel Romero|Éder Militão|Éderson|Édgar Barreto|Édgar Álvarez|Éric Abidal|Éric Davis|Éver Banega|Óscar Cardozo|Óscar Duarte|Óscar Pérez|Óscar Romero|Ömer Toprak|Ørjan Nyland|Ümit Özat|İlkay Gündoğan|İrfan Can Kahveci";
+/* ===== Quizduelle: Bedienung =====
+   Wie beim Elfmeterschießen bleibt der Rahmen stehen: neu gebaut wird nur, wenn die Runde oder der Schritt wechselt,
+   sonst wäre beim Tippen nach jeder Abfrage das Textfeld leer. Die Uhr läuft nach der Zeit des Servers. */
+const TITLE={ks:'Karriere raten',ka:'Karriere raten',hs:'Höher oder tiefer',ha:'Höher oder tiefer'},VARIANT={ks:'Stars',ka:'Österreich & Salzburg',hs:'Stars',ha:'Österreich & Salzburg'};
+const kRules=w=>['Nach und nach hängen die Vereine eines Fußballers auf der Leine, in der Reihenfolge seiner Karriere. '+w,'Wer den Namen zuerst weiß, bekommt den Punkt. Der Nachname genügt, kleine Tippfehler machen nichts.','Pro Fußballer habt ihr 45 Sekunden. Gegen Ende kommen Position, Land und die Anfangsbuchstaben dazu.','Wer zuerst drei Punkte hat, gewinnt. Sonst gewinnt, wer nach sieben Fußballern vorne liegt.','Bei Gleichstand geht es bis zum nächsten Punkt weiter. Steht es nach zwölf Fußballern noch gleich, entscheidet das Los.'];
+const hRules=w=>['Zwei Fußballer, eine Frage: Wer ist größer, wer war teurer, wer hat mehr Tore? '+w,'Beide tippen gleichzeitig, ihr habt zwölf Sekunden. Jede richtige Antwort zählt einen Punkt.','Nach sieben Fragen gewinnt, wer mehr Punkte hat. Kann der andere nicht mehr aufholen, ist schon früher Schluss. Bei Gleichstand geht es weiter, bis einer vorne liegt, höchstens bis zur 15. Frage. Dann zählt, wer insgesamt schneller getippt hat.'];
+Object.assign(RULES,{ks:kRules('Hier kommen nur bekannte Namen dran.'),ka:kRules('Hier kommen Österreicher dran und alle, die einmal bei Salzburg gespielt haben.'),
+  hs:hRules('Hier treten nur bekannte Namen an.'),ha:hRules('Hier treten Österreicher an und alle, die einmal bei Salzburg gespielt haben.'),
+  sm:['Zu einer schrägen Frage erfindet jeder eine Antwort, die echt klingt.','Dann stehen die Wahrheit, eure beiden Lügen und ein paar vom Haus da. Jeder tippt auf eine Antwort. Die eigene Lüge ist gesperrt.','Die Wahrheit finden bringt zwei Punkte. Fällt der andere auf deine Lüge herein, bekommst du einen Punkt.','Nach drei Fragen gewinnt, wer mehr Punkte hat. Bei Gleichstand gibt es noch eine Frage, höchstens fünf. Danach entscheidet das Los.']});
+const QZ={v:null,off:null,root:null,key:'',tick:null,upd:null,lock:0,note:'',busy:''};
+const qzNow=()=>Date.now()/1000+(QZ.off||0);
+/* Vom Server kommt mit jeder Änderung auch seine Uhrzeit. Die größte Differenz gehört zur schnellsten Antwort. */
+function quizTake(z){if(!z)return;const o=z.z-Date.now()/1000;if(QZ.off===null||o>QZ.off||o<QZ.off-3)QZ.off=o;QZ.v=z}
+const qzOpen=()=>{const m=openId&&T&&T.M[openId];return m&&isQuiz(m.type)?m:null};
+const QF={R:'#d81e2c',W:'#ffffff',B:'#1d4fb8',N:'#16244f',K:'#1c1c22',Y:'#ffd21f',G:'#12824a',S:'#6fbdee',C:'#7a1f3d',V:'#5b2d91',O:'#f47b20',M:'#8e1b2f',P:'#f6a6c1',E:'#c9a24b',a:'#12a0d7',g:'#65b32e',n:'#5b3a29',p:'#e4488f'};
+let dressNr=0;
+function dress(t){
+  const u='dr'+(++dressNr),k=t&&t.length>1,A=k?QF[t[1]]:'#e4e6ee',B=k?QF[t[2]]:'#c3c8d8',m=k?t[0]:'s';let d='';
+  const K='M35 8Q50 20 65 8L82 14 98 36 82 49 77 43V95Q50 99 23 95V43L18 49 2 36 18 14Z',r=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+B+'"/>',p=a=>'<path d="'+a+'" fill="'+B+'"/>';
+  if(m==='v')for(const x of[27,45,63])d+=r(x,0,10,100);
+  if(m==='h')for(const y of[24,46,68,90])d+=r(0,y,100,11);
+  if(m==='x')d=r(50,0,50,100);
+  if(m==='q')for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)d+=r(i*12.5,j*12.5,12.5,12.5);
+  if(m==='d')d=p('M18 14L36 8 86 84V100H78Z');if(m==='D')d=p('M100 0V100H20Z');if(m==='l')d=p('M0 0H27L23 50 0 60ZM100 0H73L77 50 100 60Z');
+  if(m==='c')d=r(37,0,26,100);if(m==='b')d=r(0,46,100,15);if(m==='X')d=r(44,0,12,100)+r(0,40,100,12);if(m==='V')d=p('M10 24L50 60 90 24V38L50 74 10 38Z');
+  if(m==='s')d=p('M35 8Q50 20 65 8L70 10Q50 28 30 10Z')+p('M2 36L5 32 21 45 18 49ZM98 36L95 32 79 45 82 49Z');
+  return'<svg class="dress" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="'+u+'"><path d="'+K+'"/></clipPath><g clip-path="url(#'+u+')"><rect width="100" height="100" fill="'+A+'"/>'+d+'<path d="M23 43V95L30 96V30ZM77 43V95L70 96V30Z" fill="#1b1f3b" opacity=".07"/></g><path d="'+K+'" fill="none" stroke="#0b1a2b" stroke-opacity=".6" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+}
+const punkt=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g,'.'),mio=v=>(v/1e6).toFixed(v%1e6?1:0).replace('.',',')+' Mio. €',nPts=n=>n+(n===1?' Punkt':' Punkte'),sek=s=>String(s).replace('.',',')+' Sekunden';
+const HART={peak:['Wer hatte zu seinen besten Zeiten den höheren Marktwert?',mio],fee:['Für wen wurde die höhere Ablöse gezahlt?',mio],caps:['Wer hat mehr Länderspiele?',punkt],ig:['Wer hat mehr Länderspieltore?',punkt],cl:['Wer hat mehr Tore in der Champions League?',punkt],bl:['Wer hat mehr Tore in der deutschen Bundesliga?',punkt],pl:['Wer hat mehr Tore in der Premier League?',punkt],h:['Wer ist größer?',v=>punkt(v)+' cm'],y:['Wer ist älter?',v=>v.split('-').reverse().map(Number).join('.')]};
+let NAMEN=null;
+function suche(t){
+  NAMEN=NAMEN||ALLE.split('|').map(n=>[n,' '+qNorm(n)]);const q=qNorm(t);if(q.length<3)return[];
+  const last=x=>qNorm(x.split(' ').at(-1)).startsWith(q)?0:1;
+  return NAMEN.filter(n=>n[1].includes(' '+q)).map(n=>n[0]).sort((x,y)=>last(x)-last(y)||x.length-y.length).slice(0,5);
+}
+/* Eine Antwort schicken. Solange sie unterwegs ist, bleiben die Knöpfe gesperrt. */
+function qzSend(a,inp){
+  const m=qzOpen(),d=m&&m.doc;if(!m||QZ.busy)return Promise.resolve();
+  QZ.busy=a;QZ.note='';renderGame();
+  return call(a,Object.assign({id:m.id,r:d?d.r:0},inp),true).then(r=>{QZ.busy='';if(!r){toast('Keine Verbindung. Schau gleich, ob deine Antwort angekommen ist.');call('get',{v:-1})}else if(r.err==='late'){if(a!=='qnext'&&a!=='qready')toast('Zu spät, die Runde ist schon vorbei.')}else if(r.err)toast(ERR[r.err]||ERR.bad);renderGame();return r});
+}
+function qzLeine(z){
+  const pro=innerWidth<560?4:innerWidth<900?5:6,rows=Math.ceil(z.sn/pro),je=Math.ceil(z.sn/rows);let s='';
+  for(let i=0;i<z.sn;i+=je){const n=Math.min(je,z.sn-i);s+='<div class="qz-leine"><svg class="seil" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M-3 4Q50 32 103 4"/></svg>';
+    for(let j=0;j<n;j++){const x=(j+.5)/n;s+='<div class="qz-stk" data-i="'+(i+j)+'" style="padding-top:'+(4+55*x*(1-x)).toFixed(1)+'px"></div>'}s+='</div>'}
+  return'<div class="qz-himmel" aria-live="polite">'+s+'</div>';
+}
+/* die ersten n Vereine aufhängen */
+function qzHaenge(root,z,n,still){
+  for(let i=0;i<Math.min(n,z.s.length);i++){
+    const p=root.querySelector('.qz-stk[data-i="'+i+'"]');if(!p||p.firstChild)continue;const s=z.s[i];
+    p.innerHTML='<div class="haengt'+(still?'':' neu')+'">'+dress(s.t)+'<b lang="de">'+esc(s.c)+'</b><small>'+(s.b?(s.a===s.b?s.a:s.a+'–'+String(s.b).slice(2)):'ab '+s.a)+(s.l?', Leihe':'')+'</small></div>';
+  }
+}
+const luecke=(q,x)=>{const t=q.split('____');return esc(t[0])+(x?'<u>'+esc(x)+'</u>':'<span class="luecke" role="img" aria-label="Lücke"></span>')+esc(t[1]||'')};
+const qzPlus=(m,p)=>{const a=[0,1].filter(i=>p[i]).map(i=>nameOf(m.p[i])+' +'+p[i]);return a.length?a.join(', '):'Keine Punkte in dieser Runde.'};
+function qzBuild(m,z,side,over){
+  QZ.set=x=>{m=x}; /* damit die Knöpfe und die Uhr nach jeder Abfrage den aktuellen Stand sehen */
+  const k=QTYPES[m.type],d=m.doc,R=QR[k],me=side>=0,root=QZ.root=el('div','qz qz-'+k),q=s=>root.querySelector(s);QZ.upd=null;
+  const n=d?d.r+1:1,frage=k==='k'?'Fußballer':'Frage',extra=n>R.n;
+  const head='<div class="qz-head"><b>'+(extra?'Zusatzrunde '+(n-R.n):frage+' '+n+' von '+R.n)+'</b><div class="qz-uhr"><i></i></div><span class="qz-sek"></span></div>';
+  const weiter=over||!me||!d||d.ph!=='show'?'':'<button type="button" class="go qz-next"></button>';
+  if(over&&(!d||d.win===null)){root.innerHTML='<p class="empty">Diese Partie wurde nicht zu Ende gespielt.</p>';return root}
+  if(!d||d.ph==='wait'){
+    root.innerHTML='<div class="qz-card qz-start">'+gameIcon(m.type)+'<div><h3>'+(TITLE[m.type]||GAMES[m.type])+(VARIANT[m.type]?' <small>'+esc(VARIANT[m.type])+'</small>':'')+'</h3><p>'+esc(QKURZ[k])+'</p></div>'+(me?'<button type="button" class="go big qz-ready"></button>':'')+'</div>';
+    if(me){q('.qz-ready').addEventListener('click',()=>{const m=qzOpen();if(m)qzSend('qready',{t:m.type,p:m.p.slice()})});
+      QZ.upd=()=>{const b=q('.qz-ready'),g=(m.doc||{got:[]}).got[side];b.disabled=!!g||!!QZ.busy;const t=g?'Warte auf '+nameOf(m.p[1-side]):'Ich bin bereit';if(b.textContent!==t)b.textContent=t}}
+    return root;
+  }
+  if(!z||z.ph!==d.ph||z.r!==d.r){root.innerHTML='<p class="empty">Einen Moment …</p>';return root}
+  const show=d.ph==='show';
+  if(k==='k'){
+    if(show){
+      const l=z.l;
+      root.innerHTML=head+'<div class="qz-card qz-sol"><div><h3>'+esc(l.n)+'</h3><p>'+esc(l.pos+', '+l.nat+', Jahrgang '+l.y+(l.caps?', '+l.caps+' Länderspiele':''))+'</p><p class="qz-wer">'+(z.ok?avatar(m.p[z.ok[0]])+'<b>'+esc(z.ok[0]===side?'Du hast es':nameOf(m.p[z.ok[0]])+' hat es')+' nach '+sek(z.ok[1])+' gewusst.</b>':'<b>Das hat keiner gewusst.</b>')+'</p></div>'+weiter+'</div>'+qzLeine(z);
+      qzHaenge(root,z,99,true);
+    }else{
+      root.innerHTML=head+(me?'<form class="qz-tipp"><input class="feld" type="text" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Welcher Fußballer ist das?" aria-label="Dein Tipp"><button class="go">Tippen</button><button type="button" class="quiet qz-pass">Keine Ahnung</button></form><div class="qz-vor"></div>':'')+'<p class="qz-hin" role="status"></p>'+qzLeine(z)+'<div class="qz-bad"></div>';
+      if(me){
+        const f=q('.feld'),vor=q('.qz-vor'),leer=()=>{vor.textContent=''};
+        const tipp=t=>{t=t.trim();if(!t||Date.now()<QZ.lock||QZ.busy)return;leer();
+          qzSend('qguess',{x:t}).then(r=>{if(!r||r.err)return;if(r.ans==='falsch'){QZ.lock=Date.now()+1500;QZ.note='„'+t+'“ ist es nicht.';root.classList.remove('wackel');void root.offsetWidth;root.classList.add('wackel');f.value='';renderGame();setTimeout(renderGame,1550)}else if(r.ans==='pause')QZ.lock=Date.now()+500;else if(r.ans==='kurz'){QZ.note='Bitte mindestens zwei Buchstaben.';renderGame()}})};
+        f.addEventListener('input',()=>{vor.textContent='';for(const x of suche(f.value)){const b=el('button','outline',x);b.type='button';b.addEventListener('click',()=>{f.value=x;tipp(x)});vor.append(b)}});
+        q('form').addEventListener('submit',e=>{e.preventDefault();tipp(f.value)});
+        q('.qz-pass').addEventListener('click',()=>qzSend('qpass',{}));
+      }
+      let da=0,first=true;
+      QZ.upd=t=>{
+        const z=QZ.v,d=m.doc,n=t<d.ab?0:Math.floor((t-d.ab)/z.takt)+1;if(!z||z.r!==d.r||z.ph!=='play')return;
+        if(n>da){qzHaenge(root,z,n,first);da=Math.min(n,z.s.length)}first=false;
+        const a=(t-d.ab)/R.zeit,h=a>=.6&&z.tip?'Hinweis: '+esc(z.tip)+(a>=.8&&z.maske?' <span class="maske">'+esc(z.maske)+'</span>':''):t<d.ab?'Gleich geht es los …':'',hi=q('.qz-hin');if(hi._h!==h){hi._h=h;hi.innerHTML=h}
+        const bad=z.bad.map(x=>nameOf(m.p[x[0]])+': '+x[1]).join('|'),be=q('.qz-bad');if(be._h!==bad){be._h=bad;be.innerHTML=z.bad.length?'<span>Nicht richtig war:</span>'+z.bad.map(x=>'<span class="qz-chip">'+avatar(m.p[x[0]])+esc(x[1])+'</span>').join(''):''}
+        if(me){const f=q('.feld'),off=d.got[side]||t<d.ab||t>d.bis;if(f.disabled!==off){f.disabled=off;if(!off&&matchMedia('(pointer:fine)').matches)f.focus()}
+          q('.go').disabled=off||!!QZ.busy||Date.now()<QZ.lock;q('.qz-pass').disabled=off||!!QZ.busy;if(off&&q('.qz-vor').firstChild)q('.qz-vor').textContent=''}
+      };
+    }
+  }else if(k==='h'){
+    const A=HART[z.art];
+    root.innerHTML=head+'<h3 class="qz-frage">'+A[0]+'</h3><div class="qz-duell">'+z.k.map((p,i)=>'<button type="button" class="qz-seite'+(show?z.sieg===i?' sieg':' nix':'')+'" data-k="'+i+'">'+dress(p.t)+'<b>'+esc(p.n)+'</b><small>'+esc(p.c+', '+p.nat)+'</small>'+(show?'<span class="wert">'+A[1](z.w[i])+'</span><span class="qz-tips">'+z.tipp.map((t,j)=>t===i?avatar(m.p[j]):'').join('')+'</span>':'')+'</button>').join('')+'</div>'+(weiter?'<div class="qz-mid">'+weiter+'</div>':'');
+    const bs=[...root.querySelectorAll('.qz-seite')];
+    if(show)bs.forEach(b=>{b.disabled=true});
+    else{
+      let mein=null;bs.forEach((b,i)=>b.addEventListener('click',()=>{if(b.disabled)return;mein=i;qzSend('qpick',{k:i}).then(r=>{if(!r||r.err){mein=null;renderGame()}})}));
+      QZ.upd=t=>{const d=m.doc,zu=t<d.ab,w=QZ.v&&QZ.v.mein!==null&&QZ.v.mein!==undefined?QZ.v.mein:mein;bs.forEach((b,i)=>{b.classList.toggle('zu',zu);b.classList.toggle('meins',w===i);b.disabled=!me||zu||t>d.bis||d.got[side]||w!==null;b.tabIndex=b.disabled?-1:0})};
+    }
+  }else if(d.ph==='lie'){
+    root.innerHTML=head+'<h3 class="qz-frage">'+luecke(z.q)+'</h3>'+(me?'<form class="qz-tipp"><input class="feld" type="text" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="Was könnte da stehen?" aria-label="Deine erfundene Antwort"><button class="go">Abschicken</button></form><p class="qz-mein" hidden></p>':'');
+    if(me){
+      const f=q('.feld');const ab=()=>{const x=f.value.trim();if(!x||m.doc.got[side])return;qzSend('qlie',{x}).then(r=>{if(r&&r.ans==='wahr'){QZ.note='Das geht hier nicht. Erfinde etwas anderes.';renderGame();f.focus();f.select()}else if(r&&r.ans==='leer'){QZ.note='Schreib etwas in das Feld.';renderGame()}})};q('form').addEventListener('submit',e=>{e.preventDefault();ab()});
+      let fok=false,zeit=false;QZ.upd=t=>{const g=m.doc.got[side];
+        /* Zeit um: was schon dasteht, gilt */
+        if(t>m.doc.bis&&!zeit&&!g&&!QZ.busy){zeit=true;ab()}
+        const p=q('.qz-mein');q('form').hidden=g;p.hidden=!g;const x=QZ.v&&QZ.v.mein;if(g&&x&&p.textContent!=='Deine Lüge: '+x)p.textContent='Deine Lüge: '+x;q('.go').disabled=!!QZ.busy||t>m.doc.bis;if(!fok&&!g){fok=true;if(matchMedia('(pointer:fine)').matches)f.focus()}};
+    }
+  }else{
+    root.innerHTML=head+'<h3 class="qz-frage">'+luecke(z.q,show?z.opt.find(o=>o.wahr).x:'')+'</h3>'+(show?'<div class="qz-card qz-sol"><div>'+(z.info?'<p>'+esc(z.info)+'</p>':'')+'<p class="qz-wer"><b>'+esc(qzPlus(m,d.log[d.r]||[0,0]))+'</b></p></div>'+weiter+'</div>':'')+'<div class="qz-opts">'+z.opt.map((o,i)=>'<button type="button" class="qz-opt'+(show?o.wahr?' wahr':' nix':'')+'" data-k="'+i+'"><span>'+esc(o.x)+'</span>'+(show?'<small>'+(o.wahr?'Die Wahrheit':o.von.length?'Lüge von '+listOf(o.von.map(j=>j===side?'dir':esc(nameOf(m.p[j])))):'Lüge vom Haus')+'</small><span class="qz-tips">'+z.tipp.map((t,j)=>t===i?avatar(m.p[j]):'').join('')+'</span>':o.mein?'<small>deine Lüge</small>':'')+'</button>').join('')+'</div>';
+    const bs=[...root.querySelectorAll('.qz-opt')];
+    if(show)bs.forEach(b=>{b.disabled=true});
+    else{
+      let mein=null;bs.forEach((b,i)=>b.addEventListener('click',()=>{if(b.disabled)return;mein=i;qzSend('qpick',{k:i}).then(r=>{if(!r||r.err){mein=null;renderGame()}})}));
+      QZ.upd=t=>{const d=m.doc,w=QZ.v&&QZ.v.mein!==null&&QZ.v.mein!==undefined?QZ.v.mein:mein;bs.forEach((b,i)=>{b.classList.toggle('meins',w===i);b.disabled=!me||d.got[side]||z.opt[i].mein||w!==null||t>d.bis})};
+    }
+  }
+  const nx=q('.qz-next');
+  if(nx){nx.addEventListener('click',()=>qzSend('qnext',{}));QZ.upd=t=>{const g=m.doc.got[side],s=Math.max(0,Math.ceil(m.doc.bis-t)),x=g?'Weiter in '+s+' s':'Weiter ('+s+')';nx.disabled=g||!!QZ.busy;if(nx.textContent!==x)nx.textContent=x}}
+  return root;
+}
+const QKURZ={k:'Erratet den Fußballer an seinen Vereinen. Wer zuerst drei Punkte hat, gewinnt.',h:'Sieben Fragen, zwölf Sekunden pro Frage. Wer öfter richtig liegt, gewinnt.',s:'Drei Fragen. Erfinde eine glaubwürdige Lüge und finde die Wahrheit.'};
+function qzTick(){
+  const m=qzOpen();if(!m){clearInterval(QZ.tick);QZ.tick=null;return}
+  const r=QZ.root,d=m.doc;if(!r||!r.isConnected)return;const t=qzNow();
+  if(QZ.upd)QZ.upd(t);
+  const b=r.querySelector('.qz-uhr i');
+  if(b&&d&&d.bis){const run=m.w===null&&d.ph!=='show',a=run?Math.max(0,Math.min(1,(d.bis-t)/(d.bis-d.ab))):0,s=Math.max(0,Math.ceil(d.bis-Math.max(t,d.ab)));
+    r.querySelector('.qz-head').classList.toggle('aus',!run);b.style.transform='scaleX('+a.toFixed(3)+')';b.className=run&&d.bis-t<Math.min(10,(d.bis-d.ab)/3)?'knapp':'';
+    const x=r.querySelector('.qz-sek'),y=run?s+' s':'';if(x.textContent!==y)x.textContent=y}
+}
+function drawQuiz(m,body){
+  const k=QTYPES[m.type],side=S.me===null?-1:m.p.indexOf(S.me),d=m.doc,over=m.w!==null,z=QZ.v&&QZ.v.id===m.id?QZ.v:null;
+  const pts=d?d.pts:[0,0],ph=d?d.ph:'wait',got=d?d.got:[false,false],opp=side>=0?nameOf(m.p[1-side]):'';
+  const key=[m.id,m.type,side,over,d?d.r+ph:'-',z&&d&&z.ph===d.ph&&z.r===d.r?1:0,innerWidth<560?4:innerWidth<900?5:6,m.p.map(p=>nameOf(p)+logoOf(p)).join()].join('|');
+  if(QZ.key!==key||!QZ.root||QZ.root.parentNode!==body){
+    const step=QZ.step;QZ.step=[m.id,d?d.r+ph:'-'].join();if(step!==QZ.step)QZ.note='';
+    /* Muss derselbe Schritt neu gezeichnet werden (Handy gedreht, Name geändert), bleibt der angefangene Text stehen. */
+    const alt=step===QZ.step&&QZ.root&&QZ.root.parentNode===body?QZ.root.querySelector('.feld'):null,txt=alt?alt.value:'',fokus=alt&&alt===document.activeElement;
+    if(step!==QZ.step)$('overlay').scrollTop=0;
+    body.textContent='';QZ.key=key;body.append(qzBuild(m,z,side,over));
+    const neu=QZ.root.querySelector('.feld');if(neu&&txt){neu.value=txt;if(fokus){neu.focus({preventScroll:true});neu.setSelectionRange(txt.length,txt.length)}}
+  }
+  QZ.set(m);
+  qzTick();if(!QZ.tick)QZ.tick=setInterval(qzTick,100);
+  /* Schmäh: wie ist es Spieler i in dieser Runde ergangen? */
+  const fiel=i=>{
+    const du=i===side,w=du?'Du':nameOf(m.p[i]),t=z&&z.tipp?z.tipp[i]:null,o=t===null||!z.opt?null:z.opt[t];
+    if(!o)return du?'Zeit ist um, kein Tipp.':w+' hat nicht getippt.';
+    if(o.wahr)return w+(du?' hast':' hat')+' die Wahrheit gefunden.';
+    return w+(du?' bist':' ist')+' auf '+(o.von.includes(1-i)?(du?'die Lüge von '+opp:'deine Lüge'):'eine Lüge vom Haus')+' hereingefallen.';
+  };
+  let status='',sub='',you=false;const pre=d&&qzNow()<d.ab,plus=d&&ph==='show'?d.log[d.r]||[0,0]:null;
+  if(!d||ph==='wait'){status=side<0?'Die beiden sind noch nicht bereit.':got[side]?'Warte auf '+opp+'.':'Bereit? Die Zeit läuft erst, wenn beide bereit sind.';you=side>=0&&!got[side]}
+  else if(ph==='show'){status=k==='s'?(side<0?qzPlus(m,plus):fiel(side)):k==='k'?(plus[side]?'Richtig, Punkt für dich!':plus[0]||plus[1]?'Punkt für '+nameOf(m.p[plus[0]?0:1])+'.':'Kein Punkt.'):side<0?qzPlus(m,plus):plus[side]?'Richtig, Punkt für dich!':z&&z.tipp&&z.tipp[side]===null?'Zeit ist um, kein Tipp.':'Leider falsch.';you=side>=0&&!!plus[side];sub=k==='s'&&side>=0?fiel(1-side):k==='h'&&side>=0?z&&z.tipp&&z.tipp[1-side]===null?opp+' hat nicht getippt.':opp+' liegt'+(!plus[side]===!plus[1-side]?' auch':'')+(plus[1-side]?' richtig.':' falsch.'):''}
+  else if(k==='k'){status=side<0?'Wer erkennt ihn zuerst?':got[side]?'Du hast aufgegeben. Vielleicht weiß es '+opp+'.':'Wer ist das? Sei schneller als '+opp+'.';you=side>=0&&!got[side];sub=QZ.note||(side>=0&&got[1-side]?opp+' weiß es nicht.':'')}
+  else if(k==='h'){status=side<0?'Beide tippen gleichzeitig.':got[side]?'Getippt. Warte auf '+opp+'.':'Tipp auf einen der beiden.';you=side>=0&&!got[side]}
+  else if(ph==='lie'){status=side<0?'Beide erfinden eine Antwort.':got[side]?'Warte auf '+opp+'.':'Erfinde eine Antwort, die echt klingt.';you=side>=0&&!got[side];sub=QZ.note||(side>=0&&!got[side]?'Glaubt '+opp+' deine Lüge, bekommst du einen Punkt.':'')}
+  else{status=side<0?'Beide suchen die Wahrheit.':got[side]?'Gewählt. Warte auf '+opp+'.':'Welche Antwort ist wahr?';you=side>=0&&!got[side];sub=side>=0&&!got[side]?'Die Wahrheit bringt zwei Punkte.':''}
+  const role=i=>ph==='wait'?(got[i]?'bereit':'noch nicht bereit'):ph==='show'?'':k==='k'?(got[i]?'gibt auf':'rät'):got[i]?'fertig':'überlegt';
+  return{status,sub,you,calm:ph==='show',ctx:VARIANT[m.type]||'',info:pts.map(nPts),roles:over||ph==='show'?[ph==='show'&&plus&&plus[0]?'+'+plus[0]:'',ph==='show'&&plus&&plus[1]?'+'+plus[1]:'']:[role(0),role(1)],
+    why:d&&d.log&&d.log.length?'Endstand '+pts[0]+':'+pts[1]+(pts[0]===pts[1]?(k==='h'?'. Bei Gleichstand gewinnt, wer insgesamt schneller getippt hat.':', das Los hat entschieden.'):'.'):''};
+}
 /* ===== Start ===== */
 (function init(){
   $('scenery').outerHTML=scenery();
@@ -2066,15 +2532,15 @@ function drawPK(m,body){
     cb.addEventListener('change',()=>{const on=cb.checked;setMeta(m=>{if(!Array.isArray(m.bots))m.bots=Array(8).fill(false);m.bots[i]=on})});
   }
   RLONG.forEach((x,i)=>{
-    const l=el('label','plan',x),s=el('select');s.id='r'+i;l.append(s);
-    for(const k in GAMES){const o=el('option','',GAMES[k]);o.value=k;s.append(o)}
+    const l=el('label','plan',x),s=el('select');s.id='r'+i;const f=el('b');f.id='p'+i;l.append(s,f);
+    for(const k in GAMES){const o=el('option','',GAMES[k].replace(' & Salzburg','/Sbg.'));o.value=k;s.append(o)}
     s.addEventListener('change',()=>{
       const v=s.value,go=()=>setMeta(m=>{m.cfg.g[i]=v;m.cfg.own=true});s.blur();
       if(T&&T.order.some(id=>T.M[id].ri===i&&(T.M[id].doc||T.M[id].w!==null))){s.value=meta().cfg.g[i];ask('Spiel wechseln?','In dieser Runde wurde schon gespielt. Bei einem anderen Spiel beginnen ihre Partien von vorne.','Wechseln',go)}else go();
     });
     rd.append(l);
   });
-  $('own').addEventListener('change',()=>{const on=$('own').checked,p=votePlan(S.votes,()=>.5);setMeta(m=>{m.cfg.own=on;m.cfg.g=on?p:DEFG.slice()})});
+  $('own').addEventListener('change',()=>{const on=$('own').checked,p=votePlan(S.votes,()=>.5,gameOk);setMeta(m=>{m.cfg.own=on;m.cfg.g=on?p:DEFG.slice()})});
   document.addEventListener('click',e=>{
     const d=e.target.closest('[data-dlg]');if(d){e.preventDefault();dlgRun(+d.dataset.dlg);return}
     const b=e.target.closest('[data-do]');if(!b||b.disabled)return;

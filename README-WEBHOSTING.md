@@ -13,7 +13,7 @@ Getestet gegen Apache 2 mit PHP/FPM (z. B. cablelink `[CL MSP] Linux`).
 | `dashboard.html` | Wurzel als `index.html` | 35 KB |
 | `chess.html` | Wurzel | ~220 KB |
 | `vier.html` | Wurzel | ~90 KB |
-| `turnier.html` | Wurzel | ~170 KB |
+| `turnier.html` | Wurzel | ~250 KB |
 | `zug.html` und jede weitere `.html` im Projektordner | Wurzel | je nach Datei |
 | `party.html` | Wurzel | ~280 KB |
 | `manifest.webmanifest`, `sw.js` | Wurzel – für „Zum Startbildschirm" | 2 KB |
@@ -68,8 +68,12 @@ leere Sperrdatei `api/turnier-lock.php`. Geschrieben wird erst daneben und dann
 umbenannt; ist der Stand trotzdem einmal unlesbar, gilt die Sicherung. Stand
 und Sicherung beginnen mit einer PHP-Zeile, die sofort abbricht – ein Aufruf im
 Browser liefert deshalb nichts, obwohl dort auch die Schiffe für Schiffe
-versenken liegen. Zeigt die Seite oben „Testmodus ohne Server", erreicht sie
-den Endpunkt nicht.
+versenken liegen. Die Quizduelle holen ihre Fragen aus den Datendateien der
+Gaudi (`api/party-karriere.php`, `api/party-vergleich.php`,
+`api/party-fragen.php`); fehlt eine davon, tauchen diese Spiele bei der
+Abstimmung nicht auf. Eigene Schmäh-Fragen gelten damit für beide Seiten.
+
+Zeigt die Seite oben „Testmodus ohne Server", erreicht sie den Endpunkt nicht.
 
 **Turnierleitung:** Über „Turnierleitung" oben rechts lässt sich eine PIN festlegen.
 Danach dürfen nur angemeldete Geräte Namen, Bots, Auslosung und Ergebnisse

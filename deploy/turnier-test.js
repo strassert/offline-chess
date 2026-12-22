@@ -8,7 +8,7 @@
 const fs=require('fs'),path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','turnier.html'),'utf8');
 const logic=/<script>([\s\S]*?)<\/script>/.exec(html)[1];
-const L=new Function(logic+';return {c4,foxMoves,foxResult,bsRandom,tourney,blankMeta,copy,botC4,botBS,botFox,botPK}')();
+const L=new Function(logic+';return {c4,foxMoves,foxResult,bsRandom,tourney,blankMeta,copy,botC4,botBS,botFox,botPK,isQuiz}')();
 const U=process.argv[2],PIN=process.argv[3]||'';
 if(!U){console.error('Aufruf: node deploy/turnier-test.js <Adresse von api/turnier.php> [PIN]');process.exit(1)}
 const lat=[];let calls=0,conf=0,errs={},fails=0;
@@ -16,16 +16,17 @@ async function call(a,b){const t=Date.now();calls++;b.pin=PIN;try{const r=await 
 const norm=r=>{if(r&&r.meta&&Array.isArray(r.meta.manual))r.meta.manual={};if(r&&Array.isArray(r.games))r.games={};return r};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
-  const meta=L.blankMeta();meta.rev=1;meta.groups=[[0,1,2,3],[4,5,6,7]];meta.cfg.g=['c4','bs','fox','pk','bs','pk'];
+  const meta=L.blankMeta();meta.rev=1;meta.groups=[[0,1,2,3],[4,5,6,7]];meta.cfg.g=['c4','bs','hs','fox','sm','pk'];
   const first=await call('reset',{tok:'t0',meta,seats:true});
   if(!first||first.err){console.error('Zuruecksetzen abgelehnt:',first?first.err:'keine Antwort',first&&first.err==='admin'?'- PIN als zweites Argument angeben':'');process.exit(1)}
   for(let i=0;i<8;i++)await call('claim',{tok:'t'+i,seat:i});
   let done=false,final=null;const t0=Date.now();
   // jedes Geraet: fragt staendig ab und zieht, wenn es dran ist - alle acht gleichzeitig
   const device=async me=>{
-    const tok='t'+me;let v=0,S=null;
+    const tok='t'+me;let v=0,S=null,quiz=null,offen='',getan='',uhr=-1e9; // uhr = Vorsprung der Serveruhr
     while(!done){
-      const r=norm(await call('get',{tok,v}));
+      const r=norm(await call('get',{tok,v,q:offen,qs:quiz?quiz.st:''}));
+      if(r&&r.quiz){quiz=r.quiz;uhr=Math.max(uhr,quiz.z-Date.now()/1000)}
       if(r&&!r.same&&typeof r.v==='number'){S=r;v=r.v}
       if(S&&S.meta){
         const T=L.tourney(S.meta,S.games);
@@ -39,6 +40,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
           else if(m.type==='fox'){const d=m.doc||{t:'fox',p:m.p.slice(),legs:[{m:[]}],rev:0},R=L.foxResult(d),st=R.legs[R.cur];
             const turn=st.turn==='F'?R.cur:1-R.cur;
             if(turn===side){const mv=L.botFox(st);const legs=d.legs.map(l=>({m:l.m.slice()}));while(legs.length<=R.cur)legs.push({m:[]});legs[R.cur].m.push([mv[0],mv[1]]);res=await call('game',{tok,id:m.id,game:{t:'fox',p:d.p,legs,rev:d.rev+1}})}}
+          /* Quizduell: die Antworten kennt nur der Server, also wird geraten */
+          else if(L.isQuiz(m.type)){const d=m.doc,z=quiz&&quiz.id===m.id?quiz:null,Q={tok,id:m.id,q:m.id,r:d?d.r:0};offen=m.id;
+            if(!d||d.ph==='wait'){if(!d||!d.got[side])res=await call('qready',{tok,id:m.id,t:m.type,p:m.p,q:m.id})}
+            else if(z&&z.ph===d.ph&&z.r===d.r&&!d.got[side]&&getan!==m.id+d.r+d.ph&&(d.ph!=='play'||Date.now()/1000+uhr>d.ab+.1)){
+              getan=m.id+d.r+d.ph;
+              if(d.ph==='show')res=await call('qnext',Q);
+              else if(d.ph==='lie')res=await call('qlie',Object.assign(Q,{x:'Antwort von '+me}));
+              else if(d.ph==='pick'){const o=z.opt.map((x,i)=>i).filter(i=>!z.opt[i].mein);res=await call('qpick',Object.assign(Q,{k:o[Math.floor(Math.random()*o.length)]}))}
+              else if(z.k)res=await call('qpick',Object.assign(Q,{k:Math.random()<.5?0:1}));
+              else res=await call('qpass',Q);
+              if(res&&res.quiz)quiz=res.quiz;
+            }}
           else if(m.type==='pk'){const d=m.doc;if(!d||!d.got[side]){const c=L.botPK(d,side);res=await call('pkpick',{tok,id:m.id,p:m.p,n:d?d.k.length:0,z:c.z,pow:c.pow})}}
           else{const d=m.doc;
             if(!d||!d.ready[side])res=await call('bsplace',{tok,id:m.id,p:m.p,ships:L.bsRandom()});
