@@ -11,7 +11,8 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 define('HEAD', "<?php exit; ?>\n");
-$GAMES = ['c4', 'bs', 'fox'];
+$GAMES = ['c4', 'bs', 'fox', 'pk', 'ks', 'ka', 'hs', 'ha', 'sm'];
+define('LOGOS_N', 24);
 
 function ok_id($id) { return is_string($id) && preg_match('/^[a-z][a-zA-Z0-9]{0,7}$/', $id) === 1; }
 function ok_p($p) {
@@ -29,6 +30,10 @@ function ok_meta($m) {
   if (isset($m['bots'])) {
     if (!is_array($m['bots']) || count($m['bots']) !== 8) return false;
     foreach ($m['bots'] as $b) if (!is_bool($b)) return false;
+  }
+  if (isset($m['logos'])) {
+    if (!is_array($m['logos']) || count($m['logos']) !== 8) return false;
+    foreach ($m['logos'] as $x) if (!is_int($x) || $x < 0 || $x >= LOGOS_N) return false;
   }
   if ($m['groups'] !== null) {
     if (!is_array($m['groups']) || count($m['groups']) !== 2) return false;
@@ -84,6 +89,17 @@ function bs_random() {
     if ($ok) return $ships;
   }
 }
+// Elfmeterschiessen: Tore, Schuesse und Sieger aus der Liste [Schuss, Sprung, Powerschuss, Tor]
+function pk_state($k) {
+  $g = [0, 0]; $n = [0, 0]; $used = [false, false]; $win = null;
+  foreach ($k as $i => $x) { $s = $i % 2; $n[$s]++; if ($x[3]) $g[$s]++; if ($x[2]) $used[$s] = true; }
+  if ($n[0] <= 5 && $n[1] <= 5) {
+    if ($g[0] > $g[1] + 5 - $n[1]) $win = 0;
+    elseif ($g[1] > $g[0] + 5 - $n[0]) $win = 1;
+  }
+  if ($win === null && $n[0] === $n[1] && $n[0] >= 5 && $g[0] !== $g[1]) $win = $g[0] > $g[1] ? 0 : 1;
+  return ['used' => $used, 'win' => $win, 'shooter' => count($k) % 2];
+}
 function side_of($S, $h, $p) {
   if ($h === '') return -1;
   for ($i = 0; $i < 2; $i++) if ($S['seats'][$p[$i]] === $h) return $i;
@@ -99,17 +115,56 @@ function view($S, $h, $isAdm) {
     if ($side !== false && isset($sec[$side]) && $sec[$side] !== null) $mine[$id] = $sec[$side];
   }
   return ['v' => $S['v'], 'meta' => $S['meta'], 'seats' => $seats, 'me' => $me,
-          'games' => (object)$S['games'], 'mine' => (object)$mine,
-          'adm' => [isset($S['admin']) && $S['admin'] !== null, $isAdm]];
+          'games' => (object)$S['games'], 'mine' => (object)$mine, 'votes' => $S['votes'],
+          'adm' => [isset($S['admin']) && $S['admin'] !== null, $isAdm], 'kat' => q_da()];
 }
 function op(&$S, $a, $in, $h, $isAdm) {
   if ($a === 'claim') {
     $s = isset($in['seat']) ? $in['seat'] : null;
     if ($h === '' || !is_int($s) || $s < 0 || $s > 7) return 'bad';
-    foreach ($S['seats'] as $i => $x) if ($x === $h) $S['seats'][$i] = null;
+    foreach ($S['seats'] as $i => $x) if ($x === $h) { $S['seats'][$i] = null; if ($i !== $s) $S['votes'][$i] = null; }
     $S['seats'][$s] = $h;
     // Wer einen Bot-Platz nimmt, uebernimmt ihn
     if (is_bot($S, $s)) { $S['meta']['bots'][$s] = false; $S['meta']['rev']++; }
+    return null;
+  }
+  if ($a === 'name') {
+    // Wer einen Platz hat, darf den eigenen Namen eintragen
+    $s = -1;
+    if ($h !== '') foreach ($S['seats'] as $i => $x) if ($x === $h) $s = $i;
+    if ($s < 0) return 'seat';
+    if (!isset($in['name']) || !is_string($in['name'])) return 'bad';
+    // nach Zeichen kuerzen, nie mitten in einem Umlaut
+    $n = q_putz($in['name'], 18);
+    if (!is_array($S['meta'])) {
+      $S['meta'] = ['rev' => 0, 'names' => array_fill(0, 8, ''), 'bots' => array_fill(0, 8, false), 'logos' => [0, 1, 2, 3, 4, 5, 6, 7], 'groups' => null,
+                    'cfg' => ['g' => ['c4', 'bs', 'fox', 'c4', 'bs', 'fox']], 'manual' => []];
+    }
+    if (array_key_exists('logo', $in)) {
+      $l = $in['logo'];
+      if (!is_int($l) || $l < 0 || $l >= LOGOS_N) return 'bad';
+      // Jedes Logo gibt es nur einmal. Liegt es auf einem Platz ohne Mitspieler, wird getauscht.
+      $L = isset($S['meta']['logos']) ? $S['meta']['logos'] : [0, 1, 2, 3, 4, 5, 6, 7];
+      foreach ($L as $j => $x) if ($j !== $s && $x === $l) {
+        if ($S['seats'][$j] !== null) return 'logo';
+        $L[$j] = $L[$s];
+      }
+      $L[$s] = $l; $S['meta']['logos'] = $L;
+    }
+    $S['meta']['names'][$s] = trim($n); $S['meta']['rev']++;
+    return null;
+  }
+  if ($a === 'vote') {
+    // Vor der Auslosung stimmt jeder Mitspieler ab, welche Spiele ihm gefallen
+    global $GAMES;
+    $s = -1;
+    if ($h !== '') foreach ($S['seats'] as $i => $x) if ($x === $h) $s = $i;
+    if ($s < 0) return 'seat';
+    $g = isset($in['games']) ? $in['games'] : null;
+    if (!is_array($g) || count($g) > 20) return 'bad';
+    foreach ($g as $k) if (!in_array($k, $GAMES, true)) return 'bad';
+    if (is_array($S['meta']) && $S['meta']['groups'] !== null) return 'late';
+    $S['votes'][$s] = array_values(array_unique($g));
     return null;
   }
   if ($a === 'admin') {
@@ -120,7 +175,7 @@ function op(&$S, $a, $in, $h, $isAdm) {
     return null;
   }
   if ($a === 'release') {
-    foreach ($S['seats'] as $i => $x) if ($x === $h) $S['seats'][$i] = null;
+    foreach ($S['seats'] as $i => $x) if ($x === $h) { $S['seats'][$i] = null; $S['votes'][$i] = null; }
     return null;
   }
   if ($a === 'meta') {
@@ -134,8 +189,10 @@ function op(&$S, $a, $in, $h, $isAdm) {
     if (!$isAdm) return 'admin';
     $m = isset($in['meta']) ? $in['meta'] : null;
     if (!ok_meta($m)) return 'bad';
+    // Zwei Geraete losen gleichzeitig aus: nur die erste Auslosung zaehlt
+    if (empty($in['seats']) && is_array($S['meta']) && $m['rev'] !== $S['meta']['rev'] + 1) return 'conflict';
     $S['meta'] = $m; $S['games'] = []; $S['sec'] = [];
-    if (!empty($in['seats'])) $S['seats'] = array_fill(0, 8, null);
+    if (!empty($in['seats'])) { $S['seats'] = array_fill(0, 8, null); $S['votes'] = array_fill(0, 8, null); }
     return null;
   }
   if ($a === 'game') {
@@ -151,6 +208,7 @@ function op(&$S, $a, $in, $h, $isAdm) {
     $cur = isset($S['games'][$id]) ? $S['games'][$id] : null;
     $same = $cur && $cur['t'] === $g['t'] && $cur['p'][0] === $g['p'][0] && $cur['p'][1] === $g['p'][1];
     if ($g['rev'] !== ($same ? $cur['rev'] + 1 : 1)) return 'conflict';
+    if (!$same && !geplant($S['meta'], $id, $g['t'], $g['p'])) return 'late';
     $S['games'][$id] = $g; unset($S['sec'][$id]); return null;
   }
   if ($a === 'bsplace') {
@@ -165,6 +223,7 @@ function op(&$S, $a, $in, $h, $isAdm) {
     if ($bot >= 0) $ships = bs_random();
     $g = isset($S['games'][$id]) ? $S['games'][$id] : null;
     if (!($g && $g['t'] === 'bs' && $g['p'][0] === $p[0] && $g['p'][1] === $p[1])) {
+      if (!geplant($S['meta'], $id, 'bs', $p)) return 'late';
       $g = ['t' => 'bs', 'p' => [$p[0], $p[1]], 'ready' => [false, false], 'shots' => [[], []],
             'sunk' => [[], []], 'turn' => 0, 'win' => null, 'rev' => 0];
       $S['sec'][$id] = [null, null];
@@ -206,7 +265,352 @@ function op(&$S, $a, $in, $h, $isAdm) {
     $g['rev']++;
     $S['games'][$id] = $g; return null;
   }
+  if ($a === 'pkpick') {
+    // Elfmeterschiessen: beide waehlen gleichzeitig und verdeckt. Erst wenn beide Wahlen da sind,
+    // steht das Ergebnis im Spielstand.
+    $id = isset($in['id']) ? $in['id'] : null;
+    $p = isset($in['p']) ? $in['p'] : null;
+    $z = isset($in['z']) ? $in['z'] : null;
+    $n = isset($in['n']) ? $in['n'] : null;
+    if (!ok_id($id) || !ok_p($p) || !is_int($z) || $z < 0 || $z > 5 || !is_int($n)) return 'bad';
+    $side = side_of($S, $h, $p);
+    if (isset($in['as']) && is_bot($S, $in['as'])) { $k = array_search($in['as'], $p, true); if ($k !== false) $side = $k; }
+    if ($side < 0) return 'seat';
+    $g = isset($S['games'][$id]) ? $S['games'][$id] : null;
+    if (!($g && $g['t'] === 'pk' && $g['p'][0] === $p[0] && $g['p'][1] === $p[1])) {
+      if ($n !== 0 || !geplant($S['meta'], $id, 'pk', $p)) return 'late';
+      $g = ['t' => 'pk', 'p' => [$p[0], $p[1]], 'k' => [], 'got' => [false, false], 'win' => null, 'rev' => 0];
+      $S['sec'][$id] = [null, null];
+    }
+    if ($g['win'] !== null || $n !== count($g['k']) || $g['got'][$side]) return 'late';
+    $st = pk_state($g['k']); $o = $st['shooter'];
+    $pow = isset($in['pow']) && $in['pow'] === true && $side === $o && !$st['used'][$side];
+    $S['sec'][$id][$side] = [$z, $pow];
+    $g['got'][$side] = true;
+    if ($g['got'][0] && $g['got'][1]) {
+      $shot = $S['sec'][$id][$o]; $save = $S['sec'][$id][1 - $o];
+      // Gehalten: richtiges Feld immer, richtige Seite bei falscher Hoehe jedes zweite Mal (Powerschuss nie)
+      $held = $shot[0] === $save[0] || (!$shot[1] && $shot[0] % 3 === $save[0] % 3 && mt_rand(0, 1) === 1);
+      $g['k'][] = [$shot[0], $save[0], $shot[1], !$held];
+      $g['got'] = [false, false]; $S['sec'][$id] = [null, null];
+      $g['win'] = pk_state($g['k'])['win'];
+    }
+    $g['rev']++;
+    $S['games'][$id] = $g; return null;
+  }
+  if (in_array($a, ['qready', 'qnext', 'qpass', 'qguess', 'qpick', 'qlie'], true)) {
+    if (!isset($in['id']) || !ok_id($in['id']) || ($a === 'qready' && !(isset($in['p']) && ok_p($in['p'])))) return 'bad';
+    return q_op($S, $a, $in, $h, microtime(true));
+  }
   return 'bad';
+}
+
+// Gibt es diese Partie im Turnier? Ein Geraet mit altem Stand soll keine laufende Partie ersetzen koennen.
+// Geprueft werden Partie, Spiel der Runde und in der Gruppenphase die Paarung.
+function geplant($m, $id, $t, $p) {
+  if (!is_array($m) || !is_array($m['groups'])) return false;
+  if (preg_match('/^g([AB])([012])([01])$/D', $id, $x)) {
+    $i = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]][(int)$x[2]][(int)$x[3]];
+    $g = $m['groups'][$x[1] === 'A' ? 0 : 1];
+    if ($p[0] !== $g[$i[0]] || $p[1] !== $g[$i[1]]) return false;
+    $r = (int)$x[2];
+  } elseif (preg_match('/^(?:(q[0-3])|([st][01])|(f[1357]))$/D', $id, $x)) $r = $x[1] !== '' ? 3 : ($x[2] !== '' ? 4 : 5);
+  else return false;
+  return $t === 'lot' || $m['cfg']['g'][$r] === $t;
+}
+// ------------------------------------------------------------------ Quizduelle aus der Stammtisch-Gaudi
+// Karriere raten (ks Stars, ka Oesterreich & Salzburg), Hoeher oder tiefer (hs, ha), Schmaeh (sm).
+// Fragen und Antworten kommen aus den Dateien der Gaudi (party-karriere.php, party-vergleich.php,
+// party-fragen.php im selben Ordner). Die Uhr laeuft hier: jeder Abruf eines offenen Quizduells prueft,
+// ob eine Frist vorbei ist. Dieselben Regeln stehen fuer den Testmodus in turnier.html.
+$QT = ['ks' => 'k', 'ka' => 'k', 'hs' => 'h', 'ha' => 'h', 'sm' => 's'];
+$QR = ['k' => ['zeit' => 45, 'sieg' => 3, 'n' => 7, 'max' => 12, 'show' => 9], 'h' => ['zeit' => 12, 'n' => 7, 'max' => 15, 'show' => 6],
+       's' => ['luege' => 75, 'wahl' => 35, 'n' => 3, 'max' => 5, 'show' => 15]];
+$QANS = null; $QCH = false;
+function q_da() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-karriere.php') && is_file(__DIR__ . '/party-vergleich.php') && is_file(__DIR__ . '/party-fragen.php'); return $r; }
+function q_daten($n) { static $c = []; if (!isset($c[$n])) $c[$n] = require __DIR__ . '/party-' . $n . '.php'; return $c[$n]; }
+function q_in($a, $b) { return $a + ($b - $a) * mt_rand() / mt_getrandmax(); }
+function q_putz($t, $max) {
+  if (!is_string($t) || preg_match('//u', $t) !== 1) return '';
+  $t = preg_replace('/[\x{0000}-\x{001F}\x{007F}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]+/u', ' ', $t);
+  $t = trim(preg_replace('/\s+/u', ' ', $t));
+  if (preg_match('/^.{0,' . (int)$max . '}/us', $t, $m)) $t = $m[0];
+  return trim($t);
+}
+// Schreibweise vereinheitlichen: Akzente weg, ae = ä = a, nur Buchstaben und Ziffern
+function q_norm($t) {
+  $t = strtr((string)$t, [
+    'ä'=>'a','ö'=>'o','ü'=>'u','Ä'=>'a','Ö'=>'o','Ü'=>'u','ß'=>'ss','ẞ'=>'ss','á'=>'a','à'=>'a','â'=>'a','ã'=>'a','å'=>'a','ă'=>'a','ą'=>'a',
+    'Á'=>'a','À'=>'a','Â'=>'a','Ã'=>'a','Å'=>'a','æ'=>'a','Æ'=>'a','ç'=>'c','ć'=>'c','č'=>'c','Ç'=>'c','Ć'=>'c','Č'=>'c','đ'=>'d','Đ'=>'d','ď'=>'d',
+    'é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','ě'=>'e','ę'=>'e','É'=>'e','È'=>'e','Ê'=>'e','ğ'=>'g','Ğ'=>'g','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ı'=>'i','İ'=>'i','Í'=>'i',
+    'ł'=>'l','Ł'=>'l','ñ'=>'n','ń'=>'n','ň'=>'n','Ñ'=>'n','ó'=>'o','ò'=>'o','ô'=>'o','õ'=>'o','ø'=>'o','ő'=>'o','Ó'=>'o','Ø'=>'o','œ'=>'o',
+    'ř'=>'r','Ř'=>'r','ś'=>'s','š'=>'s','ş'=>'s','ș'=>'s','Ś'=>'s','Š'=>'s','Ş'=>'s','ť'=>'t','ţ'=>'t','ț'=>'t','ú'=>'u','ù'=>'u','û'=>'u','ů'=>'u','ű'=>'u','Ú'=>'u',
+    'ý'=>'y','ž'=>'z','ź'=>'z','ż'=>'z','Ž'=>'z','Ż'=>'z','-'=>' ']);
+  $t = str_replace(['ae', 'oe', 'ue'], ['a', 'o', 'u'], strtolower($t));
+  return trim(preg_replace('/\s+/', ' ', preg_replace('/[^a-z0-9 ]+/', '', $t)));
+}
+function q_gleich($a, $b) {
+  if ($a === '' || $b === '') return false;
+  if ($a === $b) return true;
+  $l = min(strlen($a), strlen($b));
+  if ($l < 5 || strlen($a) > 60 || strlen($b) > 60) return false;
+  return levenshtein($a, $b) <= ($l >= 8 ? 2 : 1);
+}
+// "das Einhorn" und "ein Einhorn" sind dieselbe Antwort
+function q_kern($t) {
+  return trim(preg_replace('/^(der|die|das|den|dem|ein|eine|einen|einem|einer|eines|sein|seine|seinen|ihr|ihre|ihren|ihrer|am|im|an|in|auf|zu|zum|zur|mit)\s+/', '', q_norm($t) . ' '));
+}
+function q_kar($id) { foreach (q_daten('karriere') as $c) if ($c['id'] === $id) return $c; return null; }
+// Stars: die bekanntesten Namen. Oesterreich & Salzburg: Oesterreicher und alle, die bei Salzburg gespielt haben.
+function q_pool($t) {
+  if ($t === 'sm') return array_keys(q_daten('fragen')['fragen']);
+  $out = []; $star = []; $oe = [];
+  foreach (q_daten('karriere') as $c) {
+    $at = in_array('at', $c['tag'], true) || in_array('sbg', $c['tag'], true);
+    if ($c['lv'] === 1) $star[$c['n']] = 1;
+    if ($at) $oe[$c['n']] = 1;
+    if ($t === 'ks' ? $c['lv'] === 1 : $at) $out[] = $c['id'];
+  }
+  if ($t === 'ks' || $t === 'ka') return $out;
+  $out = [];
+  foreach (q_daten('vergleich') as $i => $p) {
+    if ($t === 'hs' ? (isset($star[$p['n']]) || (int)$p['v']['peak'] >= 80000000)
+                    : ($p['nat'] === 'Österreich' || isset($oe[$p['n']]) || strpos($p['c'], 'Salzburg') !== false)) $out[] = $i;
+  }
+  return $out;
+}
+// Was schon dran war, kommt erst wieder, wenn der Vorrat aufgebraucht ist
+function q_zieh(&$S, $t) {
+  $all = q_pool($t);
+  if (!isset($S['used'][$t])) $S['used'][$t] = [];
+  $frei = array_values(array_diff($all, $S['used'][$t]));
+  if (!$frei) { $S['used'][$t] = []; $frei = $all; }
+  $x = $frei[mt_rand(0, count($frei) - 1)];
+  $S['used'][$t][] = $x; return $x;
+}
+function q_vergleich($t, $x) {
+  $P = q_daten('vergleich'); $pool = q_pool($t);
+  // Art => [Gewicht, Mindestwert, kleinster und groesster Faktor bzw. Abstand]
+  $A = $t === 'hs'
+    ? ['peak' => [4, 8000000, 1.25, 3], 'fee' => [3, 8000000, 1.25, 3], 'caps' => [3, 40, 1.15, 2], 'ig' => [3, 10, 1.25, 3], 'cl' => [2, 8, 1.3, 3], 'bl' => [3, 20, 1.2, 3], 'pl' => [2, 20, 1.2, 3], 'h' => [2, 150, 4, 25], 'y' => [2, 0, 400, 3000]]
+    : ['peak' => [4, 1000000, 1.3, 4], 'fee' => [3, 1000000, 1.3, 4], 'caps' => [4, 10, 1.25, 3], 'ig' => [3, 3, 1.4, 4], 'cl' => [1, 2, 1.5, 4], 'bl' => [3, 5, 1.3, 4], 'pl' => [1, 3, 1.4, 4], 'h' => [2, 150, 4, 25], 'y' => [2, 0, 400, 3000]];
+  $topf = []; $hat = [];
+  foreach ($A as $k => $a) {
+    for ($j = 0; $j < $a[0]; $j++) $topf[] = $k;
+    $hat[$k] = [];
+    foreach ($pool as $i) { $v = $P[$i]['v'][$k]; if ($v !== null && ($k === 'y' || $v >= $a[1])) $hat[$k][] = $i; }
+  }
+  $best = null;
+  for ($v = 0; $v < 3000; $v++) {
+    $k = $topf[mt_rand(0, count($topf) - 1)]; $a = $A[$k]; $H = $hat[$k]; $n = count($H);
+    if ($n < 2 || ($k === $x['kat'] && $v < 1500)) continue;
+    $i = $H[mt_rand(0, $n - 1)]; $j = $H[mt_rand(0, $n - 1)]; if ($i === $j) continue;
+    $p = $P[$i]['v'][$k]; $q = $P[$j]['v'][$k];
+    if ($k === 'h') $d = abs($p - $q);
+    elseif ($k === 'y') $d = abs(strtotime($p . ' UTC') - strtotime($q . ' UTC')) / 86400;
+    else {
+      // Wer noch spielt, koennte seit dem Datenstand aufgeholt haben: dann mehr Abstand verlangen
+      $jung = $p < $q ? $P[$i]['act'] : $P[$j]['act'];
+      $d = max($p, $q) / min($p, $q) - ($jung ? 0.2 : 0);
+    }
+    if ($d < $a[2] || $d > $a[3]) continue;
+    $best = [$k, $i, $j];
+    if (!in_array($i, $x['u'], true) && !in_array($j, $x['u'], true)) break;
+  }
+  return $best;
+}
+function q_sieger($d) {
+  $P = q_daten('vergleich'); $x = $P[$d[1]]['v'][$d[0]]; $y = $P[$d[2]]['v'][$d[0]];
+  if ($d[0] === 'y') return $x < $y ? 0 : 1;   // frueher geboren = aelter
+  return $x > $y ? 0 : 1;
+}
+function q_runde(&$S, $id, $now) {
+  global $QT, $QR;
+  $g = &$S['games'][$id]; $x = &$S['sec'][$id]; $k = $QT[$g['t']];
+  $g['got'] = [false, false]; $x['bot'] = [null, null];
+  if ($k === 'k') {
+    $x['q'] = q_zieh($S, $g['t']); $x['bad'] = []; $x['ok'] = null; $x['zu'] = [0, 0];
+    $g['ph'] = 'play'; $g['ab'] = $now + 3; $g['bis'] = $g['ab'] + $QR['k']['zeit'];
+  } elseif ($k === 'h') {
+    if (!isset($x['u'])) { $x['u'] = []; $x['zeit'] = [0, 0]; $x['kat'] = ''; }
+    $x['q'] = q_vergleich($g['t'], $x); $x['kat'] = $x['q'][0]; $x['u'][] = $x['q'][1]; $x['u'][] = $x['q'][2]; $x['tipp'] = [null, null];
+    $g['ph'] = 'play'; $g['ab'] = $now + 2; $g['bis'] = $g['ab'] + $QR['h']['zeit'];
+  } else {
+    $x['q'] = q_zieh($S, $g['t']); $x['text'] = [null, null]; $x['opt'] = []; $x['tipp'] = [null, null];
+    $g['ph'] = 'lie'; $g['ab'] = $now; $g['bis'] = $now + $QR['s']['luege'];
+  }
+}
+// Runde aufloesen: $plus = Punkte dieser Runde. Danach steht vielleicht schon der Sieger fest.
+function q_show(&$S, $id, $now, $plus) {
+  global $QT, $QR;
+  $g = &$S['games'][$id]; $x = &$S['sec'][$id]; $k = $QT[$g['t']]; $R = $QR[$k]; $n = $g['r'] + 1;
+  $g['pts'] = [$g['pts'][0] + $plus[0], $g['pts'][1] + $plus[1]]; $g['log'][] = $plus;
+  $g['ph'] = 'show'; $g['ab'] = $now; $g['bis'] = $now + $R['show']; $g['got'] = [false, false]; $x['bot'] = [null, null];
+  $d = $g['pts'][0] - $g['pts'][1]; $lead = $d > 0 ? 0 : 1;
+  if ($k === 'k' ? $g['pts'][$lead] >= $R['sieg'] : ($k === 'h' ? abs($d) > max(0, $R['n'] - $n) : false)) $g['win'] = $lead;
+  elseif ($n >= $R['n'] && $d !== 0) $g['win'] = $lead;
+  elseif ($n >= $R['max']) $g['win'] = $k === 'h' && $x['zeit'][0] != $x['zeit'][1] ? ($x['zeit'][0] < $x['zeit'][1] ? 0 : 1) : mt_rand(0, 1);
+}
+function q_wahl(&$S, $id, $now) {
+  global $QR;
+  $g = &$S['games'][$id]; $x = &$S['sec'][$id]; $f = q_daten('fragen')['fragen'][$x['q']];
+  $opt = [['x' => $f['a'], 'von' => [], 'wahr' => 1]];
+  foreach ($x['text'] as $i => $t) {
+    if ($t === null) continue;
+    $gl = -1; foreach ($opt as $k => $o) if ($k && q_kern($o['x']) === q_kern($t)) $gl = $k;
+    if ($gl >= 0) $opt[$gl]['von'][] = $i; else $opt[] = ['x' => $t, 'von' => [$i], 'wahr' => 0];
+  }
+  $d = $f['d']; shuffle($d);   // das Haus hilft mit eigenen Luegen aus
+  while (count($opt) < 5 && $d) {
+    $t = array_pop($d); $neu = true;
+    foreach ($opt as $o) if (q_kern($o['x']) === q_kern($t)) $neu = false;
+    if ($neu) $opt[] = ['x' => $t, 'von' => [], 'wahr' => 0];
+  }
+  shuffle($opt);
+  $x['opt'] = $opt; $x['bot'] = [null, null];
+  $g['ph'] = 'pick'; $g['got'] = [false, false]; $g['ab'] = $now; $g['bis'] = $now + $QR['s']['wahl'];
+}
+function q_loesen(&$S, $id, $now) {
+  global $QT, $QR;
+  $x = &$S['sec'][$id]; $k = $QT[$S['games'][$id]['t']]; $p = [0, 0];
+  if ($k === 'k') { if ($x['ok']) $p[$x['ok'][0]] = 1; }
+  elseif ($k === 'h') {
+    $w = q_sieger($x['q']);
+    foreach ([0, 1] as $i) { $x['zeit'][$i] += $x['tipp'][$i] ? $x['tipp'][$i][1] : $QR['h']['zeit']; if ($x['tipp'][$i] && $x['tipp'][$i][0] === $w) $p[$i] = 1; }
+  } else foreach ($x['tipp'] as $i => $n) {
+    if ($n === null) continue;
+    $o = $x['opt'][$n];
+    if ($o['wahr']) $p[$i] += 2; else foreach ($o['von'] as $j) if ($j !== $i) $p[$j] += 1;
+  }
+  q_show($S, $id, $now, $p);
+}
+// Computer: mittelstark. Bei Beginn eines Schritts wird festgelegt, wann und was er macht.
+function q_bot($S, $id, $i, $now) {
+  global $QT;
+  $g = $S['games'][$id]; $x = $S['sec'][$id]; $k = $QT[$g['t']];
+  if ($k === 'k') return mt_rand(0, 99) < 50 ? [$g['ab'] + q_in(14, 42), 1] : [$g['ab'] + q_in(30, 44), 0];   // 1 = weiss es, 0 = gibt auf
+  if ($k === 'h') { $w = q_sieger($x['q']); return [$g['ab'] + q_in(2, 8), mt_rand(0, 99) < 62 ? $w : 1 - $w]; }
+  if ($g['ph'] === 'lie') { $d = q_daten('fragen')['fragen'][$x['q']]['d']; return [$now + q_in(6, 16), $d[mt_rand(0, count($d) - 1)]]; }
+  $w = 0; $a = [];
+  foreach ($x['opt'] as $j => $o) { if ($o['wahr']) $w = $j; elseif (!in_array($i, $o['von'], true)) $a[] = $j; }
+  return [$now + q_in(4, 12), mt_rand(0, 99) < 45 || !$a ? $w : $a[mt_rand(0, count($a) - 1)]];
+}
+// Fristen und Computer-Zuege. true, wenn sich etwas geaendert hat.
+function q_tick(&$S, $id, $now) {
+  global $QT;
+  if (!isset($S['games'][$id], $S['sec'][$id]) || !isset($QT[$S['games'][$id]['t']]) || $S['games'][$id]['win'] !== null || !q_da()) return false;
+  $g = &$S['games'][$id]; $x = &$S['sec'][$id]; $k = $QT[$g['t']]; $ch = false;
+  foreach ([0, 1] as $i) {
+    if (!is_bot($S, $g['p'][$i]) || $g['got'][$i]) continue;
+    if ($g['ph'] === 'wait' || $g['ph'] === 'show') { $g['got'][$i] = true; $ch = true; continue; }
+    if (!$x['bot'][$i]) { $x['bot'][$i] = q_bot($S, $id, $i, $now); $ch = true; }
+    // hat der Gegner schon aufgegeben, soll niemand auf den Computer warten muessen
+    if ($k === 'k' && $g['got'][1 - $i] && $x['bot'][$i][0] > $now + 4) { $x['bot'][$i][0] = $now + q_in(1.5, 4); $ch = true; }
+    if ($now < $x['bot'][$i][0]) continue;
+    // gewertet wird der geplante Zeitpunkt, nicht der des naechsten Abrufs
+    $at = $x['bot'][$i][0]; $a = $x['bot'][$i][1]; $ch = true; $g['got'][$i] = true;
+    if ($k === 'k') { if ($a) { $x['ok'] = [$i, round($at - $g['ab'], 1)]; q_loesen($S, $id, $now); $g['rev']++; return true; } }
+    elseif ($k === 'h') $x['tipp'][$i] = [$a, max(0, $at - $g['ab'])]; elseif ($g['ph'] === 'lie') $x['text'][$i] = $a; else $x['tipp'][$i] = $a;
+  }
+  $both = $g['got'][0] && $g['got'][1]; $late = $now - $g['bis'];
+  if ($g['ph'] === 'wait') { if ($both) { q_runde($S, $id, $now); $ch = true; } }
+  elseif ($g['ph'] === 'show') { if ($both || $late > 0) { $g['r']++; q_runde($S, $id, $now); $ch = true; } }
+  elseif ($g['ph'] === 'lie') { if ($both || $late > 3) { q_wahl($S, $id, $now); $ch = true; } }
+  elseif ($both || $late > ($k === 'k' ? 1 : 0.7)) { q_loesen($S, $id, $now); $ch = true; }
+  if ($ch) $g['rev']++;
+  return $ch;
+}
+function q_op(&$S, $a, $in, $h, $now) {
+  global $QT, $QANS, $QCH;
+  if (!q_da()) return 'daten';
+  $id = $in['id'];
+  if ($a === 'qready') {
+    $p = $in['p']; $t = isset($in['t']) ? $in['t'] : null;
+    if (!is_string($t) || !isset($QT[$t])) return 'bad';
+    $side = side_of($S, $h, $p); if ($side < 0) return 'seat';
+    $g = isset($S['games'][$id]) ? $S['games'][$id] : null;
+    if (!($g && $g['t'] === $t && $g['p'][0] === $p[0] && $g['p'][1] === $p[1])) {
+      if (!geplant($S['meta'], $id, $t, $p)) return 'late';
+      $S['games'][$id] = ['t' => $t, 'p' => [$p[0], $p[1]], 'ph' => 'wait', 'r' => 0, 'pts' => [0, 0], 'got' => [false, false], 'log' => [], 'ab' => 0, 'bis' => 0, 'win' => null, 'rev' => 0];
+      $S['sec'][$id] = ['bot' => [null, null]];
+    }
+    if ($S['games'][$id]['win'] !== null) return 'late';
+    if ($S['games'][$id]['ph'] !== 'wait') return null;
+    $S['games'][$id]['got'][$side] = true; $S['games'][$id]['rev']++;
+    q_tick($S, $id, $now); return null;
+  }
+  if (!isset($S['games'][$id], $S['sec'][$id]) || !isset($QT[$S['games'][$id]['t']])) return 'bad';
+  $side = side_of($S, $h, $S['games'][$id]['p']); if ($side < 0) return 'seat';
+  if (q_tick($S, $id, $now)) $QCH = true;   // eine Frist war vorbei: das muss auch gespeichert werden, wenn die Antwort zu spaet kommt
+  $g = &$S['games'][$id]; $x = &$S['sec'][$id]; $k = $QT[$g['t']];
+  if (!isset($in['r']) || $in['r'] !== $g['r'] || $g['win'] !== null) return 'late';
+  if ($a === 'qnext') { if ($g['ph'] !== 'show') return 'late'; $g['got'][$side] = true; }
+  elseif ($a === 'qpass') { if ($k !== 'k' || $g['ph'] !== 'play') return 'late'; $g['got'][$side] = true; }
+  elseif ($a === 'qguess') {
+    if ($k !== 'k' || $g['ph'] !== 'play' || $g['got'][$side] || $now < $g['ab']) return 'late';
+    if ($now < $x['zu'][$side]) { $QANS = 'pause'; return null; }   // nach einem falschen Tipp kurz gesperrt
+    $roh = isset($in['x']) && is_string($in['x']) ? substr($in['x'], 0, 160) : ''; $t = q_norm($roh);
+    if (strlen($t) < 2) { $QANS = 'kurz'; return null; }
+    foreach (q_kar($x['q'])['al'] as $y) if (q_gleich($t, q_norm($y))) {
+      $QANS = 'richtig'; $x['ok'] = [$side, round($now - $g['ab'], 1)]; q_loesen($S, $id, $now); $g['rev']++; return null;
+    }
+    $QANS = 'falsch'; $x['zu'][$side] = $now + 1.4; $x['bad'][] = [$side, q_putz($roh, 28)]; if (count($x['bad']) > 16) array_shift($x['bad']);
+  } elseif ($a === 'qpick' && $k === 'h') {
+    if ($g['ph'] !== 'play' || $g['got'][$side] || $now < $g['ab'] - 0.3) return 'late';
+    if (!isset($in['k']) || ($in['k'] !== 0 && $in['k'] !== 1)) return 'bad';
+    $x['tipp'][$side] = [$in['k'], max(0, $now - $g['ab'])]; $g['got'][$side] = true;
+  } elseif ($a === 'qpick' && $k === 's') {
+    if ($g['ph'] !== 'pick' || $g['got'][$side]) return 'late';
+    if (!isset($in['k']) || !is_int($in['k']) || !isset($x['opt'][$in['k']]) || in_array($side, $x['opt'][$in['k']]['von'], true)) return 'bad';
+    $x['tipp'][$side] = $in['k']; $g['got'][$side] = true;
+  } elseif ($a === 'qlie') {
+    if ($k !== 's' || $g['ph'] !== 'lie' || $g['got'][$side]) return 'late';
+    $t = q_putz(isset($in['x']) ? $in['x'] : '', 60);
+    if ($t === '') { $QANS = 'leer'; return null; }
+    if (q_gleich(q_kern($t), q_kern(q_daten('fragen')['fragen'][$x['q']]['a']))) { $QANS = 'wahr'; return null; }
+    $x['text'][$side] = $t; $g['got'][$side] = true;
+  } else return 'bad';
+  $g['rev']++; q_tick($S, $id, $now); return null;
+}
+// Vereine und Hinweise gehen erst kurz vor ihrer Zeit hinaus: [Zahl der Vereine, Hinweisstufe]
+function q_takt($n) { global $QR; return round(min(3.5, $QR['k']['zeit'] * 0.55 / max(1, $n - 1)), 2); }
+function q_frei($g, $n, $now) {
+  global $QR;
+  if ($g['ph'] !== 'play') return [$n, 2];
+  $t = $now + 1.3 - $g['ab']; $a = $t / $QR['k']['zeit'];
+  return [max(0, min($n, (int)floor($t / q_takt($n)) + 1)), $a >= 0.8 ? 2 : ($a >= 0.6 ? 1 : 0)];
+}
+// Was ein Geraet vom offenen Quizduell sehen darf
+function q_view($S, $id, $side, $now) {
+  global $QT;
+  if (!isset($S['games'][$id], $S['sec'][$id]) || !isset($QT[$S['games'][$id]['t']])) return null;
+  $g = $S['games'][$id]; $x = $S['sec'][$id]; $k = $QT[$g['t']];
+  $o = ['id' => $id, 'z' => round($now, 2), 'r' => $g['r'], 'ph' => $g['ph'], 'st' => $g['rev'] . '.0'];
+  if ($g['ph'] === 'wait' || !q_da()) return $o;
+  if ($k === 'k') {
+    $c = q_kar($x['q']); $n = count($c['s']); $f = q_frei($g, $n, $now);
+    $o['st'] = $g['rev'] . '.' . ($f[0] * 10 + $f[1]); $o['s'] = array_slice($c['s'], 0, $f[0]); $o['sn'] = $n; $o['takt'] = q_takt($n); $o['bad'] = $x['bad'];
+    if ($f[1] > 0) $o['tip'] = $c['pos'] . ', ' . $c['nat'];
+    if ($f[1] > 1) $o['maske'] = preg_replace('/(?<=\S)[^\s\-\'„“()]/u', '_', trim(preg_replace('/\s*\(.*\)|„.*?“\s*/u', '', $c['n'])));
+    if ($g['ph'] === 'show') { $o['l'] = ['n' => $c['n'], 'y' => $c['y'], 'nat' => $c['nat'], 'pos' => $c['pos'], 'caps' => $c['caps']]; $o['ok'] = $x['ok']; }
+  } elseif ($k === 'h') {
+    $P = q_daten('vergleich'); $d = $x['q']; $o['art'] = $d[0]; $o['k'] = [];
+    foreach ([$d[1], $d[2]] as $i) $o['k'][] = ['n' => $P[$i]['n'], 'c' => $P[$i]['c'], 't' => $P[$i]['t'], 'nat' => $P[$i]['nat']];
+    $o['mein'] = $side >= 0 && $x['tipp'][$side] ? $x['tipp'][$side][0] : null;
+    if ($g['ph'] === 'show') {
+      $o['w'] = [$P[$d[1]]['v'][$d[0]], $P[$d[2]]['v'][$d[0]]]; $o['sieg'] = q_sieger($d);
+      $o['tipp'] = [$x['tipp'][0] ? $x['tipp'][0][0] : null, $x['tipp'][1] ? $x['tipp'][1][0] : null];
+    }
+  } else {
+    $f = q_daten('fragen')['fragen'][$x['q']]; $o['q'] = $f['q'];
+    if ($g['ph'] === 'lie') $o['mein'] = $side >= 0 ? $x['text'][$side] : null;
+    if ($g['ph'] === 'pick') {
+      $o['opt'] = []; foreach ($x['opt'] as $p) $o['opt'][] = ['x' => $p['x'], 'mein' => $side >= 0 && in_array($side, $p['von'], true)];
+      $o['mein'] = $side >= 0 ? $x['tipp'][$side] : null;
+    }
+    if ($g['ph'] === 'show') { $o['opt'] = $x['opt']; $o['tipp'] = $x['tipp']; $o['info'] = $f['i']; }
+  }
+  return $o;
 }
 
 function load_state($f) {
@@ -230,35 +634,63 @@ $lock = @fopen(__DIR__ . '/turnier-lock.php', 'c');
 if (!$lock) { echo '{"err":"storage"}'; exit; }
 flock($lock, $a === 'get' ? LOCK_SH : LOCK_EX);
 
-// Ist der Stand unlesbar (etwa nach einem abgebrochenen Schreibvorgang), gilt die Sicherung.
-$S = load_state($file);
-if ($S === null) $S = load_state($backup);
-if ($S === null) $S = ['v' => 1, 'meta' => null, 'seats' => array_fill(0, 8, null), 'games' => [], 'sec' => [], 'admin' => null];
-if (!array_key_exists('admin', $S)) $S['admin'] = null;
-
+function hole_stand($file, $backup) {
+  // Ist der Stand unlesbar (etwa nach einem abgebrochenen Schreibvorgang), gilt die Sicherung.
+  $S = load_state($file);
+  if ($S === null) $S = load_state($backup);
+  if ($S === null) $S = ['v' => 1, 'meta' => null, 'seats' => array_fill(0, 8, null), 'games' => [], 'sec' => [], 'admin' => null];
+  if (!array_key_exists('admin', $S)) $S['admin'] = null;
+  if (!isset($S['used']) || !is_array($S['used'])) $S['used'] = [];
+  if (!isset($S['votes']) || !is_array($S['votes']) || count($S['votes']) !== 8) $S['votes'] = array_fill(0, 8, null);
+  return $S;
+}
+function sichere_stand($S, $file, $backup) {
+  $out = $S; $out['games'] = (object)$S['games']; $out['sec'] = (object)$S['sec']; $out['used'] = (object)$S['used'];
+  $body = json_encode($out, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+  if ($body === false) return false;   // lieber gar nicht schreiben als einen leeren Stand
+  $json = HEAD . $body;
+  // Erst vollstaendig daneben schreiben, dann umbenennen: so gibt es nie einen halben Stand.
+  $tmp = __DIR__ . '/turnier-state-tmp.php';
+  $ok = @file_put_contents($tmp, $json) === strlen($json) && @rename($tmp, $file);
+  if (!$ok) $ok = @file_put_contents($file, $json) === strlen($json);
+  if ($ok && $S['v'] % 10 === 0) @copy($file, $backup);
+  return $ok;
+}
+$S = hole_stand($file, $backup);
 $pin = (isset($in['pin']) && is_string($in['pin'])) ? $in['pin'] : '';
-$isAdm = $S['admin'] === null || hash_equals($S['admin'], hash('sha256', 'turnier:' . $pin));
+$adm = function ($S) use ($pin) { return $S['admin'] === null || hash_equals($S['admin'], hash('sha256', 'turnier:' . $pin)); };
+// q = Quizduell, das auf diesem Geraet gerade offen ist: Uhr weiterdrehen und seinen Inhalt mitschicken
+$q = isset($in['q']) && ok_id($in['q']) ? $in['q'] : '';
+$quiz = function ($S) use ($q, $h) {
+  if ($q === '' || !isset($S['games'][$q])) return null;
+  return q_view($S, $q, side_of($S, $h, $S['games'][$q]['p']), microtime(true));
+};
 
 if ($a === 'get') {
-  $v = isset($in['v']) && is_int($in['v']) ? $in['v'] : 0;
-  echo json_encode($v === $S['v'] ? ['v' => $S['v'], 'same' => true] : view($S, $h, $isAdm), JSON_UNESCAPED_UNICODE);
-} else {
-  $err = op($S, $a, $in, $h, $isAdm);
-  if ($err === null) {
-    $S['v']++;
-    $out = $S; $out['games'] = (object)$S['games']; $out['sec'] = (object)$S['sec'];
-    $json = HEAD . json_encode($out, JSON_UNESCAPED_UNICODE);
-    // Erst vollstaendig daneben schreiben, dann umbenennen: so gibt es nie einen halben Stand.
-    $tmp = __DIR__ . '/turnier-state-tmp.php';
-    $ok = @file_put_contents($tmp, $json) === strlen($json) && @rename($tmp, $file);
-    if (!$ok) $ok = @file_put_contents($file, $json) === strlen($json);
-    if (!$ok) $err = 'storage';
-    elseif ($S['v'] % 10 === 0) @copy($file, $backup);
+  if ($q !== '') {
+    $probe = $S;
+    if (q_tick($probe, $q, microtime(true))) {
+      // Eine Frist ist vorbei: jetzt mit voller Sperre noch einmal lesen und weiterschalten
+      flock($lock, LOCK_UN); flock($lock, LOCK_EX);
+      $S = hole_stand($file, $backup);
+      // laesst sich nicht speichern: beim gespeicherten Stand bleiben, sonst sieht jeder etwas anderes
+      if (q_tick($S, $q, microtime(true))) { $S['v']++; if (!sichere_stand($S, $file, $backup)) $S = hole_stand($file, $backup); }
+    }
   }
-  $isAdm = $S['admin'] === null || hash_equals($S['admin'], hash('sha256', 'turnier:' . $pin));
-  $res = view($S, $h, $isAdm);
+  $v = isset($in['v']) && is_int($in['v']) ? $in['v'] : 0;
+  $z = $quiz($S);
+  if ($v === $S['v']) {
+    $res = ['v' => $S['v'], 'same' => true];
+    if ($z !== null && $z['st'] !== (isset($in['qs']) ? $in['qs'] : '')) $res['quiz'] = $z;
+  } else { $res = view($S, $h, $adm($S)); if ($z !== null) $res['quiz'] = $z; }
+} else {
+  $err = op($S, $a, $in, $h, $adm($S));
+  if ($err === null || $QCH) { $S['v']++; if (!sichere_stand($S, $file, $backup)) { $err = 'storage'; $QANS = null; $S = hole_stand($file, $backup); } }
+  $res = view($S, $h, $adm($S));
   if ($err !== null) $res['err'] = $err;
-  echo json_encode($res, JSON_UNESCAPED_UNICODE);
+  if ($QANS !== null) $res['ans'] = $QANS;
+  $z = $quiz($S); if ($z !== null) $res['quiz'] = $z;
 }
+echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 flock($lock, LOCK_UN);
 fclose($lock);
