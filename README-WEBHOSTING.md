@@ -14,8 +14,8 @@ Getestet gegen Apache 2 mit PHP/FPM (z. B. cablelink `[CL MSP] Linux`).
 | `chess.html` | Wurzel | ~220 KB |
 | `vier.html` | Wurzel | ~90 KB |
 | `turnier.html` | Wurzel | ~60 KB |
-| `party.html` | Wurzel | ~280 KB |
 | `zug.html` und jede weitere `.html` im Projektordner | Wurzel | je nach Datei |
+| `party.html` | Wurzel | ~280 KB |
 | `manifest.webmanifest`, `sw.js` | Wurzel – für „Zum Startbildschirm" | 2 KB |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Wurzel | 23 KB |
 | `stockfish-18-lite-single.js` | Wurzel | 21 KB |
