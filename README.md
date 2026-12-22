@@ -12,9 +12,11 @@ AR-Webserver einer B&R-SPS. Läuft komplett offline, ohne externe Bibliotheken.
 | `zug.html` | Zugsimulator (Shinkansen, S-Bahn Salzburg) – klassisch oder Kindermodus (3+); Einzeldatei, aus [strassert/Test](https://github.com/strassert/Test) gebaut via `build-zug.js` |
 | `turnier.html` | Stammtisch-Turnier für acht Spieler: zwei Vierergruppen, danach Finalrunde um die Plätze 1 bis 8; Vier gewinnt, Schiffe versenken, Fuchs und Henne und Elfmeterschießen werden direkt gegeneinander gespielt. Jeder wählt Name und Logo, vor der Auslosung stimmen alle über die Spiele ab. Freie Plätze lassen sich mit mittelstarken Bots besetzen. **Nur Webhosting** – braucht `php/api/turnier.php`, sonst läuft es als Testmodus im Browser |
 | `build-zug.js` | baut `zug.html` neu aus den Quellen des Zugsimulators (`node build-zug.js`) |
+| `party.html` | Stammtisch-Gaudi: vier Partyspiele für bis zu zwölf Leute, jeder am eigenen Gerät – Stille Post, Schmäh, Karriere raten, Höher oder tiefer. **Nur Webhosting** – braucht `php/api/party.php` samt den drei Datendateien daneben (siehe [README-WEBHOSTING](README-WEBHOSTING.md#stammtisch-gaudi)) |
 | `dashboard.html` | Startseite fürs Webhosting: Anwendungen, dazu Wetter und Abfuhrtermine (siehe [README-WEBHOSTING](README-WEBHOSTING.md#startseite)) |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | damit die Startseite auf dem Handy als App abgelegt werden kann |
 | `deploy/turnier-test.js` | Belastungstest fürs Stammtisch-Turnier: acht Geräte spielen gleichzeitig ein ganzes Turnier (setzt es zurück) |
+| `deploy/party-test.js` | Belastungstest für die Stammtisch-Gaudi: acht Geräte spielen alle vier Spiele durch, in eigenen Runden – laufende stört er nicht |
 | `deploy/bench.js` | misst den Webspace unter mehreren gleichzeitigen Zugriffen |
 | `response.asp` | Rückgabeseite für den Goform-Zugriff (**nur für PLC-Sync nötig**) |
 | `stockfish-18-lite-single.js` | Stockfish-Engine (Loader, 21 KB) – **nur für die Zuschauer-Analyse** |

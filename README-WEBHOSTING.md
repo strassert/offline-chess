@@ -15,6 +15,7 @@ Getestet gegen Apache 2 mit PHP/FPM (z. B. cablelink `[CL MSP] Linux`).
 | `vier.html` | Wurzel | ~90 KB |
 | `turnier.html` | Wurzel | ~170 KB |
 | `zug.html` und jede weitere `.html` im Projektordner | Wurzel | je nach Datei |
+| `party.html` | Wurzel | ~280 KB |
 | `manifest.webmanifest`, `sw.js` | Wurzel – für „Zum Startbildschirm" | 2 KB |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | Wurzel | 23 KB |
 | `stockfish-18-lite-single.js` | Wurzel | 21 KB |
@@ -32,6 +33,7 @@ Ergebnis auf dem Webspace:
 ├── chess.html           (Schach)
 ├── vier.html            (Vier gewinnt)
 ├── turnier.html         (Stammtisch-Turnier)
+├── party.html           (Stammtisch-Gaudi, vier Partyspiele)
 ├── zug.html             (und jede weitere Anwendung aus dem Projektordner)
 ├── manifest.webmanifest
 ├── sw.js
@@ -47,7 +49,11 @@ Ergebnis auf dem Webspace:
     ├── reset.php
     ├── speed.php
     ├── state.php
-    └── turnier.php
+    ├── turnier.php
+    ├── party.php
+    ├── party-karriere.php
+    ├── party-vergleich.php
+    └── party-fragen.php
 ```
 
 Die Dateien `api/state.txt` (Spielstand) und `api/hist.txt` (vergangene
@@ -74,6 +80,31 @@ nur ein Hash. PIN vergessen: `api/turnier-state.php` und
 **Belastungstest:** `node deploy/turnier-test.js https://…/api/turnier.php [PIN]`
 lässt acht Geräte gleichzeitig ein ganzes Turnier spielen und meldet Fehler,
 Konflikte und Antwortzeiten. Er **setzt das Turnier zurück**.
+
+## Stammtisch-Gaudi
+
+`party.html` enthält vier Partyspiele für bis zu zwölf Leute: Stille Post (schreiben,
+zeichnen, raten), Schmäh (erfundene Antworten), Karriere raten und Höher oder tiefer.
+Jeder spielt am eigenen Gerät. Wer eine Runde aufmacht, bekommt einen Code mit vier
+Buchstaben, einen QR-Code und einen Link für die anderen.
+
+Der Server-Teil ist `api/party.php`. Je Runde legt er einen Ordner unter
+`api/party-daten/` an und löscht ihn, wenn ihn einen Tag lang niemand benutzt hat.
+Spielstände und Zeichnungen beginnen mit einer PHP-Zeile, die sofort abbricht, ein
+Aufruf im Browser liefert also nichts. `api/party-daten/gehabt.php` merkt sich, welche
+Fragen und Spieler schon dran waren; löschen heißt, alles darf wieder kommen.
+
+**Prüfen:** `https://…/api/party.php` muss `"ok":true` und `"schreibbar":true` liefern.
+
+**Eigene Fragen:** in `api/party-fragen.php`, je Frage `q` (Text mit `____` als Lücke),
+`a` (richtige Antwort), `d` (drei Ersatz-Lügen) und `i` (Zusatz bei der Auflösung).
+
+**Fußballdaten:** [salimt/football-datasets](https://github.com/salimt/football-datasets)
+(Transfermarkt), Stand September 2025; ein paar ältere Karrieren sind von Hand ergänzt.
+Wechsel danach fehlen.
+
+**Belastungstest:** `node deploy/party-test.js https://…/api/party.php 1` spielt mit acht
+Geräten alle vier Spiele durch und meldet Fehler und Antwortzeiten.
 
 ## Schritte
 
