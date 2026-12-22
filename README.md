@@ -11,10 +11,12 @@ AR-Webserver einer B&R-SPS. Läuft komplett offline, ohne externe Bibliotheken.
 | `vier.html` | Vier gewinnt – dieselbe Lobby, Uhr und Auswertung wie beim Schach, aber mit eingebautem Löser statt Engine-Datei (siehe [Vier gewinnt](#vier-gewinnt)) |
 | `zug.html` | Zugsimulator (Shinkansen, S-Bahn Salzburg) – klassisch oder Kindermodus (3+); Einzeldatei, aus [strassert/Test](https://github.com/strassert/Test) gebaut via `build-zug.js` |
 | `turnier.html` | Stammtisch-Turnier für acht Spieler: zwei Vierergruppen, danach K.-o. mit Platzierungsspielen; Vier gewinnt, Schiffe versenken und Fuchs und Henne werden direkt gegeneinander gespielt. Freie Plätze lassen sich mit mittelstarken Bots besetzen. **Nur Webhosting** – braucht `php/api/turnier.php`, sonst läuft es als Testmodus im Browser |
+| `party.html` | Stammtisch-Gaudi: vier Partyspiele für bis zu zwölf Leute, jeder am eigenen Gerät – Stille Post, Schmäh, Karriere raten, Höher oder tiefer. **Nur Webhosting** – braucht `php/api/party.php` samt den drei Datendateien daneben (siehe [README-WEBHOSTING](README-WEBHOSTING.md#stammtisch-gaudi)) |
 | `build-zug.js` | baut `zug.html` neu aus den Quellen des Zugsimulators (`node build-zug.js`) |
 | `dashboard.html` | Startseite fürs Webhosting: Anwendungen, dazu Wetter und Abfuhrtermine (siehe [README-WEBHOSTING](README-WEBHOSTING.md#startseite)) |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | damit die Startseite auf dem Handy als App abgelegt werden kann |
 | `deploy/turnier-test.js` | Belastungstest fürs Stammtisch-Turnier: acht Geräte spielen gleichzeitig ein ganzes Turnier (setzt es zurück) |
+| `deploy/party-test.js` | Belastungstest für die Stammtisch-Gaudi: acht Geräte spielen alle vier Spiele durch, in eigenen Runden – laufende stört er nicht |
 | `deploy/bench.js` | misst den Webspace unter mehreren gleichzeitigen Zugriffen |
 | `response.asp` | Rückgabeseite für den Goform-Zugriff (**nur für PLC-Sync nötig**) |
 | `stockfish-18-lite-single.js` | Stockfish-Engine (Loader, 21 KB) – **nur für die Zuschauer-Analyse** |
