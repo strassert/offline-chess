@@ -1,12 +1,16 @@
 #!/usr/bin/env node
 /*
- * build-zug.js — baut die Einzeldatei-App `zug.html` aus `zug-quelle/`.
+ * build-zug.js — baut aus `zug-quelle/` die Zugsimulator-Fassung mit den
+ * eigenen Zügen, als `zug-quelle/zug.html`.
+ *
+ * Die `zug.html` im Projektordner ist eine andere Fassung („Tobias fährt Zug“,
+ * mit den echten Shinkansen) und wird hiervon absichtlich nicht überschrieben.
  *
  *   node build-zug.js
  *
  * Holt three.js (3D-Bibliothek, MIT), die Schrift "M PLUS Rounded 1c"
  * (SIL Open Font License 1.1) und esbuild per npm in einen temporären Ordner
- * und bettet alles ein. Die fertige zug.html lädt nichts mehr nach.
+ * und bettet alles ein. Die fertige Datei lädt nichts mehr nach.
  *
  * Braucht Node 18+, npm und Internet - nur zum Bauen, nicht zum Spielen.
  */
@@ -53,9 +57,9 @@ try {
   html = ersetze(html, '<script type="module" src="js/main.js"></script>', "<script>\n" + js + "\n</script>");
   if (/(src|href)="https?:/.test(html)) throw new Error("Es wird noch etwas aus dem Netz geladen.");
 
-  const out = path.join(__dirname, "zug.html");
+  const out = path.join(QUELLE, "zug.html");
   fs.writeFileSync(out, html);
-  console.log("✔ zug.html gebaut:", fs.statSync(out).size, "Bytes");
+  console.log("✔ zug-quelle/zug.html gebaut:", fs.statSync(out).size, "Bytes");
 } catch (e) {
   console.error("✖ Fehler:", e.message); process.exitCode = 1;
 } finally {
