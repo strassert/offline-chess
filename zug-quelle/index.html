@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zugsimulator</title>
+<meta name="description" content="Ein 3D-Zugspiel für kleine Kinder, ganz ohne Lesen. Man sucht einen von zwölf eigenen Schnellzügen oder eine Zahnradbahn aus, fährt mit einem großen Hebel los, hupt, bremst am Bahnhof und öffnet die Türen. Bunte Welt mit Berg, Meer, Stadt, Tunnel, Nacht und Schnee. Train simulator, Eisenbahn-Spiel, Lokführer spielen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800;900&display=swap">
+<style>
+:root{--ink:#17306b;--sign:#ffc928;--paper:#fff;--go:#17a35a;--stop:#e2392b;--cut:#fff;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#8fd0f2;color:var(--ink);font:800 17px/1.3 "M PLUS Rounded 1c",ui-rounded,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,[role=slider]:focus-visible{outline:5px solid var(--sign);outline-offset:3px}
+svg{display:block;width:100%;height:100%}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:calc(14px + var(--t)) calc(16px + var(--r)) 0 calc(16px + var(--l));transition:opacity .4s}
+#start.weg{opacity:0}
+#start.weg *{pointer-events:none!important}
+h1{margin:0;font-size:clamp(32px,6.4vmin,52px);line-height:1.05;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(23,48,107,.55),0 0 24px rgba(23,48,107,.35)}
+.wahl{pointer-events:auto;margin:0 calc(-16px - var(--r)) 0 calc(-16px - var(--l));background:var(--ink);border-top:10px solid var(--sign);padding:16px calc(16px + var(--r)) calc(18px + var(--b)) calc(16px + var(--l));display:grid;gap:14px;justify-items:center}
+.reihe{display:flex;align-items:center;gap:10px;width:100%;max-width:1240px}
+.pfeil{flex:none;width:clamp(48px,9vmin,68px);height:clamp(64px,14vh,110px);border-radius:20px;background:var(--sign);padding:12px;box-shadow:0 6px 0 #c08d00}
+.pfeil:active{transform:translateY(4px);box-shadow:0 2px 0 #c08d00}
+.zuege{position:relative;flex:1;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:12px 10px;scrollbar-width:none}
+.zuege::-webkit-scrollbar{display:none}
+.zuege button{flex:none;width:clamp(150px,27vw,300px);scroll-snap-align:center;touch-action:pan-x;background:linear-gradient(#cfeafa,#f1f8fc);border-radius:20px;height:clamp(76px,18vh,150px);overflow:hidden;position:relative;transition:transform .15s,background .15s}
+.zuege button[aria-pressed=true]{background:#fff;box-shadow:0 0 0 7px var(--sign)}
+.zuege canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.unten{display:flex;gap:clamp(12px,3vw,34px);align-items:center;justify-content:center;flex-wrap:wrap}
+#schild{margin:0;min-width:7.5em;text-align:center;color:#fff;font-weight:800;font-size:clamp(20px,4.4vmin,30px)}
+#los{width:clamp(120px,22vmin,170px);height:clamp(64px,11vmin,84px);border-radius:99px;background:var(--go);color:#fff;padding:12px;box-shadow:0 7px 0 #0d6f3c;animation:lock 1.5s ease-in-out infinite}
+#los:active{transform:translateY(5px);box-shadow:0 2px 0 #0d6f3c}
+#los:disabled{background:#5f77ad;box-shadow:0 7px 0 #445a8d;animation:none}
+#los .rad{width:100%;height:100%;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}
+#los .rad i{display:block;height:100%;width:4%;background:#fff;transition:width .3s}
+@keyframes lock{50%{scale:1.06}}
+@media (max-height:460px){.wahl{padding-top:10px;gap:9px;padding-bottom:calc(10px + var(--b))}.zuege button{height:27vh}}
+@media (max-width:560px){.reihe{gap:6px}.zuege{gap:12px}.zuege button{border-radius:16px;height:92px;width:184px}}
+</style>
+<canvas id="view" aria-label="3D-Ansicht vom Zug"></canvas>
+<main id="start">
+  <h1>Zugsimulator</h1>
+  <div class="wahl">
+    <div class="reihe"><button class="pfeil" id="zurueck" aria-label="Zug davor"><svg viewBox="0 0 32 48"><path d="M23 7 9 24l14 17" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="zuege" id="zuege"></div><button class="pfeil" id="vor" aria-label="Zug danach"><svg viewBox="0 0 32 48"><path d="m9 7 14 17L9 41" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="unten">
+      <p id="schild" aria-live="polite"></p>
+      <button id="los" aria-label="Losfahren" disabled><span class="rad"><i id="laden"></i></span></button>
+    </div>
+  </div>
+</main>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{position:absolute;pointer-events:auto}
+.oben{top:calc(12px + var(--t));right:calc(12px + var(--r));display:flex;gap:10px}
+.klein{width:56px;height:56px;border-radius:18px;background:#fff;padding:11px;box-shadow:0 4px 0 rgba(23,48,107,.35)}
+.klein:active{transform:translateY(3px);box-shadow:none}
+.karte{top:calc(12px + var(--t));left:calc(12px + var(--l));background:var(--ink);color:#fff;border-radius:18px;border-bottom:7px solid var(--sign);padding:8px 14px 7px;display:flex;align-items:center;gap:10px;height:62px;pointer-events:none!important;--cut:#17306b}
+.weg-linie{position:relative;width:clamp(64px,17vw,190px);height:8px;border-radius:9px;background:rgba(255,255,255,.3)}
+.weg-linie i{position:absolute;inset:0 auto 0 0;background:var(--sign);border-radius:9px}
+.weg-linie b{position:absolute;top:-10px;width:40px;height:28px;margin-left:-30px;color:#fff}
+.karte .halt{width:40px;height:40px}
+.karte.nah .halt{animation:hupf .7s ease-in-out infinite}
+@keyframes hupf{50%{scale:1.22}}
+.stempel{left:calc(12px + var(--l));top:calc(86px + var(--t));display:flex;gap:6px;pointer-events:none!important}
+.stempel span{width:40px;height:40px;border-radius:50%;padding:8px;background:rgba(255,255,255,.4);color:rgba(23,48,107,.32);--cut:transparent}
+.stempel .da{background:var(--sign);color:var(--ink);--cut:#ffc928;box-shadow:0 0 0 3px #fff;animation:stempel .6s cubic-bezier(.2,1.7,.4,1)}
+@keyframes stempel{0%{scale:3.4;rotate:-40deg;opacity:0}}
+#hupe{left:calc(18px + var(--l));bottom:calc(20px + var(--b));width:clamp(92px,19vmin,136px);aspect-ratio:1;border-radius:50%;background:var(--sign);padding:clamp(19px,4vmin,30px);box-shadow:0 8px 0 #c08d00}
+#hupe:active,#hupe.an{transform:translateY(6px);box-shadow:0 2px 0 #c08d00}
+#tuer{left:50%;bottom:calc(22px + var(--b));width:clamp(96px,20vmin,140px);height:clamp(96px,20vmin,140px);margin-left:clamp(-70px,-10vmin,-48px);border-radius:30px;background:#fff;padding:16px;box-shadow:0 8px 0 rgba(23,48,107,.45);animation:lock 1s ease-in-out infinite}
+#tuer:active{transform:translateY(6px);box-shadow:none}
+#tuer .auf{display:none}#tuer.offen .auf{display:block}#tuer.offen .zu{display:none}
+#hebel{right:calc(16px + var(--r));bottom:calc(18px + var(--b));width:clamp(92px,18vmin,124px);height:clamp(210px,52vh,360px);touch-action:none;cursor:grab;border-radius:30px;background:#fff;box-shadow:0 8px 0 rgba(23,48,107,.45);padding:12px}
+#hebel .bahn{position:relative;height:100%;border-radius:20px;overflow:hidden;display:grid;grid-template-rows:repeat(4,1fr);gap:4px}
+#hebel .bahn span{display:grid;place-items:center;color:#fff;padding:0 30%}
+#hebel .bahn span:nth-child(1){background:#0f8f4c}#hebel .bahn span:nth-child(2){background:#3cb35f}#hebel .bahn span:nth-child(3){background:#9bcf4a}#hebel .bahn span:nth-child(4){background:var(--stop)}
+#griff{position:absolute;left:-7px;right:-7px;height:calc(25% - 6px);bottom:calc(12px + var(--p,0)*(100% - 24px)*.25 + 2px);transition:bottom .16s;pointer-events:none;border-radius:20px;background:linear-gradient(#34467a,#17234a);box-shadow:0 5px 0 #0b142e,inset 0 3px 0 rgba(255,255,255,.25);display:grid;place-items:center;padding:0 22%}
+#griff::before{content:"";width:100%;height:10px;border-radius:9px;background:var(--sign);box-shadow:0 -16px 0 -2px rgba(255,255,255,.22),0 16px 0 -2px rgba(255,255,255,.22)}
+#hebel.zieh #griff{transition:none}
+#tipp{right:calc(16px + var(--r));bottom:calc(30px + var(--b) + clamp(210px,52vh,360px));width:clamp(92px,18vmin,124px);height:52px;color:#fff;pointer-events:none!important;filter:drop-shadow(0 3px 0 rgba(23,48,107,.6));animation:rauf 1s ease-in-out infinite}
+@keyframes rauf{50%{translate:0 -14px}}
+#tempo{right:calc(28px + var(--r) + clamp(92px,18vmin,124px));bottom:calc(18px + var(--b));background:var(--ink);color:#fff;border-radius:18px;padding:4px 14px;font-weight:900;font-size:clamp(26px,5.6vmin,40px);line-height:1.2;font-variant-numeric:tabular-nums;pointer-events:none!important;min-width:2.6em;text-align:center}
+#leute{right:calc(28px + var(--r) + clamp(92px,18vmin,124px));bottom:calc(28px + var(--b) + clamp(31px,6.8vmin,48px));background:#fff;border-radius:18px;padding:4px 12px;font-weight:900;font-size:clamp(20px,4vmin,28px);display:flex;align-items:center;gap:6px;pointer-events:none!important}
+#leute svg{width:1em;height:1.2em}
+#rahmen{position:fixed!important;inset:0;pointer-events:none!important;z-index:-1}
+#rahmen.fenster{border:clamp(18px,5vmin,52px) solid #e9edf2;border-radius:0;box-shadow:inset 0 0 0 7px #aab4c2,inset 0 0 40px rgba(0,0,0,.35)}
+#rahmen.fenster::before{content:"";position:absolute;inset:-2px;border-radius:clamp(40px,10vmin,96px);box-shadow:0 0 0 400px #e9edf2,inset 0 0 0 7px #aab4c2}
+#rahmen.fenster{overflow:hidden}
+#rahmen svg{display:none}#rahmen.kabine svg{display:block}
+@media (max-width:560px){.klein{width:48px;height:48px;border-radius:15px;padding:9px}.oben{gap:7px;top:calc(82px + var(--t));flex-direction:column}.karte{right:calc(12px + var(--r));justify-content:space-between}.weg-linie{flex:1}#tuer{margin-left:-64px}}
+@media (max-height:460px){.stempel span{width:32px;height:32px;padding:6px}}
+#fehler{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);color:#fff;padding:24px;text-align:center;font-size:20px}
+</style>
+<div id="hud" hidden>
+  <div id="rahmen"><svg viewBox="0 0 1600 1000" preserveAspectRatio="none"><path d="M0 0h1600v1000H0zM150 70q-12 0-18 14L36 690q-4 40 34 40h1460q38 0 34-40L1468 84q-6-14-18-14z" fill="#222c45" fill-rule="evenodd"/><path d="M0 730q800-70 1600 0v270H0z" fill="#2f3b5c"/><path d="M0 745q800-70 1600 0" fill="none" stroke="#4c5c86" stroke-width="10"/><path d="M560 1000v-170q0-34 34-36 206-14 412 0 34 2 34 36v170z" fill="#1b2440"/><g fill="#101830"><circle cx="690" cy="900" r="62"/><circle cx="910" cy="900" r="62"/></g><g fill="none" stroke-width="10" stroke-linecap="round"><path d="M646 930a52 52 0 1 1 88 0" stroke="#3cb35f"/><path d="M866 930a52 52 0 1 1 88 0" stroke="#ffc928"/></g><g stroke="#fff" stroke-width="8" stroke-linecap="round"><path id="nadel" d="M690 900v-42"/><path id="nadel2" d="M910 900v-42"/></g><g><circle cx="800" cy="850" r="13" fill="#17a35a"/><circle cx="800" cy="900" r="13" fill="#ffc928"/><circle cx="800" cy="950" r="13" fill="#e2392b"/></g></svg></div>
+  <div class="karte" id="karte"><div class="weg-linie"><i id="fort"></i><b id="zugpunkt"><svg viewBox="0 0 40 28"><path d="M2 5h20q12 1 16 14 0 4-5 4H2z" fill="currentColor"/><path d="M6 9h4v5H6zm7 0h4v5h-4zm9 0q6 1 9 6h-9z" fill="#17306b"/></svg></b></div><div class="halt" id="halt"></div></div>
+  <div class="stempel" id="stempel"></div>
+  <div class="oben">
+    <button class="klein" id="kamera" aria-label="Andere Ansicht"><svg viewBox="0 0 48 48" fill="currentColor"><path d="M17 8h14l4 7h7q4 0 4 4v18q0 4-4 4H6q-4 0-4-4V19q0-4 4-4h7z"/><circle cx="24" cy="27" r="9.500" fill="#fff"/><circle cx="24" cy="27" r="5"/></svg></button>
+    <button class="klein" id="wetter" aria-label="Tag, Abend, Nacht oder Schnee"></button>
+    <button class="klein" id="ton" aria-label="Ton an oder aus" aria-pressed="true"></button>
+    <button class="klein" id="heim" aria-label="Anderen Zug aussuchen"><svg viewBox="0 0 48 48" fill="currentColor"><path d="M24 4 3 23q-2 3 2 3h4v15q0 3 3 3h8V31h8v13h8q3 0 3-3V26h4q4 0 2-3z"/></svg></button>
+  </div>
+  <button id="hupe" aria-label="Hupen"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 25v14h9l17 12V13L17 25z" fill="currentColor"/><path d="M44 22q6 10 0 20M53 14q11 18 0 36"/></svg></button>
+  <button id="tuer" aria-label="Türen auf oder zu" hidden><svg class="zu" viewBox="0 0 64 64"><rect x="6" y="5" width="52" height="54" rx="7" fill="#17a35a"/><path d="M32 5v54" stroke="#fff" stroke-width="4"/><path d="m22 23-10 9 10 9zM42 23l10 9-10 9z" fill="#fff"/></svg><svg class="auf" viewBox="0 0 64 64"><rect x="6" y="5" width="52" height="54" rx="7" fill="#e2392b"/><path d="M32 5v54" stroke="#fff" stroke-width="4"/><path d="m13 23 10 9-10 9zM51 23l-10 9 10 9z" fill="#fff"/></svg></button>
+  <div id="leute"><svg viewBox="0 0 24 30" fill="currentColor"><circle cx="12" cy="7" r="6"/><path d="M1 28q0-13 11-13t11 13z"/></svg><span id="anzahl">0</span></div>
+  <div id="tempo">0</div>
+  <div id="tipp"><svg viewBox="0 0 64 36"><path d="M8 28 32 8l24 20" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div id="hebel" role="slider" tabindex="0" aria-label="Fahrhebel" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><div class="bahn">
+    <span><svg viewBox="0 0 40 40" fill="currentColor"><path d="m20 2 14 12H6zM20 14l14 12H6zM20 26l14 12H6z"/></svg></span><span><svg viewBox="0 0 40 40" fill="currentColor"><path d="m20 7 14 12H6zM20 20l14 12H6z"/></svg></span><span><svg viewBox="0 0 40 40" fill="currentColor"><path d="m20 13 14 13H6z"/></svg></span><span><svg viewBox="0 0 40 40"><rect x="8" y="8" width="24" height="24" rx="5" fill="currentColor"/></svg></span></div><div id="griff"></div></div>
+</div>
+<div id="fehler" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
