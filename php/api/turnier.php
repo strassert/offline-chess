@@ -11,7 +11,7 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 define('HEAD', "<?php exit; ?>\n");
-$GAMES = ['c4', 'bs', 'fox', 'pk', 'ks', 'ka', 'hs', 'ha', 'sm'];
+$GAMES = ['c4', 'bs', 'fox', 'pk', 'pf', 'ks', 'ka', 'hs', 'ha', 'sm'];
 define('LOGOS_N', 24);
 
 function ok_id($id) { return is_string($id) && preg_match('/^[a-z][a-zA-Z0-9]{0,7}$/', $id) === 1; }
@@ -200,7 +200,7 @@ function op(&$S, $a, $in, $h, $isAdm) {
     if (!ok_id($id) || !array_key_exists('game', $in)) return 'bad';
     $g = $in['game'];
     if ($g === null) { if (!$isAdm) return 'admin'; unset($S['games'][$id], $S['sec'][$id]); return null; }
-    if (!is_array($g) || !isset($g['t'], $g['p'], $g['rev']) || !in_array($g['t'], ['c4', 'fox', 'lot'], true)
+    if (!is_array($g) || !isset($g['t'], $g['p'], $g['rev']) || !in_array($g['t'], ['c4', 'fox', 'pf', 'lot'], true)
         || !ok_p($g['p']) || !is_int($g['rev'])) return 'bad';
     // Losentscheid: nur fuer Partien, in denen beide Plaetze Bots sind
     if ($g['t'] === 'lot' && (!isset($g['win']) || ($g['win'] !== 0 && $g['win'] !== 1)

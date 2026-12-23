@@ -13,7 +13,7 @@ Getestet gegen Apache 2 mit PHP/FPM (z. B. cablelink `[CL MSP] Linux`).
 | `dashboard.html` | Wurzel als `index.html` | 35 KB |
 | `chess.html` | Wurzel | ~220 KB |
 | `vier.html` | Wurzel | ~90 KB |
-| `turnier.html` | Wurzel | ~250 KB |
+| `turnier.html` | Wurzel | ~275 KB |
 | `zug.html` und jede weitere `.html` im Projektordner | Wurzel | je nach Datei |
 | `party.html` | Wurzel | ~280 KB |
 | `manifest.webmanifest`, `sw.js` | Wurzel – für „Zum Startbildschirm" | 2 KB |
