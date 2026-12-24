@@ -289,6 +289,9 @@ function plates(k, id, n, nose) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); const o = new T.Mesh(g, mat); o.layers.set(1); o.userData.flat = true; return o;
 }
 
+// Fensterlicht neben dem Gleis, nur bei Nacht
+const bodenLicht = new T.MeshBasicMaterial({ map: texture(32, 256, (g, w, h) => { const im = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / w, k = (0.55 + 0.45 * Math.cos(y / h * 6.2832 * 11)) * Math.pow(Math.sin(Math.min(1, u * 1.02) * Math.PI), 1.4) * Math.min(1, Math.min(y, h - y) / 14), i = (y * w + x) * 4; im.data[i] = 255 * k; im.data[i + 1] = 214 * k; im.data[i + 2] = 150 * k; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); }), blending: T.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); bodenLicht.visible = false;
+
 // lite: Zug fuer den Gegenverkehr, ohne bewegliche Tueren
 export function buildTrain(id, col, { lite = false } = {}) {
   const k = TYPES[id], root = new T.Group(), shells = [shell(k, false), shell(k, true)], unders = [under(k, false, col), under(k, true, col)], gap = 0.55, fold = bellows(k, gap + 0.06);
@@ -308,6 +311,7 @@ export function buildTrain(id, col, { lite = false } = {}) {
       if (last ? side < 0 : side > 0) doors.push({ leaf, room, z, car, dir: z > 0 ? -1 : 1, local: new T.Vector3(side * x, 1.2, z), inner }); // aussen = Bahnsteigseite
     }
     { const m = new T.Mesh(new T.PlaneGeometry(k.half * 2.1, k.len + 0.4).rotateX(-Math.PI / 2), underShade); m.position.y = k.berg ? -0.17 : -0.29; m.renderOrder = 1; m.userData.flat = true; inner.add(m); }
+    if (!k.berg) { const g = new T.PlaneGeometry(2.3, k.len - (nose ? k.nose : 1)).rotateX(-Math.PI / 2); for (const s of [-1, 1]) { const o = new T.Mesh(g, bodenLicht); o.position.set(s * (k.half + 1.15), -0.24, nose ? -k.nose / 2 : 0); o.userData.flat = true; o.renderOrder = 2; o.layers.set(1); inner.add(o); } }
     car.traverse(o => { if (o.isMesh && !o.userData.flat) { o.castShadow = true; o.receiveShadow = true; } }); root.add(car); cars.push(car);
   }
   const P = new T.Vector3(), Q = new T.Vector3(), length = k.cars * k.len + (k.cars - 1) * gap;
@@ -315,7 +319,7 @@ export function buildTrain(id, col, { lite = false } = {}) {
     id, k, root, cars, doors, mats, length,
     place(line, s, dir = 1, off = 0) { cars.forEach((car, i) => { const c = i * (k.len + gap) + k.len / 2; line.at(s - dir * (c - k.bogie), off, 0, P); line.at(s - dir * (c + k.bogie), off, 0, Q); car.position.copy(P).add(Q).multiplyScalar(0.5); car.lookAt(P); }); },
     setDoors(o) { for (const d of doors) { d.room.visible = o > 0.01; d.leaf.position.z = d.z + d.dir * o * 1.02; } },
-    setGlow(n) { for (const m of mats) { m.emissiveIntensity = n; m.userData.level.value = lerp(0.42, 1.35, clamp(n / 1.6)); } },
+    setGlow(n) { bodenLicht.visible = n > 0.05; bodenLicht.color.setScalar(n * 0.42); for (const m of mats) { m.emissiveIntensity = n; m.userData.level.value = lerp(0.42, 1.35, clamp(n / 1.6)); } },
     lampPos(i, out) { const f = k.lamp[1] * Math.PI / 2, [x, y] = k.berg ? [0.85, 1.05] : skin(k, k.lamp[0] + 0.05, f, true); return cars[0].localToWorld(out.set((i ? 1 : -1) * x, y + 0.04, k.berg ? k.len / 2 + 0.2 : z0 + (k.lamp[0] + 0.06) * k.nose)); },
     dispose() { const used = new Set(); root.traverse(o => { if (o.geometry) used.add(o.geometry); }); used.forEach(g => g.dispose()); mats.forEach(m => { m.map.dispose(); m.emissiveMap.dispose(); m.roughnessMap.dispose(); m.userData.seats.dispose(); m.dispose(); }); root.removeFromParent(); },
   };

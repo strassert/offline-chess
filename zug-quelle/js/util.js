@@ -92,20 +92,20 @@ export function sweep(line, edges, { from = 0, to = line.L, step = 5, uvLen = 5,
 
 // Mehrere Grundkoerper zu einem verschmelzen, Farbe je Teil: [geometrie, farbe, x,y,z, rx,ry,rz]
 export function merge(parts) {
-  const pos = [], nor = [], col = [], uvs = [], c = new T.Color(), m = new T.Matrix4(), e = new T.Euler();
+  let n = 0; for (const [g] of parts) n += g.index ? g.index.count : g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), uvs = new Float32Array(n * 2), c = new T.Color(), m = new T.Matrix4(), e = new T.Euler(); let v = 0;
   for (const [geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0] of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    m.makeRotationFromEuler(e.set(rx, ry, rz)).setPosition(x, y, z);
-    g.applyMatrix4(m);
-    const P = g.attributes.position.array, N = g.attributes.normal.array;
-    c.set(color); if (g.attributes.uv) uvs.push(...g.attributes.uv.array); else for (let i = 0; i < P.length / 3; i++) uvs.push(0, 0);
-    for (let i = 0; i < P.length; i += 3) { pos.push(P[i], P[i + 1], P[i + 2]); nor.push(N[i], N[i + 1], N[i + 2]); col.push(c.r, c.g, c.b); }
+    const M = m.makeRotationFromEuler(e.set(rx, ry, rz)).elements, I = geo.index?.array, A = geo.attributes, P = A.position.array, N = A.normal.array, U = A.uv?.array, k = I ? I.length : P.length / 3;
+    c.set(color);
+    for (let i = 0; i < k; i++, v++) {
+      const q = I ? I[i] : i, a = q * 3, o = v * 3, px = P[a], py = P[a + 1], pz = P[a + 2], nx = N[a], ny = N[a + 1], nz = N[a + 2];
+      pos[o] = M[0] * px + M[4] * py + M[8] * pz + x; pos[o + 1] = M[1] * px + M[5] * py + M[9] * pz + y; pos[o + 2] = M[2] * px + M[6] * py + M[10] * pz + z;
+      nor[o] = M[0] * nx + M[4] * ny + M[8] * nz; nor[o + 1] = M[1] * nx + M[5] * ny + M[9] * nz; nor[o + 2] = M[2] * nx + M[6] * ny + M[10] * nz;
+      col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; if (U) { uvs[v * 2] = U[q * 2]; uvs[v * 2 + 1] = U[q * 2 + 1]; }
+    }
   }
   const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-  g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  for (const [k, a, d] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uvs, 2]]) g.setAttribute(k, new T.BufferAttribute(a, d));
   return g;
 }
 

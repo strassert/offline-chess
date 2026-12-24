@@ -59,7 +59,7 @@ sun.castShadow = true; sun.shadow.mapSize.set(...(TOUCH ? [1024, 1024] : [3072, 
  sun.shadow.radius = 1.6; sun.shadow.camera.layers.enable(1);
 Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 20, far: 520 });
 scene.add(hemi, sun, sun.target);
-const spot = new T.SpotLight('#ffe9b8', 0, 120, 0.2, 0.9, 1); scene.add(spot, spot.target);
+const spot = new T.SpotLight('#ffe9b8', 0, 170, 0.27, 0.85, 1); scene.add(spot, spot.target);
 const pm = new T.PMREMGenerator(renderer), envScene = new T.Scene(), envGround = new T.Mesh(new T.CircleGeometry(4000, 24), new T.MeshBasicMaterial());
 envGround.rotation.x = -Math.PI / 2; envGround.position.y = -60; envScene.add(new T.Mesh(sky.geometry, sky.material), envGround);
 let env, world, moodT = 1, from = MOODS[0];
@@ -261,7 +261,7 @@ function update(dt) {
   sun.target.position.copy(a); sun.position.copy(a).addScaledVector(sunDir, 260);
   const head = T0().cars[0]; head.updateMatrixWorld();
   beams.forEach((g, i) => { T0().lampPos(i, g.position); g.material.opacity = S.fahrt && (S.cam === 1 || S.cam === 4) ? 0 : 0.1 + n * 0.38; g.scale.setScalar(0.55 + n * 0.55); });
-  head.localToWorld(spot.position.set(0, 2, k.len / 2 + 0.6)); l.at(S.s + 34, off(), -0.4, spot.target.position); spot.intensity = n * 245;
+  head.localToWorld(spot.position.set(0, 2, k.len / 2 + 0.6)); l.at(S.s + 34, off(), -0.4, spot.target.position); spot.intensity = n * 620;
   flakes.material.opacity = mood.snow.value * (1 - S.tun); flakes.visible = flakes.material.opacity > 0.03;
   if (flakes.visible) { const p = flakes.geometry.attributes.position, c = camera.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * 5.5, x = p.getX(i) + Math.sin(S.t + i) * dt * 0.9, z = p.getZ(i); x = c.x - 35 + mod(x - c.x + 35, 70); y = c.y - 35 + mod(y - c.y + 35, 70); z = c.z - 35 + mod(z - c.z + 35, 70); p.setXYZ(i, x, y, z); } p.needsUpdate = true; }
   if (party > 0 && S.door === 'zu' && S.open === 0) { const q = Math.floor(party * 1.6); party -= dt; if (Math.floor(party * 1.6) !== q) { l.at(S.s + (S.cam === 4 ? 44 : -24) + Math.random() * 20, (S.cam === 4 ? -13 : -25) + Math.random() * 26 - 13, 11 + Math.random() * 10, a); firework(a); } }

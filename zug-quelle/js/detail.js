@@ -27,7 +27,6 @@ export function details({ scene, W, R, add, inst, vc, std, soft, folk, shade, pl
   // Gruppe gleicher Dinge, die sich jedes Bild bewegen
   const live = (g, m, n, c, r, cs) => { const o = new T.InstancedMesh(g, m, n), d = new T.Object3D(), col = new T.Color(); d.rotation.order = 'YXZ'; if (cs) for (let i = 0; i < n; i++) o.setColorAt(i, col.set(cs[i % cs.length])); o.castShadow = true; o.layers.set(1); o.boundingSphere = new T.Sphere(c.clone(), r); scene.add(o); return (i, x, yy, z, ry = 0, rx = 0, rz = 0, k = 1) => { d.position.set(x, yy, z); d.rotation.set(rx, ry, rz); d.scale.setScalar(k); d.updateMatrix(); o.setMatrixAt(i, d.matrix); o.instanceMatrix.needsUpdate = true; }; };
   const lampen = (parts, day = 0.55, night = 2.4) => { const m = new T.MeshBasicMaterial({ vertexColors: true }); W.lichter.push([m, day, night]); return m; };
-  W.anim = []; W.lichter = [];
 
   { // ---------- Riesenrad, Karussell und Buden ----------
     const { x, z } = P.rad, g = y(x, z), rr = 23, hub = g + rr + 5, ro = -2, wheel = [], N = 16;
