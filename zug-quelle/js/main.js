@@ -55,7 +55,8 @@ const MOODS = [
 const sunDir = skyU.uSun.value, sky = makeSky(); scene.add(sky);
 scene.fog = new T.Fog('#b9dcf0', 500, 3400);
 const hemi = new T.HemisphereLight('#ffffff', '#8fae6a', 1), sun = new T.DirectionalLight('#fff1d6', 3);
-sun.castShadow = true; sun.shadow.mapSize.set(...(TOUCH ? [1024, 1024] : [2048, 2048])); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; sun.shadow.camera.layers.enable(1);
+sun.castShadow = true; sun.shadow.mapSize.set(...(TOUCH ? [1024, 1024] : [3072, 3072])); sun.shadow.bias = -0.0004; sun.shadow.normalBias = TOUCH ? 0.3 : 0.13; // gut eine Schattenkachel, sonst Streifen auf den Waenden
+ sun.shadow.radius = 1.6; sun.shadow.camera.layers.enable(1);
 Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 20, far: 520 });
 scene.add(hemi, sun, sun.target);
 const spot = new T.SpotLight('#ffe9b8', 0, 120, 0.2, 0.9, 1); scene.add(spot, spot.target);

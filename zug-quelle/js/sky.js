@@ -2,6 +2,7 @@
 import * as T from './three.js';
 import { mood } from './util.js';
 
+const TOUCH = navigator.maxTouchPoints > 0;
 export const skyU = {
   uTop: { value: new T.Color('#2b86e3') }, uHor: { value: new T.Color('#c9e9f8') }, uSunC: { value: new T.Color('#fff1d6') }, uSun: { value: new T.Vector3(0.62, 0.62, 0.48).normalize() },
   uNight: mood.night, uCloud: { value: 0.5 }, uGlow: { value: 0.2 }, uT: { value: 0 },
@@ -16,24 +17,44 @@ const SKY = `
     float s = max(dot(n, uSun), 0.); c += uSunC * (pow(s, 6.) * uGlow + pow(s, 48.) * uGlow * .9) * (1. - uNight * .8);
     return c;
   }
+  float puff(vec2 p){ float s = 0., a = .5; for (int i = 0; i < PUFF; i++) { s += a * abs(vn(p) * 2. - 1.); p = mat2(1.7, 1.2, -1.2, 1.7) * p; a *= .5; } return s; }
+  float cloud(vec2 p){ return fb(p) - puff(p * 2.6) * .17 + .06; } // grosse Form, am Rand in Ballen aufgeloest
+  vec3 stars(vec3 n, float f, float cut, float big){ // jeder Stern mit eigener Lage, Groesse, Farbe und eigenem Funkeln
+    vec3 q = n * f, id = floor(q); float h = fract(sin(dot(id, vec3(127.1, 311.7, 74.7))) * 43758.5453); if (h < cut) return vec3(0.);
+    float g = fract(h * 917.3), k = fract(h * 5231.7), m = .25 + 1.9 * pow(g, 7.); vec3 o = .5 + .5 * (vec3(k, fract(k * 17.), fract(k * 71.)) - .5);
+    return mix(vec3(1., .82, .62), vec3(.72, .84, 1.), k) * m * smoothstep(big * (.6 + g), 0., length(q - id - o)) * (.78 + .22 * sin(uT * (1.5 + 2. * k) + g * 40.)) * 2.6;
+  }
   vec3 skyFull(vec3 n){
-    vec3 c = skyBase(n); float s = max(dot(n, uSun), 0.);
-    c += (1. - uNight) * uSunC * pow(s, 1800.) * 14.;
-    if (n.y > .015) {
+    vec3 c = skyBase(n); float s = max(dot(n, uSun), 0.), nt = smoothstep(.35, .95, uNight);
+    c += (1. - uNight) * uSunC * (pow(s, 1800.) * 14. + pow(s, 320.) * .5);
+    if (n.y > .012) {
+      float hz = smoothstep(.012, .1, n.y); vec3 nc = vec3(0.);
+      if (nt > .01) {
+        float mw = dot(n, normalize(vec3(.62, .38, -.68))), bd = exp(-mw * mw * 26.), f = fb(n.xz * 5. + n.y * 3.);
+        nc += (stars(n, 210., .988, .3) * .8 + stars(n, 95., .985, .24)) * smoothstep(.04, .22, n.y) + stars(n, 330., .97, .34) * .45 * bd;
+        nc += vec3(.3, .34, .56) * bd * smoothstep(.25, .75, f) * .42 * (1. - .75 * smoothstep(.055, .0, abs(mw + (f - .5) * .16)) );
+        vec3 md = normalize(vec3(-.5, .42, -.62)); float m = dot(n, md);
+        if (m > .985) { vec3 mx = normalize(cross(vec3(0., 1., 0.), md)), my = cross(md, mx); vec2 e = vec2(dot(n, mx), dot(n, my)) / .0385; float rr = length(e), disc = smoothstep(1., .965, rr), sea = smoothstep(.45, .68, fb(e * 1.5 + 4.)), cr = smoothstep(.2, .05, abs(length(fract(e * 2.6 + 2. * vn(e * 3.)) - .5) - .22));
+          nc = mix(nc, vec3(1.5, 1.46, 1.3) * (1. - .34 * sea) * (.93 + .1 * cr) * (1. - .28 * rr * rr) * (.94 + .12 * vn(e * 14.)), disc); }
+        nc += vec3(.5, .56, .8) * (pow(max(m, 0.), 160.) * .5 + pow(max(m, 0.), 18.) * .07);
+        c += nc * nt;
+      }
+      // hohe Schleierwolken
+      vec2 w = n.xz / (n.y + .2) * vec2(.55, 1.5) + vec2(uT * .002, 3.); w += .5 * vec2(vn(w * .7), vn(w * .7 + 9.));
+      float ci = smoothstep(.52, .95, fb(w * vec2(1.1, 2.6))) * smoothstep(.03, .3, n.y) * .5 * smoothstep(.05, .4, uCloud); c = mix(c, mix(uHor * 1.05, uSunC, .4) * mix(1.05, .16, uNight), ci);
+      // Haufenwolken: oben hell, unten schattig, zur Sonne hin leuchtender Rand
       vec2 p = n.xz / (n.y + .12) * 1.15 + vec2(uT * .004, uT * .0015);
-      float d = fb(p), cov = 1. - uCloud, a = smoothstep(cov, cov + .26, d);
-      float l = clamp((d - fb(p + uSun.xz * .16)) * 3.2 + .62, 0., 1.);
-      vec3 lit = mix(mix(uTop, uHor, .55) * .64, mix(vec3(1.), uSunC, .55) * 1.12, l) * mix(1., .22, uNight);
-      lit += uSunC * pow(s, 10.) * .5 * (1. - uNight) * (1. - a * .6);
-      c = mix(c, lit, a * smoothstep(.015, .16, n.y) * .94);
-      if (uNight > .01) {
-        vec3 q = n * 150.; vec3 id = floor(q); float st = step(.994, fract(sin(dot(id, vec3(127.1, 311.7, 74.7))) * 43758.5453)); float tw = .7 + .3 * sin(uT * 2. + id.x);
-        c += uNight * st * (1. - smoothstep(.02, .5, length(fract(q) - .5))) * 2.6 * tw * (1. - a) * smoothstep(.04, .25, n.y);
-        vec3 md = normalize(vec3(-.5, .42, -.62)); float m = dot(n, md); c = mix(c, vec3(1.5, 1.45, 1.25) * (.8 + .2 * vn(n.xy * 90.)), smoothstep(.99925, .9994, m) * uNight); c += uNight * vec3(.5, .55, .8) * pow(max(m, 0.), 160.) * .5;
+      float d = cloud(p), cov = 1. - uCloud, a = smoothstep(cov, cov + .1, d);
+      if (a > .003) {
+        vec2 up = normalize(n.xz + .0001); float th = smoothstep(cov, cov + .34, d), l = clamp((d - fb(p - up * .17 + uSun.xz * .1) + .03) * 3.4 + .56, 0., 1.), l2 = clamp((d - cloud(p + uSun.xz * .07)) * 4. + .5, 0., 1.);
+        l = clamp(l * .62 + l2 * .5 - th * .16, 0., 1.);
+        vec3 lit = mix(mix(uTop, uHor, .6) * .66, mix(vec3(1.), uSunC, .55) * 1.16, l) * mix(1., .2, uNight);
+        lit += uSunC * (pow(s, 10.) * .5 + pow(s, 40.) * 1.4 * (1. - th)) * (1. - uNight) * (1. - a * .5);
+        c = mix(c, lit, a * hz * (.8 + .2 * th) * .97);
       }
     }
     return c;
-  }`;
+  }`.replace('PUFF', TOUCH ? '3' : '5');
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 export function makeSky() {
@@ -97,22 +118,26 @@ export function makePost(renderer) {
   const vs = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }', px = new T.Vector2();
   const mk = (fs, u) => new T.ShaderMaterial({ vertexShader: vs, fragmentShader: 'varying vec2 v;' + fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
   const H = { type: T.HalfFloatType, depthBuffer: false };
-  const A = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, depthTexture: new T.DepthTexture(4, 4) }), b1 = new T.WebGLRenderTarget(4, 4, H), b2 = new T.WebGLRenderTarget(4, 4, H), c1 = new T.WebGLRenderTarget(4, 4, H), c2 = new T.WebGLRenderTarget(4, 4, H), ao = new T.WebGLRenderTarget(4, 4, { depthBuffer: false });
+  const A = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4, depthTexture: new T.DepthTexture(4, 4) }), b1 = new T.WebGLRenderTarget(4, 4, H), b2 = new T.WebGLRenderTarget(4, 4, H), c1 = new T.WebGLRenderTarget(4, 4, H), c2 = new T.WebGLRenderTarget(4, 4, H), ao = new T.WebGLRenderTarget(4, 4, { ...H, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
   const bright = mk('uniform sampler2D t; void main(){ vec3 c = min(texture2D(t, v).rgb, vec3(12.)); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.05, 2.2, l), 1.); }', { t: { value: null } });
   const blur = mk('uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, v).rgb * .227; for (int i = 1; i < 5; i++) { float w = i == 1 ? .1945 : i == 2 ? .1216 : i == 3 ? .054 : .0162; vec2 o = d * float(i); c += (texture2D(t, v + o).rgb + texture2D(t, v - o).rgb) * w; } gl_FragColor = vec4(c, 1.); }', { t: { value: null }, d: { value: new T.Vector2() } });
-  const occ = mk(`uniform sampler2D z; uniform mat4 pi, p; uniform vec2 s;
+  // Ecken dunkler: 12 Proben je Punkt, in jedem 4x4-Feld anders gedreht und danach kantentreu gemittelt
+  const occ = mk(`uniform highp sampler2D z; uniform mat4 pi, p; uniform vec2 s;
     vec3 pos(vec2 u){ vec4 q = pi * vec4(vec3(u, texture2D(z, u).r) * 2. - 1., 1.); return q.xyz / q.w; }
-    void main(){ vec3 P = pos(v); if (-P.z > 190.) { gl_FragColor = vec4(1.); return; }
-      vec3 N = normalize(cross(dFdx(P), dFdy(P))); float r = clamp(-P.z * .035, .35, 2.4), o = 0.; vec2 c4 = mod(floor(gl_FragCoord.xy), 4.); float a = (c4.x * 4. + mod(c4.y * 7. + c4.x * 3., 4.) * 1.) / 16. * 6.283;
-      for (int i = 0; i < 11; i++) { float f = (float(i) + .6) / 11., t = a + float(i) * 2.4; vec2 u = v + vec2(cos(t), sin(t)) * f * r * vec2(p[0][0], p[1][1]) * .5 / -P.z; vec3 D = pos(u) - P; float l = length(D) + .001; o += max(dot(N, D / l) - .1 - .0012 * -P.z, 0.) * smoothstep(r * 1.6, r * .3, l); }
-      float k = clamp(1. - o * .24, 0., 1.); gl_FragColor = vec4(vec3(mix(k, 1., smoothstep(120., 190., -P.z))), 1.); }`, { z: { value: A.depthTexture }, pi: { value: new T.Matrix4() }, p: { value: new T.Matrix4() }, s: { value: px } });
-  const mix = mk(`uniform sampler2D t, b, c, o; uniform vec2 s; uniform float aoK, night;
-    void main(){ vec3 q = texture2D(t, v).rgb; vec2 d = s * 2.; float k = 0.; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) k += texture2D(o, v + d * (vec2(float(i), float(j)) - 1.5)).r; k *= .0625; q *= mix(1., k, aoK);
+    float b2(vec2 a){ return mod(2. * a.x + 3. * a.y, 4.); }
+    void main(){ vec2 g = floor(gl_FragCoord.xy), c = (g * 2. + .5) * s; vec3 P = pos(c); if (-P.z > 190.) { gl_FragColor = vec4(1., -P.z, 0., 1.); return; }
+      vec3 l = P - pos(c - vec2(2., 0.) * s), r = pos(c + vec2(2., 0.) * s) - P, d = P - pos(c - vec2(0., 2.) * s), u = pos(c + vec2(0., 2.) * s) - P;
+      vec3 N = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u)); float R = clamp(-P.z * .035, .35, 2.4), o = 0., a = (4. * b2(mod(g, 2.)) + b2(floor(mod(g, 4.) * .5)) + .5) / 16.; vec2 k = vec2(p[0][0], p[1][1]) * .5 / -P.z;
+      for (int i = 0; i < 12; i++) { float f = (float(i) + a) / 12., t = a * 6.2832 + float(i) * 2.4; vec3 D = pos((floor((c + vec2(cos(t), sin(t)) * (f * R + .02) * k) / s) + .5) * s) - P; float m = length(D) + .001; o += max(dot(N, D / m) - .12 - .0012 * -P.z, 0.) * smoothstep(R * 1.6, R * .3, m); }
+      gl_FragColor = vec4(mix(clamp(1. - o * .22, 0., 1.), 1., smoothstep(120., 190., -P.z)), -P.z, 0., 1.); }`, { z: { value: A.depthTexture }, pi: { value: new T.Matrix4() }, p: { value: new T.Matrix4() }, s: { value: px } });
+  const mix = mk(`uniform sampler2D t, b, c, o; uniform highp sampler2D z; uniform vec2 s; uniform mat4 p; uniform float aoK, night;
+    void main(){ vec3 q = texture2D(t, v).rgb;
+      if (aoK > 0.) { float D = p[3][2] / (texture2D(z, v).r * 2. - 1. + p[2][2]), w = .0001, k = .0001; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec2 e = texture2D(o, v + s * 2. * (vec2(float(i), float(j)) - 1.5)).rg; float g = max(1. - abs(e.y - D) / (.12 + D * .03), .0); k += e.x * g; w += g; } q *= k / w; }
       q += texture2D(b, v).rgb * .3 + texture2D(c, v).rgb * mix(.28, .42, night); gl_FragColor = vec4(q, 1.);
       #include <tonemapping_fragment>
       gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(.3, .59, .11))), gl_FragColor.rgb, 1.16); gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * gl_FragColor.rgb * (3. - 2. * gl_FragColor.rgb), .22); vec2 e = v - .5; gl_FragColor.rgb *= 1. - dot(e, e) * .28;
       #include <colorspace_fragment>
-    }`, { t: { value: A.texture }, b: { value: b1.texture }, c: { value: c1.texture }, o: { value: ao.texture }, s: { value: px }, aoK: { value: 1 }, night: mood.night });
+    }`, { t: { value: A.texture }, b: { value: b1.texture }, c: { value: c1.texture }, o: { value: ao.texture }, z: { value: A.depthTexture }, p: occ.uniforms.p, s: { value: px }, aoK: { value: 1 }, night: mood.night });
   mix.toneMapped = true;
   const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(qs, qc); };
   let samples = 4;

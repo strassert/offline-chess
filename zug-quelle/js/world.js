@@ -4,7 +4,7 @@ import { lerp, clamp, smooth, mod, rng, fbm, noise, Line, sweep, merge, box, tex
 import * as tx from './tex.js';
 import { makeSea } from './sky.js';
 
-const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
+const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), TOUCH = navigator.maxTouchPoints > 0;
 const Y = 17, MZ = -60, SPAN = 3000;         // Schienenhoehe, Mittelpunkt des Bergs, Groesse der Welt
 export const GAUGE = 2.3;                    // Abstand Gleismitte zur Streckenmitte
 
@@ -130,10 +130,16 @@ export async function buildWorld(scene, step = async () => {}) {
   }
 
   // ---------- Schnellstrecke auf Stelzen ----------
-  const X = m => (m + 5.75) / 11.5, slabH = (u, v) => { let h = 0.2; for (const g of [-GAUGE, GAUGE]) { const m = u * 11.5 - 5.75 - g, a = Math.abs(m); if (a < 1.32) h = 0.55; if (a < 1.32 && (v * 8) % 1 < 0.05) h = 0.2; const s = (v * 8) % 1; if (Math.abs(a - 0.75) < 0.24 && s > 0.3 && s < 0.7) h = 0.85; if (Math.abs(a - 0.75) < 0.13 && s > 0.4 && s < 0.6) h = 1; } return h; };
-  const dn = tx.tileNoise(51, 8, 5), dg = tx.tileNoise(52, 64, 2);
-  const deckMap = tx.pixels(512, 256, (u, v) => { const h = slabH(u, v); let k = 0.42 + 0.16 * h + 0.14 * dn(u, v) + 0.08 * dg(u, v); let r = 1, b = 0.97; for (const g of [-GAUGE, GAUGE]) { const a = Math.abs(u * 11.5 - 5.75 - g); if (Math.abs(a - 0.75) < 0.34) { const q = 1 - Math.abs(Math.abs(a - 0.75)) / 0.34; k *= 1 - 0.3 * q; r = 1 + 0.12 * q; b = 0.97 - 0.12 * q; } if (h > 0.95) k = 0.3; } return [k * r, k * 0.985, k * b]; }, { srgb: true });
-  const deckMat = snowy(new T.MeshStandardMaterial({ map: deckMap, normalMap: tx.relief(512, 256, slabH, 2.4), roughness: 0.88 }), 0.6), cMat = (o = {}, sn = 0.8) => snowy(new T.MeshStandardMaterial({ map: concJ, color: '#f1f1ee', roughness: 0.86, ...o }), sn);
+  // Gleisplatten aus Beton: je 5 m eine Platte mit runden Haltezapfen, Stuetzpunkte alle 62,5 cm, dazwischen Rinne und Randweg
+  const slab = (u, v) => { // Hoehe und Art: 0 Beton, 1 Platte, 2 Stuetzpunkt, 3 Schraube, 4 Fuge
+    const m = u * 11.5 - 5.75, z = v * 5; let h = 0.2, art = 0; if (Math.abs(m) < 0.16) { h = 0.02; art = 4; }
+    for (const g of [-GAUGE, GAUGE]) { const a = m - g, q = Math.abs(a), e = Math.min(z, 5 - z), pin = Math.hypot(a, e); if (q > 1.36) continue; if (q > 1.3 || e < 0.035) { h = 0.05; art = 4; } else { h = 0.52 + 0.08 * smooth(0, 0.05, Math.min(1.3 - q, e - 0.035)); art = 1; } if (pin < 0.3) { h = pin > 0.255 ? 0.05 : 0.62; art = pin > 0.255 ? 4 : 0; }
+      const f = (v * 8) % 1 * 0.625 - 0.3125, d = Math.abs(q - 0.75); if (d < 0.26 && Math.abs(f) < 0.15) { h = 0.78 + 0.14 * smooth(0, 0.03, Math.min(0.26 - d, 0.15 - Math.abs(f))); art = 2; if (d < 0.14 && Math.abs(f) < 0.1) h = 1; if (Math.hypot(d - 0.19, f) < 0.035) { h = 1.05; art = 3; } } }
+    return [h, art];
+  };
+  const dn = tx.tileNoise(51, 8, 5), dg = tx.tileNoise(52, 64, 3), ds = tx.tileNoise(53, 24, 3), dh = tx.tileNoise(55, 200, 2), DW = TOUCH ? 512 : 1024;
+  const deckMap = tx.pixels(DW, DW / 2, (u, v) => { const [h, art] = slab(u, v), m = u * 11.5 - 5.75; let k = [0.5, 0.6, 0.47, 0.24, 0.2][art] + 0.15 * (dn(u, v) - 0.5) + 0.2 * (dg(u, v) - 0.5) + 0.14 * (dh(u, v) - 0.5) - 0.1 * smooth(0.55, 0.85, ds(u, v * 0.15)), r = 1.02, b = 0.94; for (const g of [-GAUGE, GAUGE]) { const q = Math.abs(Math.abs(m - g) - 0.75), rust = smooth(0.42, 0.05, q) * (0.7 + 0.6 * dn(v, u)); k *= 1 - 0.3 * rust; r += 0.16 * rust; b -= 0.16 * rust; k *= 1 - 0.12 * smooth(0.5, 0.1, Math.abs(m - g)) * dn(u * 2, v); } return [k * r, k * 0.985, k * b]; }, { srgb: true });
+  const deckMat = snowy(new T.MeshStandardMaterial({ map: deckMap, normalMap: tx.relief(DW, DW / 2, (u, v) => slab(u, v)[0] + 0.05 * dg(u, v), 2.2), roughness: 0.9 }), 0.6), cMat = (o = {}, sn = 0.8) => snowy(new T.MeshStandardMaterial({ map: concJ, color: '#f1f1ee', roughness: 0.86, ...o }), sn);
   add(sweep(main, [[-5.75, -0.34, 5.75, -0.34]], { step: 5, uvLen: 5 }), deckMat, false);
   const e = 5.75, side = cMat();
   add(sweep(main, [[-e - 0.28, 0.72, -e, 0.72], [-e, 0.72, -e, -0.4], [e, -0.4, e, 0.72], [e, 0.72, e + 0.28, 0.72], [e + 0.28, 0.72, e + 0.28, -0.5], [e + 0.28, -0.5, e + 0.1, -0.6], [e + 0.1, -0.6, e + 0.1, -0.78], [e + 0.1, -0.78, e + 0.3, -0.86], [e + 0.3, -0.86, e + 0.3, -1.15], [e + 0.3, -1.15, 3.2, -2.05], [3.2, -2.05, -3.2, -2.05], [-3.2, -2.05, -e - 0.3, -1.15], [-e - 0.3, -1.15, -e - 0.3, -0.86], [-e - 0.3, -0.86, -e - 0.1, -0.78], [-e - 0.1, -0.78, -e - 0.1, -0.6], [-e - 0.1, -0.6, -e - 0.28, -0.5], [-e - 0.28, -0.5, -e - 0.28, 0.72]], { step: 5, uvLen: 3.2 }), side);
@@ -162,6 +168,14 @@ export async function buildWorld(scene, step = async () => {}) {
     const free = [[tunnel.b + 32, main.L + STATIONS[0].s - 98], ...[0, 1].map(i => [STATIONS[i].s + 98, STATIONS[i + 1].s - 98]), [STATIONS[2].s + 98, tunnel.a - 32]];
     for (const [from, to] of free) for (const o of [-1, 1]) for (const y of [1.15, 1.5]) { const m = add(sweep(main, [[-0.03, y + 0.03, 0.03, y + 0.03], [0.03, y + 0.03, 0.03, y - 0.03], [-0.03, y - 0.03, -0.03, y + 0.03]], { from, to, step: 6, off: o * (e + 0.14) }), std('#b7c0cb', { metalness: 0.4, roughness: 0.4 }), false); m.layers.set(1); }
   }
+  { // Kabelkanaele mit Deckeln am Rand, Schienenklammern und gelbe Balisen
+    const lid = (u, v) => { const z = (v * 4) % 1, x = Math.min(u, 1 - u); return z < 0.03 || z > 0.97 || x < 0.03 ? 0 : Math.hypot((u - 0.5) * 0.7, (z - 0.5) * 0.5) < 0.05 ? 0.3 : 1; }, ln = tx.tileNoise(54, 32, 3);
+    const lm = snowy(new T.MeshStandardMaterial({ map: tx.pixels(64, 256, (u, v) => { const k = (0.42 + 0.2 * lid(u, v)) * (0.82 + 0.36 * ln(u, v)) * (0.94 + 0.12 * (Math.floor(v * 4) % 3) / 2); return [k, k * 0.985, k * 0.95]; }, { srgb: true }), normalMap: tx.relief(64, 256, lid, 1.4), roughness: 0.9 }), 0.7);
+    add(sweep(main, [[-5.36, -0.17, -4.66, -0.17], [-4.66, -0.17, -4.66, -0.34], [4.66, -0.34, 4.66, -0.17], [4.66, -0.17, 5.36, -0.17]], { step: 5, uvLen: 2 }), lm, false);
+    const P = V(), t = V(), clips = [], bal = []; if (!TOUCH) for (let s = 0.3125; s < main.L; s += 0.625) { main.dir(s, t); const r = Math.atan2(t.x, t.z); for (const g of [-GAUGE, GAUGE]) for (const q of [-0.75, 0.75]) { main.at(s, g + q, -0.235, P); clips.push({ x: P.x, y: P.y, z: P.z, r }); } }
+    const cl = [[box(0.44, 0.035, 0.2), '#6a5648', 0, 0, 0]]; for (const x of [-1, 1]) cl.push([box(0.1, 0.05, 0.13), '#40352d', x * 0.125, 0.045, 0], [new T.CylinderGeometry(0.026, 0.026, 0.08, 6), '#9a8f86', x * 0.15, 0.08, 0]); inst(merge(cl), vc({ roughness: 0.7, metalness: 0.3 }, 0.3), clips, { cast: false, grid: 44, range: 46, layer: 1 });
+    for (let s = 60; s < main.L; s += 151) for (const g of [-GAUGE, GAUGE]) { main.at(s, g, -0.2, P); main.dir(s, t); bal.push({ x: P.x, y: P.y, z: P.z, r: Math.atan2(t.x, t.z) }); } inst(merge([[box(0.42, 0.07, 0.56), '#f2b91f', 0, 0, 0], [box(0.3, 0.02, 0.44), '#ffd65a', 0, 0.04, 0], [box(0.1, 0.05, 0.3), '#3a3f48', 0.3, -0.01, 0]]), vc({ roughness: 0.5 }), bal, { cast: false, range: 260, layer: 1 });
+  }
   // Tunnel mit heller Betonhaube
   {
     const ring = [], outR = [], K = 18, r = 7.2, from = tunnel.a - 30, to = tunnel.b + 30;
@@ -189,10 +203,16 @@ export async function buildWorld(scene, step = async () => {}) {
     const warm = new T.MeshBasicMaterial({ color: '#ffeed6' }), cool = new T.MeshBasicMaterial({ color: '#92ccee' }), iron = new T.MeshStandardMaterial({ color: '#414e63', roughness: 0.72 }), a = main.sOf(610, 590);
     for (let j = 0; j <= 40; j++) for (const sg of [-1, 1]) arch.push(place(a + 5 * j, 6.5 * sg, -1 + 31 * Math.sin(Math.PI * j / 40) + 0.78));
     for (let s = 0; s < main.L; s += 42) { if (s > tunnel.a - 55 && s < tunnel.b + 55 || STATIONS.some(q => q.line === 'main' && Math.abs(q.s - s) < 112)) continue; for (const sg of [-1, 1]) { const o = sg * 5.73; posts.push(place(s, o, 1.34)); caps.push(place(s, o, 2.08)); markers.push(place(s, o, 1.89)); } }
-    for (const st of STATIONS.filter(q => q.line === 'main')) for (const sg of [-1, 1]) { for (let j = -80; j < 51; j += 12) platforms.push(place(st.s + j, sg * 6.2, 5.32)); for (const [d, lit] of [[-480, greens], [-233, ambers], [113, greens]]) { const s = st.s + sg * d; signalBoxes.push(place(s, sg * 5.32, 2.4)); lit.push(place(s, sg * 5.32, lit === greens ? 3.92 : 3.37)); } }
-    inst(box(0.15, 1.49, 0.15), iron, posts, { range: 490 }); inst(box(0.32, 0.13, 0.32), iron, caps, { range: 490 }); inst(box(0.23, 0.25, 0.23), cool, markers, { cast: false, range: 650 }); inst(box(0.52, 0.46, 0.54), warm, arch, { cast: false }); inst(box(0.26, 0.1, 3.8), warm, platforms, { cast: false, range: 520 });
-    inst(box(0.19, 3.7, 0.19), iron, signalBoxes, { range: 550 }); inst(box(0.81, 1.47, 0.38), new T.MeshStandardMaterial({ color: '#172436' }), signalBoxes.map(p => ({ ...p, y: p.y + 1.25 })), { range: 550 });
-    for (const [pts, c] of [[greens, '#24fba4'], [ambers, '#ffc135']]) inst(new T.SphereGeometry(0.29, 10, 8), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(1.7) }), pts, { cast: false, range: 550 });
+    for (const st of STATIONS.filter(q => q.line === 'main')) for (const sg of [-1, 1]) { for (let j = -80; j < 51; j += 12) platforms.push(place(st.s + j, sg * 6.2, 5.32)); for (const [d, lit] of [[-480, greens], [-233, ambers], [113, greens]]) { const s = st.s + sg * d; const q = place(s, sg * 5.32, 0); q.r += sg < 0 ? Math.PI : 0; signalBoxes.push(q); lit.push({ ...q, y: q.y + (lit === greens ? 4.36 : 3.8) }); } }
+    const pole = [[new T.CylinderGeometry(0.05, 0.065, 1.4, 8), '#414e63', 0, 0, 0], [box(0.26, 0.05, 0.26), '#414e63', 0, -0.68, 0], [box(0.3, 0.05, 0.3), '#4c5a70', 0, 0.4, 0], [new T.CylinderGeometry(0.05, 0.25, 0.14, 4, 1).rotateY(Math.PI / 4), '#4c5a70', 0, 0.76, 0], [new T.SphereGeometry(0.045, 8, 6), '#4c5a70', 0, 0.85, 0]]; for (const x of [-0.12, 0.12]) for (const z of [-0.12, 0.12]) pole.push([box(0.025, 0.28, 0.025), '#414e63', x, 0.56, z]); inst(merge(pole), vc({ roughness: 0.55, metalness: 0.3 }), posts, { range: 430 });
+    inst(new T.CylinderGeometry(0.085, 0.085, 0.24, 10), cool, markers, { cast: false, range: 650 }); inst(box(0.52, 0.46, 0.54), warm, arch, { cast: false }); inst(box(0.26, 0.1, 3.8), warm, platforms, { cast: false, range: 520 });
+    { // Signal: Mast mit Leiter, Schirmen ueber den Lampen und weiss gerandeter Blende
+      const g = [[new T.CylinderGeometry(0.085, 0.1, 5, 12), '#8d98a8', 0, 2.3, 0.2], [box(0.5, 0.12, 0.5), '#6d7787', 0, -0.12, 0.2], [box(0.92, 2.02, 0.06), '#eef1f4', 0, 3.8, 0.02], [box(0.84, 1.94, 0.1), '#141b26', 0, 3.8, 0], [box(0.5, 1.7, 0.26), '#232c3a', 0, 3.8, 0.14], [new T.SphereGeometry(0.09, 10, 8), '#8d98a8', 0, 4.82, 0.2], [box(0.34, 0.5, 0.26), '#7d8796', 0, 1.2, 0.42], [box(0.3, 0.02, 0.02), '#3a4252', 0, 1.3, 0.56]];
+      for (const y of [4.36, 3.8, 3.24]) g.push([new T.CylinderGeometry(0.235, 0.235, 0.3, 18, 1, true, Math.PI * 0.32, Math.PI * 1.36).rotateX(Math.PI / 2).rotateZ(Math.PI), '#0d121a', 0, y, -0.18], [new T.CylinderGeometry(0.2, 0.2, 0.04, 18).rotateX(Math.PI / 2), y > 4 ? '#0f3b2b' : y > 3.5 ? '#4a3510' : '#5a1717', 0, y, -0.055]);
+      for (const x of [-0.17, 0.17]) g.push([box(0.035, 4.2, 0.035), '#aab4c2', x, 2.15, 0.5]); for (let y = 0.35; y < 4.2; y += 0.32) g.push([box(0.34, 0.03, 0.03), '#aab4c2', 0, y, 0.5]);
+      const m = vc({ roughness: 0.5, metalness: 0.2 }); m.side = T.DoubleSide; inst(merge(g), m, signalBoxes, { range: 550 });
+    }
+    for (const [pts, c] of [[greens, '#24fba4'], [ambers, '#ffc135']]) inst(new T.SphereGeometry(0.185, 16, 8).scale(1, 1, 0.35).translate(0, 0, -0.08), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(1.9) }), pts, { cast: false, range: 550 });
     W.railLights = n => { warm.color.set('#fff3d4').multiplyScalar(0.7 + n * 1.65); cool.color.set('#b6dcf8').multiplyScalar(0.62 + n * 1.7); };
   }
   await step(0.44);
