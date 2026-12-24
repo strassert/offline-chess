@@ -29,10 +29,11 @@ if (!post) guete = Math.min(guete, 0); if (TOUCH) post?.samples(0);
 function resize() { const w = innerWidth, h = innerHeight; if (w < 1 || h < 1) return; renderer.setPixelRatio(Math.min(ratio, Math.sqrt((TOUCH ? 1270000 : 3200000) / Math.max(1, w * h)))); renderer.setSize(w, h, false); const c = renderer.domElement; post?.size(Math.max(4, c.width), Math.max(4, c.height)); camera.aspect = w / h; lens(); shift(); }
 function lens() { const b = !S.fahrt ? 44 : [42, 58, 51, 48, 55][S.cam], h = innerWidth / innerHeight; camera.fov = clamp(b / Math.min(1, Math.max(0.62, h)), b, 68); }
 function shift() { const w = innerWidth, h = innerHeight; if (S.fahrt) camera.clearViewOffset(); else camera.setViewOffset(w, h, 0, h * 0.2, w, h); camera.updateProjectionMatrix(); }
+const seaP = new T.Vector3(1e9, 0, 0), seaQ = new T.Quaternion(); // Kamera beim letzten Spiegelbild
 function draw() {
   tick++; const sea = world.sea, sm = renderer.shadowMap; world.sicht = [0.5, 0.65, 0.85, 1][guete];
   sm.autoUpdate = false; sm.needsUpdate = false; // Schatten nur einmal je Bild, bei schwachen Geraeten jedes zweite
-  if (guete >= 2 && camera.position.z > 240 && !(S.tun > 0.5)) { if (guete === 3 || tick % 2 || !sea.done) { camera.updateMatrixWorld(); sea.reflect(renderer, scene, camera); sea.done = true; } } else sea.plain();
+  if (guete >= 2 && camera.position.z > 240 && !(S.tun > 0.5)) { const jump = seaP.distanceToSquared(camera.position) > 36 || Math.abs(seaQ.dot(camera.quaternion)) < 0.998; if (guete === 3 || tick % 2 || jump) { camera.updateMatrixWorld(); sea.reflect(renderer, scene, camera); seaP.copy(camera.position); seaQ.copy(camera.quaternion); } } else sea.plain();
   sm.needsUpdate = guete > 1 || tick % 2 === 0;
   if (guete > 0) post.render(scene, camera, guete === 3); else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
   sm.autoUpdate = true;
