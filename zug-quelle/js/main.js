@@ -129,7 +129,7 @@ function place() {
 }
 
 // ---------- Fahrgaeste ----------
-function resetPeople(st) { if (!st.people) return; st.busy = false; st.focus = null; for (const p of st.people) { p.state = 'wartet'; p.m.visible = !p.exit; p.m.position.copy(p.home); } }
+function resetPeople(st) { if (!st.people) return; st.busy = false; st.focus = null; for (const p of st.people) { p.state = 'wartet'; p.m.visible = !p.exit; p.m.position.copy(p.home); p.m.morphTargetInfluences[0] = 0; } }
 const W1 = V();
 function doorSpots(st) { return T0().doors.map(d => { d.inner.updateWorldMatrix(true, false); const w = d.inner.localToWorld(d.local.clone()); st.group.worldToLocal(w); w.y = st.floor; return w; }); }
 function openDoors() {
@@ -159,8 +159,8 @@ function people(dt) {
       if (p.state === 'wartet') { if (!st.busy) m.position.y = p.home.y + Math.max(0, Math.sin(p.t * 1.3)) * 0.02 + (S.wave > 0 ? Math.abs(Math.sin(p.t * 8)) * 0.16 : 0); continue; }
       if ((p.wait -= dt) > 0) continue;
       const g = p.via || p.goal, dx = g.x - m.position.x, dz = g.z - m.position.z, d = Math.hypot(dx, dz), v = 2.7 * dt;
-      if (d > 0.01) { m.rotation.y = Math.atan2(dx, dz); m.position.x += dx / d * Math.min(v, d); m.position.z += dz / d * Math.min(v, d); m.position.y = st.floor + Math.abs(Math.sin(p.t * 9)) * 0.07; }
-      if (d <= v + 0.02) { if (p.via) p.via = null; else { if (p.state === 'steigt ein') { m.visible = false; S.riders++; snd.board(S.riders); $('leute').classList.add('boarded'); } p.state = 'fertig'; p.wait = 1e9; m.position.y = st.floor; } }
+      if (d > 0.01) { m.rotation.y = Math.atan2(dx, dz); m.position.x += dx / d * Math.min(v, d); m.position.z += dz / d * Math.min(v, d); m.position.y = st.floor + Math.abs(Math.sin(p.t * 9)) * 0.045; m.morphTargetInfluences[0] = Math.sin(p.t * 9); }
+      if (d <= v + 0.02) { if (p.via) p.via = null; else { if (p.state === 'steigt ein') { m.visible = false; S.riders++; snd.board(S.riders); $('leute').classList.add('boarded'); } p.state = 'fertig'; p.wait = 1e9; m.position.y = st.floor; m.morphTargetInfluences[0] = 0; } }
     }
   }
 }
