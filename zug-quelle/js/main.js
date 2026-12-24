@@ -215,7 +215,6 @@ function changeView(id) {
 }
 function cameraPose(dt) {
   const k = TYPES[S.id], l = line(), s = S.s, o = off(), berg = k.berg, cam = S.cam, hoch = clamp((1.23 - camera.aspect) / 0.72), P = (f, lat, up, out) => l.at(s + f, o + lat, up, out);
-  if (S.fahrt && (cam === 4 || cam === 3)) camera.layers.disable(2); else camera.layers.enable(2);
   // Das Portal steht 30 m vor dem Einschnitt: rechtzeitig absenken, bevor das Auge dort ist
   const rein = tunnel.a - 30, raus = tunnel.b + 30, tun = !berg && S.fahrt ? smooth(rein - (cam === 3 ? 335 : 210), rein - 50, s) * smooth(raus + (cam === 3 ? 365 : 245), raus + (cam === 3 ? 120 : 42), s) : 0, frei = 1 - tun; let snap = 10;
   if (!S.fahrt) {

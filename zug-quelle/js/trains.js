@@ -3,6 +3,7 @@ import * as T from './three.js';
 import { lerp, clamp, smooth, merge, box, texture, canvas, snowy, rng, mood } from './util.js';
 import { skyU } from './sky.js';
 
+export const DRAHT = { main: 5.62, berg: 5.46 }; // Unterkante des Fahrdrahts ueber der Schiene
 const BOT = 0.38, TOUCH = navigator.maxTouchPoints > 0;
 // weiche Kurve durch Stuetzpunkte, ohne Ueberschwingen
 const curve = p => {
@@ -34,7 +35,7 @@ export const TYPES = {
     train('panorama', 'E4 Max', 'max', 11.6, [4.45, 4.32, 3.49, 2.55, 2.05, 1.77, 1.43], [1, 0.99, 0.95, 0.91, 0.84, 0.75, 0.49], [white, '#1b326b', '#eb6299'], [0.14, 0.39, 0.78], [0.51, 0.36], {roof:4.45, deck:2, shoulder:[4.45, 3.65, 2.79, 2.22, 2.02, 1.77, 1.43], mid:0.98, tip:0.11});
     return series;
   })(),
-  berg: { name: 'Zahnradbahn', line: 'berg', cars: 2, len: 15, nose: 1.5, half: 1.36, n: 7, vmax: 13, show: 2.2, acc: 2.4, horn: [622, 784], roof: D, tip: 0.1, mid: 2, bogie: 4.6, top: t => lerp(3.6, 3.15, t * t), w: t => 1 - 0.1 * t * t, glass: [0.05, 1.03, 1.5], lamp: [0, 0], own: ['#d8322c', '#fbf4e6', '#1d5c3f'], deco: 'berg' },
+  berg: { name: 'Zahnradbahn', line: 'berg', cars: 2, len: 15, nose: 1.5, half: 1.36, n: 7, vmax: 13, show: 2.2, acc: 2.4, horn: [622, 784], roof: D, tip: 0.1, mid: 2, bogie: 5.7, gap: 0.8, top: t => lerp(3.6, 3.15, t * t), w: t => 1 - 0.1 * t * t, glass: [0.05, 1.03, 1.5], lamp: [0, 0], own: ['#d8322c', '#fbf4e6', '#1d5c3f'], deco: 'berg' },
 };
 for (const k of Object.values(TYPES)) {
   const z0 = k.len / 2 - k.nose; k.mids = k.line === 'berg' ? [-4.6, 3.4] : [-9.6, 9.6]; k.ends = k.line === 'berg' ? [-4.6, 3.4] : [-9.6, Math.min(3.6, z0 - 1.9)]; k.berg = k.line === 'berg';
@@ -57,7 +58,7 @@ function shell(k, nose) {
   const z0 = k.len / 2 - k.nose, zs = [-k.len / 2, nose ? z0 : k.len / 2]; if (nose) for (let i = 1; i <= 46; i++) zs.push(z0 + k.nose * (1 - Math.pow(1 - i / 46, 1.45)));
   const J = 56, pos = [], uv = [], idx = [], YM = k.roof + 0.15;
   zs.forEach((z, i) => {
-    const t = clamp((z - z0) / k.nose), on = nose && i > 0, u = on ? lerp(1.25, Math.PI / 2, smooth(0, 0.35, t)) : 1.25;
+    const t = clamp((z - z0) / k.nose), on = nose && i > 0, u = on ? lerp(1.25, Math.PI / 2, smooth(0, 0.16, t)) : 1.25;
     for (let j = 0; j <= J; j++) { const [x, y] = skin(k, t, lerp(Math.PI + u, -u, j / J), on); pos.push(x, y, z); uv.push((z + k.len / 2) / k.len, y / YM); if (i < zs.length - 1 && j < J) { const a = i * (J + 1) + j, b = a + J + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
   });
   if (nose && k.berg) { const last = (zs.length - 1) * (J + 1), mid = pos.length / 3; pos.push(0, (3.15 + BOT) / 2, k.len / 2); uv.push(1, (3.15 + BOT) / 2 / YM); for (let j = 0; j < J; j++) idx.push(last + j, mid, last + j + 1); idx.push(last + J, mid, last); }
@@ -76,10 +77,15 @@ function raised(k, xa, xb, za, zb, h, bev = 0.05, seg = 4) {
   return flat(pos, idx);
 }
 const outline = (k, J, q = 1) => { const yc = (k.roof + BOT) / 2; return Array.from({ length: J + 1 }, (_, j) => { const [x, y] = skin(k, 0, lerp(Math.PI + 1.25, -1.25, j / J), false); return [x * q, yc + (y - yc) * q]; }); };
-// Faltenbalg rund um den ganzen Wagenkasten, sitzt vorne am Wagen
-function bellows(k, gap) {
-  const J = 36, N = 8, pos = [], idx = []; for (let i = 0; i <= N; i++) for (const [x, y] of outline(k, J, i % 2 ? 0.915 : 0.975)) pos.push(x, y, i / N * gap);
-  for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) { const a = i * (J + 1) + j, b = a + J + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } return merge([[flat(pos, idx), '#39404d']]);
+// Faltenbalg rund um den ganzen Wagenkasten: haengt an beiden Wagen und biegt sich in der Kurve mit, z laeuft von 0 (hinterer Wagen) bis 1 (vorderer)
+function bellows(k) {
+  const J = 44, N = 10, yc = (k.roof + BOT) / 2, pos = [], idx = []; for (let i = 0; i <= N; i++) { const q = i === 0 || i === N ? 0.985 : i % 2 ? 0.93 : 0.978; for (let j = 0; j <= J; j++) { const [x, y] = skin(k, 0, lerp(Math.PI * 1.5, -Math.PI / 2, j / J), false); pos.push(x * q, yc + (y - yc) * q, i / N); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < J; j++) { const a = i * (J + 1) + j, b = a + J + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = merge([[flat(pos.map((v, i) => i % 3 === 2 ? v * 0.62 : v), idx), '#454c59']]), p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { p.setZ(i, p.getZ(i) / 0.62); if (Math.round(p.getZ(i) * N) % 2) c.setXYZ(i, 0.022, 0.026, 0.034); } g.boundingSphere = new T.Sphere(new T.Vector3(0, 2, 0.3), 4.5); return g;
+}
+function bellowsMat() {
+  const m = snowy(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: T.DoubleSide }), 0), old = m.onBeforeCompile, B = m.userData.B = { value: new T.Matrix4() };
+  m.onBeforeCompile = s => { old(s); s.uniforms.uB = B; s.vertexShader = 'uniform mat4 uB;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = mix(vec3(position.xy, 0.), (uB * vec4(position.xy, 0., 1.)).xyz, position.z);'); }; m.customProgramCacheKey = () => 'balg'; return m;
 }
 const endWall = (k, z, dir) => { const o = outline(k, 40, 0.995), pos = [0, 2, z], idx = []; for (const [x, y] of o) pos.push(x, y, z); for (let j = 1; j < o.length; j++) idx.push(...(dir > 0 ? [0, j + 1, j] : [0, j, j + 1])); idx.push(...(dir > 0 ? [0, 1, o.length] : [0, o.length, 1])); return flat(pos, idx); };
 
@@ -177,15 +183,24 @@ const dark = snowy(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0
 const slim = new T.MeshDepthMaterial(); slim.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x * .8, (position.y - 1.9) * .84 + 1.9, position.z * .985);'); };
 const lampMat = new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff0c4', emissiveIntensity: 2.2, roughness: 0.1 }), housing = new T.MeshPhysicalMaterial({ color: '#10141c', roughness: 0.15, clearcoat: 1 });
 const tailMat = new T.MeshStandardMaterial({ color: '#ff3b30', emissive: '#ff2015', emissiveIntensity: 2 });
-// Blick in den Einstieg bei offener Tuer
-const roomMat = new T.MeshBasicMaterial({ map: texture(128, 256, g => {
-  const gr = g.createLinearGradient(0, 0, 0, 256); for (const [a, c] of [[0, '#fff9ce'], [0.77, '#d1b68c'], [0.78, '#928376'], [1, '#485363']]) gr.addColorStop(a, c); g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
-  g.fillStyle = '#615c50'; g.fillRect(62, 23, 3, 177);
-  for (const x of [18, 75]) { g.fillStyle = '#23394e'; g.beginPath(); g.roundRect(x, 51, 35, 66, 8); g.fill(); g.fillStyle = '#6a92ab'; g.beginPath(); g.roundRect(x + 3, 54, 29, 60, 6); g.fill(); }
-  g.fillStyle = '#fffceb'; g.fillRect(17, 9, 94, 10);
-  for (const x of [0, 118]) { g.fillStyle = '#35404b'; g.fillRect(x, 0, 10, 256); g.fillStyle = '#f8b334'; g.fillRect(x + 3, 54, 4, 125); }
-  g.fillStyle = '#fbbc28'; g.fillRect(0, 246, 128, 6);
-}) });
+// Blick in den Einstieg bei offener Tuer: der Sehstrahl laeuft in den Vorraum weiter (Tuerstock, Boden, Decke mit Licht, Glastueren zum Abteil, Tuer gegenueber)
+const roomMat = new T.MeshBasicMaterial({ color: '#ffffff' }); roomMat.customProgramCacheKey = () => 'einstieg';
+roomMat.onBeforeCompile = s => {
+  s.uniforms.uSky = skyU.uHor; s.vertexShader = 'varying vec3 vLD; varying vec3 vR;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLD = mat3(inverse(modelMatrix)) * ((modelMatrix * vec4(position, 1.)).xyz - cameraPosition); vR = vec3(position.x, uv);');
+  s.fragmentShader = 'varying vec3 vLD; varying vec3 vR; uniform vec3 uSky;\n' + s.fragmentShader.replace('#include <color_fragment>', `
+    { vec3 d = normalize(vLD); d.x = max(-sign(vR.x) * d.x, .02); vec2 p = vR.yz, j = p + d.zy * (.12 / d.x); vec3 c; const float D = 2.9, W = .92; float far = D / d.x, wz = ((d.z > 0. ? W : -W) - p.x) / (abs(d.z) < 1e-4 ? 1e-4 : d.z), hy = ((d.y > 0. ? 3.14 : 1.09) - p.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y), t = min(far, min(wz, hy)); vec2 q = p + d.zy * t; float u = t * d.x;
+      if (j.y < 1.1) c = mix(vec3(.75, .5, .03), vec3(.3, .31, .33), step(.5, fract(p.x * 9.))) * .8;
+      else if (abs(j.x) > .5 || j.y > 3.04) c = vec3(.05, .055, .065) + .1 * smoothstep(.06, .0, abs(abs(p.x) - .47));
+      else if (t == hy) { if (d.y < 0.) { c = vec3(.2, .215, .25) * (.86 + .28 * step(.5, fract(q.x * 6.) + .0) * step(.5, fract(u * 6.))); c = mix(c, vec3(.8, .52, .03), step(u, .26) * step(.15, u)); } else c = mix(vec3(.72, .69, .62), vec3(2.2, 2.05, 1.7), smoothstep(.17, .14, abs(u - D * .5)) * step(abs(q.x), .8)); }
+      else if (t == wz) { float m = abs(u - D * .5); c = vec3(.64, .56, .45); if (m < .5 && q.y < 2.95) c = m > .44 || q.y > 2.89 ? vec3(.33, .35, .38) : mix(vec3(.16, .2, .27), vec3(.75, .66, .5), smoothstep(1.7, 2.9, q.y) * .7); if (abs(u - .34) < .022 && q.y > 1.7 && q.y < 2.7) c = vec3(.9, .62, .05); }
+      else { c = vec3(.6, .57, .52); if (abs(q.x) < .52) { c = vec3(.5, .5, .5); if (abs(q.x) > .49) c = vec3(.1); if (abs(q.x) < .27 && q.y > 1.95 && q.y < 2.78) c = uSky * 1.25; if (abs(q.x) < .02) c *= .4; } }
+      vec3 e = vec3(min(u, D - u), W - abs(q.x), min(q.y - 1.09, 3.14 - q.y)); c *= .62 + .38 * smoothstep(0., .5, min(max(min(e.x, e.y), min(max(e.x, e.y), e.z)), .5)); diffuseColor.rgb = c; }`);
+};
+// Wandstueck bei einer Tuer, folgt der Woelbung. Das Blatt verschwindet beim Oeffnen in der Wand
+function doorSkin(k, side, z, lift, room) {
+  const N = 12, pos = [], nor = [], uv = [], idx = [], ya = 1.075, yb = 3.085; for (let i = 0; i <= N; i++) { const y = lerp(ya, yb, i / N), x = sideX(k, y) + lift, dx = (sideX(k, y + 0.01) - sideX(k, y - 0.01)) / 0.02, l = Math.hypot(1, dx); for (const q of [-0.52, 0.52]) { pos.push(side * x, y, z + q); nor.push(side / l, -dx / l, 0); if (room) uv.push(q, y); else uv.push((z + q + k.len / 2) / k.len, y / (k.roof + 0.15)); } if (i < N) { const a = i * 2; if (side > 0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
 
 // Farbe aufhellen (> 1) oder abdunkeln
 const tone = (c, f) => { const q = new T.Color(c); return f > 1 ? q.lerp(new T.Color('#ffffff'), f - 1) : q.multiplyScalar(f); };
@@ -218,7 +233,7 @@ function wipers(k) {
 }
 function under(k, nose, col) {
   const parts = [], L = k.len, W = k.half * 1.72, z0 = L / 2 - k.nose, wheel = new T.CylinderGeometry(0.45, 0.45, 0.13, 20), hub = new T.CylinderGeometry(0.16, 0.16, 0.17, 10), spring = new T.CylinderGeometry(0.11, 0.11, 0.34, 8);
-  const front = nose ? z0 + k.nose * (k.berg ? 0.8 : 0.3) : L / 2 - 0.2; parts.push([box(W, 0.34, front + L / 2 - 0.2), '#262c38', 0, 0.62, (front - L / 2) / 2]);
+  const front = nose ? z0 + k.nose * (k.berg ? 0.8 : 0.3) : L / 2 - 0.02; parts.push([box(W, 0.39, front + L / 2 - 0.02), '#262c38', 0, 0.605, (front - L / 2 + 0.02) / 2]);
   for (const b of [-k.bogie, k.bogie * (nose && !k.berg ? 0.72 : 1)]) {
     parts.push([box(1.9, 0.26, 2.6), '#343c4a', 0, 0.6, b]); for (const x of [-1, 1]) { parts.push([box(0.14, 0.34, 3.3), '#2e3543', x * 1.0, 0.56, b], [box(0.18, 0.3, 0.5), '#222835', x * 1.02, 0.46, b - 1.15], [box(0.18, 0.3, 0.5), '#222835', x * 1.02, 0.46, b + 1.15], [spring, '#c7a53a', x * 1.04, 0.75, b - 0.32], [spring, '#c7a53a', x * 1.04, 0.75, b + 0.32]); for (const dz of [-1.15, 1.15]) parts.push([wheel, '#6d7684', x * 0.75, 0.45, b + dz, 0, 0, Math.PI / 2], [hub, '#59636f', x * 0.8, 0.45, b + dz, 0, 0, Math.PI / 2]); }
     if (k.berg) parts.push([new T.CylinderGeometry(0.4, 0.4, 0.18, 14), '#d9a441', 0, 0.36, b, 0, 0, Math.PI / 2]);
@@ -226,23 +241,32 @@ function under(k, nose, col) {
   for (let z = -L / 2 + 5.8; z < Math.min(front, L / 2 - 5) - 1; z += 2.3) if (Math.abs(z) < k.bogie - 2) parts.push([box(W * 0.94, 0.36, 1.7), z % 2 > 0 ? '#3a4252' : '#454e5e', 0, 0.44, z]);
   parts.push([endWall(k, -L / 2 + 0.01, -1), '#1a1f29']); if (!nose) parts.push([endWall(k, L / 2 - 0.01, 1), '#1a1f29']);
   parts.push(...roofParts(k, nose, col)); if (nose) parts.push(...wipers(k));
-  const R = k.roof, y = R + 0.02; if (k.berg) for (const z of [-3.5, 2]) { parts.push([box(k.half * 1.05, 0.2, 2.9), '#bcc4ce', 0, y, z], [box(k.half * 0.86, 0.04, 2.6), '#6f7986', 0, y + 0.11, z]); for (let i = -2; i <= 2; i++) parts.push([box(k.half * 0.8, 0.03, 0.12), '#49525f', 0, y + 0.14, z + i * 0.45]); }
+  const R = k.roof, y = R + 0.02; if (k.berg) for (const z of [-2.4, 2.3]) { parts.push([box(k.half * 1.05, 0.2, 2.9), '#bcc4ce', 0, y, z], [box(k.half * 0.86, 0.04, 2.6), '#6f7986', 0, y + 0.11, z]); for (let i = -2; i <= 2; i++) parts.push([box(k.half * 0.8, 0.03, 0.12), '#49525f', 0, y + 0.14, z + i * 0.45]); }
   const m = new T.Mesh(merge(parts), dark); return m;
 }
+// Einholm-Stromabnehmer aus vier Teilen: Grundrahmen, Unterarm, Oberarm, Wippe. Die Gelenke werden so gestellt, dass die Schleifleiste genau am Fahrdraht liegt
+const ARM = [1.42, 1.6], FUSS = 0.3, KOPF = 0.27, stange = (p, x1, y1, z1, x2, y2, z2, r, c = '#4d5768') => { const a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2), g = new T.CylinderGeometry(r * 0.82, r, a.distanceTo(b), 10); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize())); p.push([g, c, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2]); };
 function pantograph(k, col) {
-  const R = k.roof - 3.65, y = k.roof, p = [], bar = (x1, y1, z1, x2, y2, z2, r, c = '#4d5768') => { const a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2), g = new T.CylinderGeometry(r * 0.8, r, a.distanceTo(b), 8); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize())); p.push([g, c, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2]); };
+  const y = k.roof, b = y + 0.36, p = [], u = [], o = [], w = [], [l1, l2] = ARM, quer = (l, r, c, yy, z = 0) => [new T.CylinderGeometry(r, r, l, 12), c, 0, yy, z, 0, 0, Math.PI / 2];
   for (const x of [-0.45, 0.45]) for (const z of [-0.95, 0.35]) p.push(...insul(x, roofY(k, x) - 0.02, z));
-  const b = y + 0.36, top = 5.42; p.push([box(1.1, 0.07, 0.1), '#4b5567', 0, b, -0.95], [box(1.1, 0.07, 0.1), '#4b5567', 0, b, 0.35]); bar(-0.36, b, -0.95, -0.36, b, 0.35, 0.05); bar(0.36, b, -0.95, 0.36, b, 0.35, 0.05);
-  if (R > 0.3) { bar(0, b, -0.3, 0, top, 0.1, 0.05); } else { const ky = lerp(b, top, 0.46), kz = -1.45; bar(0, b, 0.1, 0, ky, kz, 0.075); bar(0.1, b, -0.3, 0.05, ky - 0.1, kz + 0.02, 0.028, '#8d97a4'); bar(-0.05, ky, kz, -0.05, top - 0.06, 0.22, 0.055); bar(0.06, ky, kz, 0.06, top - 0.1, 0.24, 0.022, '#8d97a4'); p.push([new T.CylinderGeometry(0.1, 0.1, 0.26, 12), '#2b3242', 0, ky, kz, 0, 0, Math.PI / 2]); }
-  // Wippe mit zwei Kohleschleifleisten und gebogenen Hoernern
-  for (const z of [0.12, 0.42]) p.push([box(1.12, 0.05, 0.085), '#23282f', 0, top, z], [box(1.08, 0.02, 0.06), '#7d6a55', 0, top + 0.03, z]); p.push([box(0.06, 0.05, 0.3), '#5a6475', -0.4, top - 0.04, 0.27], [box(0.06, 0.05, 0.3), '#5a6475', 0.4, top - 0.04, 0.27]);
-  for (const s of [-1, 1]) for (const z of [0.12, 0.42]) p.push([new T.TubeGeometry(new T.CatmullRomCurve3([[0.55, 0, 0], [0.72, -0.015, 0], [0.84, -0.08, 0], [0.9, -0.2, 0]].map(([x, yy]) => new T.Vector3(x * s, top + yy, z))), 8, 0.028, 6), '#ff9a3c']);
+  p.push([box(1.1, 0.08, 0.12), '#4b5567', 0, b, -0.95], [box(1.1, 0.08, 0.12), '#4b5567', 0, b, 0.35], quer(0.56, 0.07, '#2b3242', b + 0.02, FUSS)); for (const x of [-0.36, 0.36]) stange(p, x, b, -0.95, x, b, 0.35, 0.05); for (const x of [-0.24, 0.24]) p.push([box(0.05, 0.22, 0.24), '#39434f', x, b + 0.02, FUSS]);
+  stange(p, 0.2, b, -0.85, 0.2, b + 0.02, 0.1, 0.045, '#8d97a4'); // Hubfeder
+  stange(u, 0, 0, 0, 0, l1, 0, 0.078); stange(u, 0.13, 0.05, 0.16, 0.07, l1 - 0.06, 0.1, 0.024, '#8d97a4'); u.push(quer(0.3, 0.1, '#2b3242', l1), quer(0.36, 0.045, '#8d97a4', l1));
+  stange(o, 0, 0, 0, 0, l2, 0, 0.055); stange(o, 0.09, 0.1, -0.1, 0.05, l2 - 0.02, -0.05, 0.02, '#8d97a4'); o.push(quer(0.66, 0.036, '#39434f', l2));
+  // Wippe: Oberkante der beiden Kohleschleifleisten liegt auf y = 0
+  for (const z of [-0.16, 0.16]) w.push([box(1.12, 0.045, 0.075), '#39434f', 0, -0.052, z], [box(1.06, 0.03, 0.055), '#17181c', 0, -0.015, z]); for (const x of [-0.31, 0.31]) w.push([box(0.045, 0.05, 0.36), '#5a6475', x, -0.085, 0], [new T.CylinderGeometry(0.03, 0.03, 0.12, 8), '#8d97a4', x, -0.11, 0]);
+  for (const s of [-1, 1]) for (const z of [-0.16, 0.16]) w.push([new T.TubeGeometry(new T.CatmullRomCurve3([[0.53, -0.03, 0], [0.7, -0.045, 0], [0.83, -0.11, 0], [0.9, -0.25, 0]].map(([x, yy]) => new T.Vector3(x * s, yy, z))), 10, 0.024, 7), '#ff9a3c']);
   if (!k.berg) for (const x of [-1, 1]) { // Schallschutz: schraeg auslaufende Seitenwaende
     const s = new T.Shape(), c = k.dach || col[0]; s.moveTo(-2.5, 0); s.lineTo(2.5, 0); s.lineTo(1.75, 0.6); s.quadraticCurveTo(1.68, 0.66, 1.56, 0.66); s.lineTo(-1.56, 0.66); s.quadraticCurveTo(-1.68, 0.66, -1.75, 0.6); s.closePath();
     const X = k.half * 0.76, g = new T.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 }).rotateY(-Math.PI / 2); p.push([g, tone(c, 0.95), x * X + 0.025, roofY(k, X) - 0.08, -0.4]);
     for (const z of [-1.1, 0, 1.1]) p.push([box(0.05, 0.5, 0.07), tone(c, 0.6), x * (X - 0.05), roofY(k, X) + 0.14, z - 0.4]);
   }
-  return new T.Mesh(merge(p), dark);
+  return [p, u, o, w].map(l => merge(l));
+}
+function mountPantograph(k, parts, z) {
+  const g = new T.Group(), [, u, o, w] = parts.map(q => { const m = new T.Mesh(q, dark); g.add(m); return m; }), b = k.roof + 0.38; g.position.z = z; w.position.z = KOPF;
+  g.userData.stell = h => { const dy = h - 0.11 - b, dz = KOPF - FUSS, d = Math.min(Math.hypot(dy, dz), ARM[0] + ARM[1] - 0.02), a = Math.atan2(dz, dy) - Math.acos(clamp((d * d + ARM[0] ** 2 - ARM[1] ** 2) / (2 * d * ARM[0]), -1, 1)); u.position.set(0, b, FUSS); u.rotation.x = a; o.position.set(0, b + Math.cos(a) * ARM[0], FUSS + Math.sin(a) * ARM[0]); o.rotation.x = Math.atan2(KOPF - o.position.z, h - 0.11 - o.position.y); w.position.y = h; };
+  g.userData.stell(DRAHT[k.line]); return g;
 }
 
 // Scheinwerfer in die Aussenhaut eingelassen: Achsen aus Laengs- und Umfangsrichtung der Oberflaeche
@@ -294,34 +318,34 @@ const bodenLicht = new T.MeshBasicMaterial({ map: texture(32, 256, (g, w, h) => 
 
 // lite: Zug fuer den Gegenverkehr, ohne bewegliche Tueren
 export function buildTrain(id, col, { lite = false } = {}) {
-  const k = TYPES[id], root = new T.Group(), shells = [shell(k, false), shell(k, true)], unders = [under(k, false, col), under(k, true, col)], gap = 0.55, fold = bellows(k, gap + 0.06);
+  const k = TYPES[id], root = new T.Group(), shells = [shell(k, false), shell(k, true)], unders = [under(k, false, col), under(k, true, col)], gap = k.gap || 0.55, fold = bellows(k), pan = pantograph(k, col), folds = [], pans = [];
   const mats = [false, true].map(n => inside(snowy(new T.MeshPhysicalMaterial({ map: paint(k, n, col, 0, !lite), emissiveMap: paint(k, n, col, 1), roughnessMap: paint(k, n, col, 2), emissive: '#ffffff', emissiveIntensity: 0, roughness: 1, metalness: 0.06, clearcoat: lite ? 0 : 0.85, clearcoatRoughness: 0.06 }), 0), k, paint(k, n, col, 3, !lite)));
   const cars = [], doors = [], z0 = k.len / 2 - k.nose;
   for (let i = 0; i < k.cars; i++) {
     const nose = i === 0 || i === k.cars - 1, last = i === k.cars - 1, car = new T.Group(), inner = new T.Group(); if (last) inner.rotation.y = Math.PI; car.add(inner);
     const m = mats[nose ? 1 : 0], body = new T.Mesh(shells[nose ? 1 : 0], m); body.customDepthMaterial = slim; inner.add(body, unders[nose ? 1 : 0].clone());
-    if (k.berg ? i === 0 : i === 1 || i === 4) { const p = pantograph(k, col); p.position.z = k.berg ? -4 : 0; inner.add(p); }
+    if (k.berg ? i === 0 : i === 1 || i === 4) { const p = mountPantograph(k, pan, k.berg ? -5.62 : 0); inner.add(p); pans.push([p, i]); }
     if (nose && k.berg) for (const [x, y] of [[-0.85, 1.05], [0.85, 1.05], [0, 3.22]]) { const r = new T.Mesh(new T.CylinderGeometry(0.21, 0.21, 0.08, 20), housing), l = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.12, 18), last ? tailMat : lampMat), z = k.len / 2 + (y > 2 ? 0 : 0.03); r.rotation.x = l.rotation.x = Math.PI / 2; r.position.set(x, y, z - 0.01); l.position.set(x, y, z); inner.add(r, l); }
-    if (nose && !k.berg) cabLights(inner, k, z0, last); if (i) { const b = new T.Mesh(fold, dark); b.position.z = k.len / 2 - 0.03; car.add(b); }
+    if (nose && !k.berg) cabLights(inner, k, z0, last); if (i) { const b = new T.Mesh(fold, bellowsMat()); b.position.z = k.len / 2 - 0.03; b.userData.flat = true; b.receiveShadow = true; car.add(b); folds.push(b); }
     if (!lite && !k.berg) inner.add(plates(k, id, i, nose));
     if (!lite) for (const z of nose ? k.ends : k.mids) for (const side of [-1, 1]) {
-      const room = new T.Mesh(new T.PlaneGeometry(1, 1.96), roomMat), leaf = new T.Mesh(new T.PlaneGeometry(1.04, 2), m), uv = leaf.geometry.attributes.uv, x = k.half + 0.015;
-      for (let v = 0; v < uv.count; v++) uv.setXY(v, (z + (uv.getX(v) - 0.5) * (side > 0 ? -1 : 1) * 1.04 + k.len / 2) / k.len, (1.08 + uv.getY(v) * 2) / (k.roof + 0.15)); leaf.geometry.rotateY(side * Math.PI / 2); // Achsen wie der Wagen, damit der Blick nach innen stimmt
-      room.position.set(side * x, 2.08, z); leaf.position.set(side * (x + 0.02), 2.08, z); room.rotation.y = side * Math.PI / 2; room.visible = false; inner.add(room, leaf);
-      if (last ? side < 0 : side > 0) doors.push({ leaf, room, z, car, dir: z > 0 ? -1 : 1, local: new T.Vector3(side * x, 1.2, z), inner }); // aussen = Bahnsteigseite
+      const room = new T.Mesh(doorSkin(k, side, z, 0.007, true), roomMat), leaf = new T.Mesh(doorSkin(k, side, z, 0.014), m), x = k.half + 0.015; room.visible = false; room.userData.flat = leaf.userData.innen = true; inner.add(room, leaf);
+      if (last ? side < 0 : side > 0) doors.push({ leaf, room, z, car, o: 0, dir: z > 0 ? -1 : 1, local: new T.Vector3(side * x, 1.2, z), inner }); // aussen = Bahnsteigseite
     }
     { const m = new T.Mesh(new T.PlaneGeometry(k.half * 2.1, k.len + 0.4).rotateX(-Math.PI / 2), underShade); m.position.y = k.berg ? -0.17 : -0.29; m.renderOrder = 1; m.userData.flat = true; inner.add(m); }
     if (!k.berg) { const g = new T.PlaneGeometry(2.3, k.len - (nose ? k.nose : 1)).rotateX(-Math.PI / 2); for (const s of [-1, 1]) { const o = new T.Mesh(g, bodenLicht); o.position.set(s * (k.half + 1.15), -0.24, nose ? -k.nose / 2 : 0); o.userData.flat = true; o.renderOrder = 2; o.layers.set(1); inner.add(o); } }
-    car.traverse(o => { if (o.isMesh && !o.userData.flat) { o.castShadow = true; o.receiveShadow = true; } }); root.add(car); cars.push(car);
+    car.traverse(o => { if (o.isMesh && !o.userData.flat) { o.castShadow = !o.userData.innen; o.receiveShadow = true; } }); root.add(car); cars.push(car);
   }
-  const P = new T.Vector3(), Q = new T.Vector3(), length = k.cars * k.len + (k.cars - 1) * gap;
+  const P = new T.Vector3(), Q = new T.Vector3(), M = new T.Matrix4(), M2 = new T.Matrix4(), I = new T.Quaternion(), length = k.cars * k.len + (k.cars - 1) * gap;
   return {
     id, k, root, cars, doors, mats, length,
-    place(line, s, dir = 1, off = 0) { cars.forEach((car, i) => { const c = i * (k.len + gap) + k.len / 2; line.at(s - dir * (c - k.bogie), off, 0, P); line.at(s - dir * (c + k.bogie), off, 0, Q); car.position.copy(P).add(Q).multiplyScalar(0.5); car.lookAt(P); }); },
-    setDoors(o) { for (const d of doors) { d.room.visible = o > 0.01; d.leaf.position.z = d.z + d.dir * o * 1.02; } },
+    place(line, s, dir = 1, off = 0) { cars.forEach((car, i) => { const c = i * (k.len + gap) + k.len / 2; line.at(s - dir * (c - k.bogie), off, 0, P); line.at(s - dir * (c + k.bogie), off, 0, Q); car.position.copy(P).add(Q).multiplyScalar(0.5); car.lookAt(P); car.updateMatrix(); });
+      folds.forEach((b, i) => { M.copy(cars[i + 1].matrix).multiply(M2.makeTranslation(0, 0, k.len / 2 - 0.03)).invert(); b.material.userData.B.value.copy(M).multiply(cars[i].matrix).multiply(M2.makeTranslation(0, 0, 0.03 - k.len / 2)); });
+      for (const [p, i] of pans) { const car = cars[i], z = p.position.z + KOPF; I.copy(car.quaternion).invert(); let q = s - dir * (i * (k.len + gap) + k.len / 2 - z); for (let n = 0; n < 3; n++) { line.at(q, off, DRAHT[k.line], P).sub(car.position).applyQuaternion(I); q += dir * (z - P.z); } p.userData.stell(P.y); p.userData.seitlich = P.x; } },
+    setDoors(o) { for (const d of doors) { if (d.o === o) continue; d.o = o; d.room.visible = o > 0.004; d.leaf.visible = o < 0.996; const h = d.dir * o * 1.04, a = Math.max(-0.52, -0.52 + h), b = Math.min(0.52, 0.52 + h), p = d.leaf.geometry.attributes.position, uv = d.leaf.geometry.attributes.uv; for (let i = 0; i < p.count; i++) { const z = d.z + (i % 2 ? b : a); p.setZ(i, z); uv.setX(i, (z - h + k.len / 2) / k.len); } p.needsUpdate = uv.needsUpdate = true; } },
     setGlow(n) { bodenLicht.visible = n > 0.05; bodenLicht.color.setScalar(n * 0.42); for (const m of mats) { m.emissiveIntensity = n; m.userData.level.value = lerp(0.42, 1.35, clamp(n / 1.6)); } },
     lampPos(i, out) { const f = k.lamp[1] * Math.PI / 2, [x, y] = k.berg ? [0.85, 1.05] : skin(k, k.lamp[0] + 0.05, f, true); return cars[0].localToWorld(out.set((i ? 1 : -1) * x, y + 0.04, k.berg ? k.len / 2 + 0.2 : z0 + (k.lamp[0] + 0.06) * k.nose)); },
-    dispose() { const used = new Set(); root.traverse(o => { if (o.geometry) used.add(o.geometry); }); used.forEach(g => g.dispose()); mats.forEach(m => { m.map.dispose(); m.emissiveMap.dispose(); m.roughnessMap.dispose(); m.userData.seats.dispose(); m.dispose(); }); root.removeFromParent(); },
+    dispose() { const used = new Set(); root.traverse(o => { if (o.geometry) used.add(o.geometry); }); used.forEach(g => g.dispose()); mats.forEach(m => { m.map.dispose(); m.emissiveMap.dispose(); m.roughnessMap.dispose(); m.userData.seats.dispose(); m.dispose(); }); folds.forEach(b => b.material.dispose()); root.removeFromParent(); },
   };
 }
 
@@ -329,7 +353,7 @@ export function buildTrain(id, col, { lite = false } = {}) {
 export function portrait(renderer, id, col, env) {
   const k = TYPES[id], berg = k.berg, s = new T.Scene(), cam = new T.PerspectiveCamera(berg ? 15 : 17, 2, 0.1, 300), z = k.len / 2, col1 = [paint(k, true, col, 0), paint(k, false, col, 0)];
   s.environment = env; s.environmentIntensity = 0.7; s.add(new T.HemisphereLight('#ffffff', '#9fb4d0', 1)); const l = new T.DirectionalLight('#fff', 2.6); l.position.set(12, 18, 16); s.add(l);
-  [true, false].forEach((n, i) => { const c = new T.Group(); c.position.z = -i * (k.len + 0.55); c.add(new T.Mesh(shell(k, n), new T.MeshPhysicalMaterial({ map: col1[i], roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 })), under(k, n, col)); if (i) { const b = new T.Mesh(bellows(k, 0.6), dark); b.position.z = k.len / 2 - 0.03; c.add(b); } s.add(c); });
+  [true, false].forEach((n, i) => { const c = new T.Group(); c.position.z = -i * (k.len + 0.55); c.add(new T.Mesh(shell(k, n), new T.MeshPhysicalMaterial({ map: col1[i], roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 })), under(k, n, col)); if (i) { const b = new T.Mesh(bellows(k).scale(1, 1, 0.61), dark); b.position.z = k.len / 2 - 0.03; c.add(b); } s.add(c); });
   if (!berg) cabLights(s, k, z - k.nose, false);
   { const sw = []; for (let i = 0; i < 44; i++) sw.push([box(2.5, 0.12, 0.34), '#8d949c', 0, -0.33, z + 3 - i * 0.95]); const L = 46, g = merge([[box(3.3, 0.16, L), '#c3cad2', 0, -0.44, z + 4 - L / 2], ...sw, ...[-0.72, 0.72].map(x => [box(0.1, 0.16, L), '#5d6671', x, -0.22, z + 4 - L / 2])]); s.add(new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }))); const sh = new T.Mesh(new T.PlaneGeometry(k.half * 2.3, L).rotateX(-Math.PI / 2), underShade); sh.position.set(0, -0.2, z - 1.5 - L / 2); s.add(sh); }
   cam.position.set(berg ? 17 : 19, berg ? 5 : 6, z + (berg ? 19 : 21)); cam.lookAt(0, berg ? 2 : 1.9, z - (berg ? 6.6 : 9.4));

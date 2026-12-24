@@ -2,7 +2,7 @@
    Bewusst "Netz zuerst": Was der Server hat, gewinnt immer - so kann keine
    alte Fassung hängen bleiben. Der Zwischenspeicher springt nur ein, wenn
    gar nichts geht. Daten-Abrufe (api/, fremde Dienste) bleiben aussen vor. */
-const CACHE = 'seekirchen-6';
+const CACHE = 'seekirchen-7';
 const SCHALE = ['./', 'index.html', 'manifest.webmanifest',
                 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
                 'zug.html', 'vier.html'];

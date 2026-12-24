@@ -26,7 +26,7 @@ export function stadtExtras({ scene, W, add, inst, vc, std, builds, site, crossi
   const Q = rng(77), q = (a, b) => a + (b - a) * Q(), one = l => l[Math.floor(Q() * l.length)], kante = [], fin = [], sims = [], klima = [], rohr = [], solar = [], tank = [], beet = [], busch = [], baum = [], spitz = [], kuppel = [], pads = [], tafeln = [];
   for (const b of builds) {
     const { x, z, sx, sz, y } = b, hell = ['#eef1f3', '#7f9bb0', '#f1e2cd', '#b9583d', '#ffffff'][b.t], frei = () => [x + q(-0.34, 0.34) * sx, z + q(-0.34, 0.34) * sz];
-    if (!b.oben) for (const [dx, dz, w, d] of [[0, sz / 2, sx + 0.5, 0.36], [0, -sz / 2, sx + 0.5, 0.36], [sx / 2, 0, 0.36, sz + 0.5], [-sx / 2, 0, 0.36, sz + 0.5]]) kante.push({ x: x + dx, y: y + 0.62, z: z + dz, sx: w, sz: d, sy: 0.75, c: hell });
+    if (!b.oben) for (const [dx, dz, w, d] of [[0, sz / 2 + 0.1, sx + 0.6, 0.4], [0, -sz / 2 - 0.1, sx + 0.6, 0.4], [sx / 2 + 0.1, 0, 0.4, sz + 0.6], [-sx / 2 - 0.1, 0, 0.4, sz + 0.6]]) kante.push({ x: x + dx, y: y + 0.62, z: z + dz, sx: w, sz: d, sy: 0.75, c: hell });
     if (b.t < 2) for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) fin.push({ x: x + u * sx / 2, y: 6 + b.sy / 2, z: z + v * sz / 2, sx: 0.55, sz: 0.55, sy: b.sy, c: b.t ? '#8fb0c6' : '#f7f9fa' });
     else for (let h = b.sy > 20 ? 13 : 3.25; h < b.sy - 1; h += b.sy > 20 ? 13 : 99) sims.push({ x, y: 6 + h, z, sx: sx + 0.55, sz: sz + 0.55, sy: 0.3, c: hell });
     if (b.oben) continue;

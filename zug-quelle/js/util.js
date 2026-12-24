@@ -141,7 +141,17 @@ export function snowy(mat, amount = 1, { wind = 0, uv = null, frost = 0, wet = 0
       #endif`);
     if (uv) s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       #ifdef USE_INSTANCING
-      { vec3 q = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vec2 k = abs(normal.y) > .5 ? vec2(0.) : vec2(abs(normal.x) > .5 ? q.z : q.x, q.y) / vec2(${uv[0].toFixed(1)}, ${uv[1].toFixed(1)}); k = max(floor(k * ${uv[2].toFixed(1)} + .5) / ${uv[2].toFixed(1)}, vec2(0.)); vMapUv = uv * k + .001; vEmissiveMapUv = vMapUv; }
+      { vec3 q = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vec2 k = abs(normal.y) > .5 ? vec2(0.) : vec2(abs(normal.x) > .5 ? q.z : q.x, q.y) / vec2(${uv[0].toFixed(1)}, ${uv[1].toFixed(1)}); k = max(floor(k * ${uv[2].toFixed(1)} + .5) / ${uv[2].toFixed(1)}, vec2(0.)); vec2 ver = floor(fract(sin(vec2(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233)), dot(instanceMatrix[3].xz, vec2(39.346, 11.135)))) * 43758.5453) * ${uv[2].toFixed(1)}) / ${uv[2].toFixed(1)}; vMapUv = uv * k + ver + .0005; vEmissiveMapUv = vMapUv;
+      #ifdef USE_NORMALMAP
+      vNormalMapUv = vMapUv;
+      #endif
+      #ifdef USE_ROUGHNESSMAP
+      vRoughnessMapUv = vMapUv;
+      #endif
+      #ifdef USE_METALNESSMAP
+      vMetalnessMapUv = vMapUv;
+      #endif
+      }
       #endif`);
     if (wet) s.vertexShader = 'varying float vWy;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
