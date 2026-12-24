@@ -20,13 +20,14 @@ try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, alpha
 }
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-const scene = new T.Scene(), camera = new T.PerspectiveCamera(48, 1, 0.3, 5200); camera.layers.enable(1);
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(48, 1, 0.3, 5200); camera.layers.enable(1); camera.layers.enable(2);
 // Guete: 3 alles, 2 ohne Eckenschatten, 1 ohne Spiegelbild, 0 ohne Nachbearbeitung
-let ratio = Math.min(devicePixelRatio || 1, 1.6), guete = (navigator.hardwareConcurrency || 4) >= 6 ? 3 : 2, tick = 0;
+const TOUCH = navigator.maxTouchPoints > 0;
+let ratio = Math.min(devicePixelRatio || 1, TOUCH ? 1.35 : 1.6), guete = TOUCH ? 1 : (navigator.hardwareConcurrency || 4) >= 6 ? 3 : 2, tick = 0;
 let post = null; try { if (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')) post = makePost(renderer); } catch { /* ohne Nachbearbeitung */ }
-if (!post) guete = Math.min(guete, 0);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); const c = renderer.domElement; post?.size(Math.max(4, c.width), Math.max(4, c.height)); camera.aspect = w / h; lens(); shift(); }
-function lens() { const b = !S.fahrt ? 44 : [40, 54, 48, 46][S.cam], h = innerWidth / innerHeight; camera.fov = clamp(b / Math.min(1, Math.max(0.62, h)), b, 68); }
+if (!post) guete = Math.min(guete, 0); if (TOUCH) post?.samples(0);
+function resize() { const w = innerWidth, h = innerHeight; if (w < 1 || h < 1) return; renderer.setPixelRatio(Math.min(ratio, Math.sqrt((TOUCH ? 1270000 : 3200000) / Math.max(1, w * h)))); renderer.setSize(w, h, false); const c = renderer.domElement; post?.size(Math.max(4, c.width), Math.max(4, c.height)); camera.aspect = w / h; lens(); shift(); }
+function lens() { const b = !S.fahrt ? 44 : [42, 58, 51, 48, 55][S.cam], h = innerWidth / innerHeight; camera.fov = clamp(b / Math.min(1, Math.max(0.62, h)), b, 68); }
 function shift() { const w = innerWidth, h = innerHeight; if (S.fahrt) camera.clearViewOffset(); else camera.setViewOffset(w, h, 0, h * 0.2, w, h); camera.updateProjectionMatrix(); }
 function draw() {
   tick++; const sea = world.sea, sm = renderer.shadowMap; world.sicht = [0.5, 0.65, 0.85, 1][guete];
@@ -38,6 +39,7 @@ function draw() {
 }
 // Alles einmal uebersetzen und hochladen, damit es unterwegs nicht ruckelt
 async function warm() {
+  if (TOUCH) { resize(); draw(); return; }
   try { if (guete > 0) post.target(); await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 6000))]); } catch { /* dann eben unterwegs */ }
   const back = []; scene.traverse(o => { if (o.isMesh || o.isPoints) { back.push([o, o.frustumCulled]); o.frustumCulled = false; } }); for (const [o] of world.near) o.visible = true;
   draw(); for (const [o, f] of back) o.frustumCulled = f;
@@ -53,7 +55,7 @@ const MOODS = [
 const sunDir = skyU.uSun.value, sky = makeSky(); scene.add(sky);
 scene.fog = new T.Fog('#b9dcf0', 500, 3400);
 const hemi = new T.HemisphereLight('#ffffff', '#8fae6a', 1), sun = new T.DirectionalLight('#fff1d6', 3);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; sun.shadow.camera.layers.enable(1);
+sun.castShadow = true; sun.shadow.mapSize.set(...(TOUCH ? [1024, 1024] : [2048, 2048])); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; sun.shadow.camera.layers.enable(1);
 Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 20, far: 520 });
 scene.add(hemi, sun, sun.target);
 const spot = new T.SpotLight('#ffe9b8', 0, 120, 0.2, 0.9, 1); scene.add(spot, spot.target);
@@ -67,7 +69,7 @@ function applyMood(a, b, k) {
   C(a.top, b.top, k, skyU.uTop.value); C(a.hor, b.hor, k, skyU.uHor.value); C(a.hor, b.hor, k, scene.fog.color); C(a.sun, b.sun, k, skyU.uSunC.value); C(a.bo, b.bo, k, envGround.material.color);
   sunDir.set(...a.dir).lerp(v1.set(...b.dir), k).normalize();
   scene.fog.near = lerp(a.fog[0], b.fog[0], k); scene.fog.far = lerp(a.fog[1], b.fog[1], k);
-  sun.color.copy(skyU.uSunC.value); sun.intensity = L('si'); hemi.intensity = L('hi'); hemi.color.copy(skyU.uTop.value).lerp(skyU.uHor.value, 0.65); if (n > 0.05 && n < 0.9) hemi.color.lerp(c1.set('#b9c4dc'), 0.55); C(a.gr, b.gr, k, hemi.groundColor);
+  sun.color.copy(skyU.uSunC.value); sun.intensity = L('si'); hemi.intensity = L('hi'); hemi.color.copy(skyU.uTop.value).lerp(skyU.uHor.value, 0.65); hemi.color.lerp(c1.set('#b9c4dc'), 0.55 * smooth(0.02, 0.23, n) * smooth(1, 0.75, n)); C(a.gr, b.gr, k, hemi.groundColor);
   scene.environmentIntensity = L('env'); world?.setNight(n); for (const t of allTrains()) t.setGlow(n * 1.6);
 }
 function bakeEnv() { const old = env; env = pm.fromScene(envScene, 0, 1, 9000); scene.environment = env.texture; old?.dispose(); }
@@ -114,7 +116,7 @@ function drive2(dt) {
   lead.s = mod(lead.s + lead.v * dt, L); bergAi.s = mod(bergAi.s + 9 * dt, lines.berg.L);
 }
 function choose(id) {
-  const same = zug && zug.id === id; S.id = id; S.v = 0; S.lever = 0; S.open = 0; S.door = 'zu'; S.said = null; S.riders = 0;
+  const same = zug && zug.id === id; S.id = id; S.v = 0; S.lever = 0; S.open = 0; S.door = 'zu'; S.said = null; S.roll = false; S.riders = 0; S.met = false; S.idle = 0; S.wave = 0;
   for (const st of STATIONS) resetPeople(st);
   if (!same) { zug?.dispose(); zug = make(id); }
   traffic(); zug.setDoors(0); bergAi.root.visible = id !== 'berg';
@@ -126,101 +128,125 @@ function place() {
 }
 
 // ---------- Fahrgaeste ----------
-function resetPeople(st) { if (!st.people) return; st.busy = false; for (const p of st.people) { p.state = 'wartet'; p.m.visible = !p.exit; p.m.position.copy(p.home); } }
+function resetPeople(st) { if (!st.people) return; st.busy = false; st.focus = null; for (const p of st.people) { p.state = 'wartet'; p.m.visible = !p.exit; p.m.position.copy(p.home); } }
 const W1 = V();
 function doorSpots(st) { return T0().doors.map(d => { d.inner.updateWorldMatrix(true, false); const w = d.inner.localToWorld(d.local.clone()); st.group.worldToLocal(w); w.y = st.floor; return w; }); }
 function openDoors() {
-  S.door = 'auf'; snd.doorOpen(); const st = S.at; st.busy = true; const spots = doorSpots(st);
-  for (const p of st.people) {
-    if (p.exit) { const d = spots[Math.floor(Math.random() * spots.length)]; p.m.visible = true; p.m.position.copy(d).setX(d.x - 0.7); p.goal = p.home.clone(); p.via = d.clone().setX(d.x + 0.9); p.state = 'steigt aus'; p.wait = 0.8 + Math.random() * 1.2; if (S.riders > 0) S.riders--; }
-    else { let b = spots[0]; for (const d of spots) if (d.distanceToSquared(p.home) < b.distanceToSquared(p.home)) b = d; p.via = b.clone().setX(b.x + 0.8); p.goal = b.clone().setX(b.x - 0.9); p.state = 'steigt ein'; p.wait = 1.8 + Math.random() * 2.5; }
+  const st = S.at; if (!st || S.v || S.door === 'auf' || S.open > 0) return;
+  S.door = 'auf'; snd.doorOpen(); st.busy = true; const exits = doorSpots(st), loads = exits.map(() => 0);
+  for (const q of st.people) {
+    if (q.state === 'fertig' || q.state === 'steigt aus') continue; const p = q.m;
+    if (q.exit) {
+      if (!S.riders) { q.state = 'fertig'; continue; }
+      const d = exits[Math.floor(Math.random() * exits.length)]; p.visible = true; p.position.copy(d); p.position.x -= 0.4;
+      q.goal = q.home.clone(); q.via = d.clone(); q.via.x += 1.05; q.state = 'steigt aus'; q.wait = 0.86 + Math.random() * 0.55; S.riders--;
+    } else { // zur naechsten Tuer, dort einer nach dem anderen
+      let i = 0; for (let j = 1; j < exits.length; j++) if (exits[j].distanceToSquared(p.position) < exits[i].distanceToSquared(p.position)) i = j;
+      const d = exits[i]; q.via = d.clone(); q.via.x += 0.85; q.goal = d.clone(); q.goal.x -= 0.48; q.state = 'steigt ein';
+      const walk = q.via.distanceTo(p.position) / 2.7, eta = Math.max(walk + 0.22, (S.riders ? 2.45 : 1.35) + loads[i] * 0.65, (d.last || 0) + 0.7); d.last = eta; loads[i]++; q.wait = eta - walk;
+    }
   }
+  if (st.focus == null) { let i = 0; for (let j = 1; j < loads.length; j++) if (loads[j] > loads[i]) i = j; st.focus = exits[i].z - T0().length / 2; } // hierhin schaut die Kamera beim Einsteigen
   if (!S.stamps[st.id]) { S.stamps[st.id] = 1; stamps(); snd.jingle(4); if (myStations().every(q => S.stamps[q.id])) party = 9; }
 }
-function closeDoors() { S.door = 'zu'; snd.doorClose(); for (const p of S.at?.people || []) if (p.state === 'steigt ein') { p.goal = p.home.clone(); p.via = null; p.state = 'zurück'; } }
+function closeDoors() { S.door = 'zu'; snd.doorClose(); for (const p of S.at?.people || []) if (p.state === 'steigt ein') { p.goal = p.home.clone(); p.via = null; p.wait = 0; p.state = 'zurück'; } }
 function people(dt) {
   for (const st of myStations()) {
     if (st.group.getWorldPosition(W1).distanceToSquared(camera.position) > 250000) continue;
     for (const p of st.people) {
-      p.t += dt; const m = p.m;
+      p.t += dt; const m = p.m; if (p.state === 'fertig') continue;
       if (p.state === 'wartet') { if (!st.busy) m.position.y = p.home.y + Math.max(0, Math.sin(p.t * 1.3)) * 0.02 + (S.wave > 0 ? Math.abs(Math.sin(p.t * 8)) * 0.16 : 0); continue; }
       if ((p.wait -= dt) > 0) continue;
       const g = p.via || p.goal, dx = g.x - m.position.x, dz = g.z - m.position.z, d = Math.hypot(dx, dz), v = 2.7 * dt;
       if (d > 0.01) { m.rotation.y = Math.atan2(dx, dz); m.position.x += dx / d * Math.min(v, d); m.position.z += dz / d * Math.min(v, d); m.position.y = st.floor + Math.abs(Math.sin(p.t * 9)) * 0.07; }
-      if (d <= v + 0.02) { if (p.via) p.via = null; else { if (p.state === 'steigt ein') { m.visible = false; S.riders++; snd.board(S.riders); } p.state = 'fertig'; p.wait = 1e9; m.position.y = st.floor; } }
+      if (d <= v + 0.02) { if (p.via) p.via = null; else { if (p.state === 'steigt ein') { m.visible = false; S.riders++; snd.board(S.riders); $('leute').classList.add('boarded'); } p.state = 'fertig'; p.wait = 1e9; m.position.y = st.floor; } }
     }
   }
 }
 
 // ---------- Physik ----------
+// Auto-Halt: der Zug bremst von selbst an jedem Bahnhof
+let stationHelp = false; try { stationHelp = localStorage.getItem('tobias.auto') === '1'; } catch { /* ohne Merker */ }
+const showHelp = () => { $('assist').setAttribute('aria-pressed', String(stationHelp)); $('assist').title = stationHelp ? 'Der Zug bremst an jedem Bahnhof' : 'Zum Anhalten den Hebel auf Rot stellen'; };
+showHelp(); $('assist').onclick = () => { stationHelp = !stationHelp; showHelp(); try { localStorage.setItem('tobias.auto', String(+stationHelp)); } catch { /* egal */ } };
 function drive(dt) {
-  const k = TYPES[S.id], L = line().L, target = [0, 0.34, 0.66, 1][S.lever] * k.vmax, { st, d } = nextStation(), berg = k.line === 'berg', brake = berg ? 3.4 : 10;
+  const k = TYPES[S.id], L = line().L, berg = k.berg, brake = berg ? 3.4 : 10, { st, d } = nextStation(); let pull = 0, step = 0;
   if (S.lever > 0 && S.door === 'auf') closeDoors();
+  if (S.lever === 0 && S.v === 0 && S.door === 'zu' && S.fahrt) S.idle = (S.idle || 0) + dt; else S.idle = 0;
   S.open = clamp(S.open + (S.door === 'auf' ? dt : -dt) * 1.1); T0().setDoors(S.open * S.open * (3 - 2 * S.open));
-  let pull = 0;
+  const v0 = S.v, reach = v0 * v0 / (2 * brake);
+  if (stationHelp && S.fahrt && !S.at && S.lever > 0 && v0 > 0 && d > 0.05 && d <= reach + v0 * (berg ? 0.85 : 1.15)) { delete $('hebel').dataset.on; lever(0); S.roll = true; }
   if (S.lever > 0) {
-    if (S.open === 0) { const f = berg ? 1 : 1.25 - 0.75 * S.v / k.vmax; if (S.v < target) { S.v = Math.min(target, S.v + k.acc * f * dt); pull = 1; } else S.v = Math.max(target, S.v - brake * 0.6 * dt); }
-  } else if (S.v > 0 || (S.at === null && S.roll)) {
-    // Hebel auf Stopp: liegt ein Bahnhof in Reichweite, rollt der Zug genau bis zur Haltestelle
-    const reach = S.v * S.v / (2 * brake), help = berg ? 75 : 420;
-    if (d > 0.02 && d < reach + help && reach < d * (berg ? 2 : 2.5)) {
-      S.roll = true; const need = S.v * S.v / (2 * d), creep = berg ? 4.5 : 26;
-      if (need >= brake * 0.62) S.v = Math.max(0.5, S.v - need * dt); else S.v += clamp(creep - S.v, -brake * 0.55 * dt, brake * 0.55 * dt);
-    }
-    else { S.roll = false; S.v = Math.max(0, S.v - brake * dt); }
+    S.roll = false;
+    if (S.open === 0) { const goal = [0, 0.34, 0.66, 1][S.lever] * k.vmax; if (v0 < goal) { S.v = Math.min(goal, v0 + k.acc * (berg ? 1 : 1.25 - 0.75 * v0 / k.vmax) * dt); pull = 1; } else S.v = Math.max(goal, v0 - brake * 0.6 * dt); }
+  } else if (v0 > 0) {
+    // Hebel auf Stopp: liegt ein Bahnhof in Reichweite, rollt der Zug genau bis zur Haltestelle, ohne schneller zu werden
+    if (!S.at && d > 0 && d <= reach + Math.min(berg ? 75 : 420, v0 * 6) && reach <= d * 2.6) S.roll = true;
+    S.v = Math.max(0, v0 - (S.roll && d > 0 ? v0 * v0 / (2 * d) : brake) * dt);
   }
-  let step = S.v * dt;
-  if (S.lever === 0 && S.roll && step >= d - 0.03) { step = d; S.v = 0; S.roll = false; S.s = mod(S.s + step, L); arrive(st); step = 0; }
-  if (S.v > 0.4 && S.at && S.lever > 0) { S.at = null; }
+  step = (v0 + S.v) * 0.5 * dt;
+  if (S.lever === 0 && S.roll && (step >= d - 0.025 || S.v < 0.001)) { S.v = 0; S.roll = false; S.s = mod(stopS(st), L); arrive(st); step = 0; }
+  if (S.at && S.lever > 0 && step > 0) S.at = null;
   S.s = mod(S.s + step, L);
   // Ansage
   const say = berg ? 130 : 850;
-  if (S.lever >= 0 && d < say && d > (berg ? 20 : 120) && S.said !== st.id && S.at !== st) { S.said = st.id; snd.jingle(STATIONS.indexOf(st)); setTimeout(() => S.fahrt && snd.say('Nächster Halt: ' + st.name + '!'), 1300); }
+  if (S.lever >= 0 && d < say && d > (berg ? 20 : 120) && S.said !== st.id && S.at !== st) { S.said = st.id; snd.jingle(STATIONS.indexOf(st)); setTimeout(() => S.fahrt && S.said === st.id && S.at !== st && snd.say('Nächster Halt: ' + st.name + '!'), 1300); }
   if (S.said && S.said !== st.id && d > say) S.said = null;
   for (const q of myStations()) if (q.busy && S.at !== q && mod(S.s - stopS(q), L) > T0().length + (berg ? 40 : 160)) resetPeople(q);
   // Begegnung
   const g = !berg; drive2(dt);
   if (g) { const q = Math.min(...gegen.map(o => mod(o.s - S.s, L))); if (q < 70 && !S.met) { S.met = true; if (S.fahrt && S.v > 8) snd.pass(); } if (q > 300) S.met = false; }
-  const tun = g ? smooth(-60, 20, S.s - tunnel.a) * smooth(-20, 60, tunnel.b - S.s + 40) : 0; S.tun = tun;
+  const tun = g ? smooth(-57, -15, S.s - tunnel.a) * smooth(-70, -12, tunnel.b - S.s) : 0; S.tun = tun; T0().setGlow(Math.max(mood.night.value * 1.6, tun * 0.93));
   if (berg && S.v > 0.3) { S.cog = (S.cog || 0) + step; if (S.cog > 3.2) { S.cog = 0; if (S.fahrt) snd.tick(); } if (Math.random() < dt * 0.5 && S.fahrt) snd.bell(); }
   S.wave = Math.max(0, (S.wave || 0) - dt);
   snd.drive(S.fahrt ? S.v / k.vmax : 0, pull, tun, berg);
 }
-function arrive(st) { S.at = st; if (S.fahrt) { snd.say(st.name + '! Bitte aussteigen!'); } hud(true); }
+function arrive(st) { S.idle = 0; delete $('hebel').dataset.on; S.at = st; if (S.fahrt) { snd.say(st.name + '! Bitte aussteigen!'); } hud(true); }
 
 // ---------- Kamera ----------
-const eye = V(), look = V(), a = V(), b = V(), e2 = V(), l2 = V(); let camInit = false;
+const eye = V(), look = V(), a = V(), b = V(), e2 = V(), l2 = V(), UP = V(0, 1, 0); let camInit = false;
+const viewOrder = [4, 0, 1, 2, 3], viewNames = ['Außenansicht', 'Führerstand', 'Seitenfenster', 'Vogelperspektive', 'Über dem Zug'];
+try { const c = Number(localStorage.getItem('tobias.camera') ?? 4); S.cam = viewOrder.includes(c) ? c : 4; } catch { S.cam = 4; }
+function changeView(id) {
+  drag = null; S.cam = id; S.yaw = S.pitch = 0; camInit = false; frame(); try { localStorage.setItem('tobias.camera', String(id)); } catch { /* egal */ }
+  const l = $('viewname'); l.textContent = viewNames[id]; l.classList.add('show'); clearTimeout(changeView.timer); changeView.timer = setTimeout(() => l.classList.remove('show'), 1250);
+}
 function cameraPose(dt) {
-  const k = TYPES[S.id], l = line(), o = off(), berg = k.line === 'berg', s = S.s;
-  const P = (f, lat, up, out) => l.at(s + f, o + lat, up, out);
-  let snap = 14;
+  const k = TYPES[S.id], l = line(), s = S.s, o = off(), berg = k.berg, cam = S.cam, hoch = clamp((1.23 - camera.aspect) / 0.72), P = (f, lat, up, out) => l.at(s + f, o + lat, up, out);
+  if (S.fahrt && (cam === 4 || cam === 3)) camera.layers.disable(2); else camera.layers.enable(2);
+  // Das Portal steht 30 m vor dem Einschnitt: rechtzeitig absenken, bevor das Auge dort ist
+  const rein = tunnel.a - 30, raus = tunnel.b + 30, tun = !berg && S.fahrt ? smooth(rein - (cam === 3 ? 335 : 210), rein - 50, s) * smooth(raus + (cam === 3 ? 365 : 245), raus + (cam === 3 ? 120 : 42), s) : 0, frei = 1 - tun; let snap = 10;
   if (!S.fahrt) {
-    const w = Math.sin(S.t * 0.16) * 0.5 + 0.5;
-    if (berg) { P(lerp(8, 14, w), lerp(3.4, 5.4, w), 2.5, eye); P(-5, 0.4, 1.7, look); } else { P(lerp(7, 17, w), lerp(5.2, 7.6, w), 3.2, eye); P(-9, 0.2, 1.5, look); }
-    snap = 3;
-  } else if (S.cam === 1) { const h = berg ? 2.75 : k.top(0.42) + 0.55; P(-k.nose * 0.5, 0, h, eye); P(berg ? 22 : 60, 0, berg ? 2.2 : 2, look); snap = 40; }
-  else if (S.cam === 2) { const back = berg ? 9 : 36; P(-back, -0.75, 2.42, eye); P(-back + 16, -36, 4.6, look); snap = 40; }
-  else if (S.cam === 3) { P(berg ? -30 : -95, berg ? 26 : 62, berg ? 26 : 66, eye); P(berg ? 4 : 12, 0, 0, look); }
-  else {
-    const hoch = clamp((1.15 - camera.aspect) / 0.6); // Hochformat: naeher an die Nase schauen
+    const w = Math.sin(S.t * 0.14) * 0.5 + 0.5; P(berg ? lerp(8, 14, w) : lerp(8, 16, w), berg ? 4.6 : lerp(6.7, 9, w), berg ? 2.8 : 3.75, eye); P(berg ? -5 : -8, 0.2, berg ? 1.7 : 1.55, look); snap = 3;
+  } else if (cam === 1) { P(-k.nose * 0.52, 0, berg ? 3.74 : k.top(0.48) + 0.48, eye); P(berg ? 19 : 45, 0, berg ? 2 : 1.4, look); snap = 28; }
+  else if (cam === 2) { P(berg ? -9 : -36, k.half + 0.3, 2.38, eye); P(berg ? -2 : -20, 35, 3.8, look); snap = 24; } // knapp ausserhalb der Seitenwand, auch in der Kurve
+  else if (cam === 4 || cam === 3) {
+    if (cam === 3) { P(berg ? -32 : -95, berg ? 25 : 58, berg ? 27 : 69, eye); P(berg ? 3 : 12, 0, 1.3, look); }
+    else { P(berg ? -15 : lerp(-23, -20, hoch), 0, berg ? 9.6 : lerp(12.6, 13.8, hoch), eye); P(berg ? 9 : lerp(14, 10, hoch), 0, berg ? 2.3 : 2.55, look); }
+    if (tun > 0) { P(cam === 3 ? -21 : -16, cam === 3 ? -1.35 : -0.42, cam === 3 ? 6.22 : 5.24, a); P(19, 0, 1.85, b); eye.lerp(a, tun); look.lerp(b, tun); }
+    snap = cam === 4 ? 15 : 9;
+  } else {
     const w1 = Math.sin(s / l.L * 6.283 * (berg ? 3 : 5) + 0.6), w2 = Math.sin(s / l.L * 6.283 * (berg ? 2 : 3) + 2);
-    if (berg) { P(11 + 5 * w1, 18 + 2 * w2, 5.8 + 1.8 * w2, eye); P(lerp(-6.5, -3, hoch), 0, 2.2, look); }
-    else { P(lerp(15 + 9 * w1, 20 + 7 * w1, hoch), lerp(29, 34, hoch) - 3 * w1, 8 + 3 * w2, eye); P(lerp(-12, -5, hoch), 0, 2.6, look); }
-    if (S.tun > 0) { P(19, 2.1, 3.7, a); P(-6, -0.6, 1.8, b); eye.lerp(a, S.tun); look.lerp(b, S.tun); }
-    const n = S.at || nextStation().st, L = l.L, q = mod(s - stopS(n) + L / 2, L) - L / 2, w = smooth(berg ? 34 : 150, berg ? 6 : 25, Math.abs(q)) * smooth(berg ? 11 : 30, berg ? 5 : 12, S.v);
-    if (w > 0) { berg ? P(8.5, 3.7, 2.9, a) : P(9, 5.7, 3.7, a); berg ? P(-9, 0.6, 1.7, b) : P(-14, 0.8, 1.7, b); eye.lerp(a, w); look.lerp(b, w); }
+    P(berg ? 11 + 4 * w1 : lerp(16 + 6 * w1, 23 + 5 * w1, hoch), berg ? 17 + 2 * w2 : lerp(28, 32, hoch) - 3 * w1, berg ? 6 + 1.6 * w2 : 9 + 2.7 * w2, eye); P(berg ? lerp(-6.5, -3, hoch) : lerp(-12, -5, hoch), 0, 2.2, look);
+    const n = S.at || nextStation().st, q = Math.abs(mod(s - stopS(n) + l.L / 2, l.L) - l.L / 2), w = smooth(berg ? 34 : 150, berg ? 6 : 25, q) * smooth(berg ? 11 : 30, berg ? 5 : 12, S.v);
+    if (w) { P(berg ? 8.5 : 10, berg ? 4.3 : 6.5, berg ? 3 : 4, a); P(berg ? -9 : -13, 0.45, 1.75, b); eye.lerp(a, w); look.lerp(b, w); }
+    if (tun) { P(15, 1.55, 3.65, a); P(-7, -0.1, 1.7, b); eye.lerp(a, tun); look.lerp(b, tun); }
   }
+  // Beim Einsteigen an die Tuer heran
+  const boarding = !!(S.fahrt && S.at && cam === 4 && (S.open > 0 || S.door === 'auf'));
+  if (boarding) { const f = S.at.focus ?? (berg ? -9 : -20); P(f + (berg ? 4.7 : 6.5), berg ? 4.25 : 5.72, berg ? 2.45 : 3.24, eye); P(f - 1.6, berg ? 1.54 : 2.22, berg ? 1.55 : 1.9, look); }
+  if (boarding !== cameraPose.boarding) { cameraPose.boarding = boarding; camInit = false; S.yaw = S.pitch = 0; }
   if (S.fahrt && (S.yaw || S.pitch)) {
-    if (S.cam === 1 || S.cam === 2) { look.sub(eye).applyAxisAngle(V(0, 1, 0), S.yaw); look.y += S.pitch * -30; look.add(eye); }
-    else { eye.sub(look); eye.applyAxisAngle(V(0, 1, 0), S.yaw); eye.y = Math.max(eye.y + S.pitch * eye.length(), 0.5); eye.add(look); }
+    if (cam === 1 || cam === 2) { look.sub(eye).applyAxisAngle(UP, S.yaw); look.y -= S.pitch * 22; look.add(eye); }
+    else { const f = frei * frei; eye.sub(look).applyAxisAngle(UP, S.yaw * f); eye.y = Math.max(eye.y + S.pitch * eye.length() * f, cam === 4 && !boarding ? 4.9 : 1); eye.add(look); }
   }
-  if (S.cam !== 1 && S.cam !== 2 && !S.tun) eye.y = Math.max(eye.y, ground(eye.x, eye.z) + 2, 2.5);
+  if ((!S.fahrt || (cam !== 1 && cam !== 2)) && tun < 1) eye.y = Math.max(eye.y, lerp(ground(eye.x, eye.z) + 2, eye.y, tun), 2.5);
   // Kamera im Zugsystem nachziehen, damit sie bei Tempo nicht zurueckfaellt
-  l.at(s, o, 0, a); e2.copy(eye).sub(a); l2.copy(look).sub(a);
+  P(0, 0, 0, a); e2.copy(eye).sub(a); l2.copy(look).sub(a);
   if (!camInit) { camInit = true; cameraPose.e = e2.clone(); cameraPose.l = l2.clone(); }
-  const q = 1 - Math.exp(-dt * (snap === 14 ? 4.5 : snap)); cameraPose.e.lerp(e2, q); cameraPose.l.lerp(l2, q);
+  const q = 1 - Math.exp(-dt * snap); cameraPose.e.lerp(e2, q); cameraPose.l.lerp(l2, q);
   camera.position.copy(a).add(cameraPose.e); b.copy(a).add(cameraPose.l); camera.lookAt(b);
-  if (!drag) { const z = Math.exp(-dt * 0.35); S.yaw *= z; S.pitch *= z; if (Math.abs(S.yaw) < 0.002) S.yaw = 0; if (Math.abs(S.pitch) < 0.002) S.pitch = 0; }
+  if (!drag) { const z = Math.exp(-dt * 0.68); S.yaw *= z; S.pitch *= z; if (Math.abs(S.yaw) < 0.002) S.yaw = 0; if (Math.abs(S.pitch) < 0.002) S.pitch = 0; }
 }
 
 // ---------- Bild fuer Bild ----------
@@ -229,25 +255,25 @@ function update(dt) {
   if (moodT < 1) { moodT = Math.min(1, moodT + dt / 1.6); applyMood(from, MOODS[S.wetter], moodT); if (moodT === 1) bakeEnv(); }
   const l = line(), k = TYPES[S.id], n = Math.max(mood.night.value, S.tun || 0);
   sky.position.set(camera.position.x, 0, camera.position.z);
-  l.at(S.s - (S.fahrt ? 26 : 8), off(), 0, a); if (S.cam === 3) l.at(S.s - 60, off(), 0, a);
-  { const right = b.set(0, 1, 0).cross(sunDir).normalize(), up = v1.copy(sunDir).cross(right), q = 180 / 2048, x = a.dot(right), y = a.dot(up); a.addScaledVector(right, Math.round(x / q) * q - x).addScaledVector(up, Math.round(y / q) * q - y); } // Schatten flimmern nicht
+  l.at(S.s - (S.fahrt ? 26 : 8), off(), 0, a); if (S.fahrt && S.cam === 3) l.at(S.s - 60, off(), 0, a);
+  { const right = b.set(0, 1, 0).cross(sunDir).normalize(), up = v1.copy(sunDir).cross(right), q = 180 / sun.shadow.mapSize.x, x = a.dot(right), y = a.dot(up); a.addScaledVector(right, Math.round(x / q) * q - x).addScaledVector(up, Math.round(y / q) * q - y); } // Schatten flimmern nicht
   sun.target.position.copy(a); sun.position.copy(a).addScaledVector(sunDir, 260);
   const head = T0().cars[0]; head.updateMatrixWorld();
-  beams.forEach((g, i) => { T0().lampPos(i, g.position); g.material.opacity = S.cam === 1 ? 0 : 0.12 + n * 0.5; g.scale.setScalar(0.55 + n * 0.55); });
-  head.localToWorld(spot.position.set(0, 2, k.len / 2 + 0.6)); l.at(S.s + 34, off(), -0.4, spot.target.position); spot.intensity = n * 300;
-  flakes.visible = mood.snow.value > 0.3 && !(S.tun > 0.5);
+  beams.forEach((g, i) => { T0().lampPos(i, g.position); g.material.opacity = S.fahrt && (S.cam === 1 || S.cam === 4) ? 0 : 0.1 + n * 0.38; g.scale.setScalar(0.55 + n * 0.55); });
+  head.localToWorld(spot.position.set(0, 2, k.len / 2 + 0.6)); l.at(S.s + 34, off(), -0.4, spot.target.position); spot.intensity = n * 245;
+  flakes.material.opacity = mood.snow.value * (1 - S.tun); flakes.visible = flakes.material.opacity > 0.03;
   if (flakes.visible) { const p = flakes.geometry.attributes.position, c = camera.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * 5.5, x = p.getX(i) + Math.sin(S.t + i) * dt * 0.9, z = p.getZ(i); x = c.x - 35 + mod(x - c.x + 35, 70); y = c.y - 35 + mod(y - c.y + 35, 70); z = c.z - 35 + mod(z - c.z + 35, 70); p.setXYZ(i, x, y, z); } p.needsUpdate = true; }
-  if (party > 0) { const q = Math.floor(party * 1.6); party -= dt; if (Math.floor(party * 1.6) !== q) { l.at(S.s - 25 + Math.random() * 40, -30 - Math.random() * 30, 34 + Math.random() * 18, a); firework(a); } }
+  if (party > 0 && S.door === 'zu' && S.open === 0) { const q = Math.floor(party * 1.6); party -= dt; if (Math.floor(party * 1.6) !== q) { l.at(S.s + (S.cam === 4 ? 44 : -24) + Math.random() * 20, (S.cam === 4 ? -13 : -25) + Math.random() * 26 - 13, 11 + Math.random() * 10, a); firework(a); } }
   { const p = sparks.g.attributes.position; let any = false; for (let i = 0; i < sparks.n; i++) if (sparks.life[i] > 0) { any = true; sparks.life[i] -= dt; const v = sparks.vel[i]; v.y -= 7 * dt; v.multiplyScalar(1 - 0.9 * dt); if (sparks.life[i] <= 0) p.setXYZ(i, 0, -999, 0); else p.setXYZ(i, p.getX(i) + v.x * dt, p.getY(i) + v.y * dt, p.getZ(i) + v.z * dt); } if (any) p.needsUpdate = true; sparks.p.visible = any; }
   if (S.fahrt) hud();
 }
 let last = 0, slow = 0, frames = 0, running = true, raf = 0;
 function loop(t) {
   raf = requestAnimationFrame(loop); if (!running) return;
-  const real = Math.max(0, (t - last) / 1000); last = t; if (real > 0.5) return; // der erste Zeitstempel kann vor dem Ladeende liegen
-  update(Math.min(real, 0.05)); draw();
+  const real = clamp((t - last) / 1000, 0, 0.25); last = t; // der erste Zeitstempel kann vor dem Ladeende liegen
+  update(Math.min(real, 0.06)); draw();
   // zu langsam? Dann schrittweise einfacher zeichnen
-  frames++; slow += real; if (frames >= 70 || slow > 1.8) { const ms = slow / frames * 1000; frames = 0; slow = 0; if (ms > 27) { if (guete === 3) guete = ms > 60 ? 1 : 2; else if (ratio > 1) { ratio = Math.max(1, ratio * 0.8); resize(); } else if (guete > 0) { guete--; if (guete === 1) post.samples(0); } else if (ratio > 0.7) { ratio *= 0.82; resize(); } else sun.castShadow = false; } }
+  frames++; slow += real; if (frames >= 70 || slow > 1.8) { const ms = slow / frames * 1000; frames = 0; slow = 0; if (ms > 35) { if (guete === 3) guete = ms > 60 ? 1 : 2; else if (ratio > 1) { ratio = Math.max(1, ratio * 0.8); resize(); } else if (guete > 0) { guete--; if (guete === 1) post.samples(0); } else if (ratio > 0.7) { ratio *= 0.82; resize(); } else sun.castShadow = false; } }
 }
 
 // ---------- Anzeige ----------
@@ -261,61 +287,67 @@ function hud(force) {
   set('nadel2', 'r', Math.round(lerp(-125, 125, S.lever / 3)), (e, v) => { e.setAttribute('transform', `rotate(${v} 910 900)`); });
   set('anzahl', 't', S.riders, (e, v) => { e.textContent = v; });
   set('halt', 'i', (here ? S.at : st).id, (e, v) => { e.innerHTML = svg(v); });
+  set('stopname', 'n', (here ? S.at : st).name, (e, v) => { e.textContent = v; }); set('karte', 's', here ? 2 : S.roll ? 1 : 0, (e, v) => { e.classList.toggle('arrived', v === 2); e.classList.toggle('braking', v === 1); });
   set('fort', 'w', Math.round(p * 200) / 2, (e, v) => { e.style.width = v + '%'; $('zugpunkt').style.left = 8 + v * 0.92 + '%'; });
   set('karte', 'n', !here && d < (k.line === 'berg' ? 110 : 700), (e, v) => e.classList.toggle('nah', v));
   set('tuer', 'h', !(here && (S.door === 'auf' || S.open === 0)), (e, v) => { e.hidden = v; });
-  set('tuer', 'o', S.door === 'auf', (e, v) => e.classList.toggle('offen', v));
-  set('tipp', 'h', !(S.lever === 0 && S.v === 0 && S.door === 'zu' && (S.idle = (S.idle || 0) + 1) > 20), (e, v) => { e.hidden = v; });
-  if (S.lever) S.idle = 0;
+  set('tuer', 'o', S.door === 'auf', (e, v) => { e.classList.toggle('offen', v); e.setAttribute('aria-label', v ? 'Türen schließen' : 'Türen öffnen'); });
+  set('tipp', 'h', !(S.lever === 0 && S.v === 0 && S.door === 'zu' && S.idle > 2.25), (e, v) => { e.hidden = v; });
 }
-function stamps() { $('stempel').innerHTML = STATIONS.map(s => `<span class="${S.stamps[s.id] ? 'da' : ''}">${svg(s.id)}</span>`).join(''); }
-function lever(n) { n = clamp(n, 0, 3); const h = $('hebel'); h.style.setProperty('--p', n); $('griff').style.setProperty('--p', n); h.setAttribute('aria-valuenow', n); if (n !== S.lever) { S.lever = n; snd.click(); if (n > 0 && S.at && S.v === 0) snd.say('Abfahrt!'); } }
+function stamps() { $('stempel').innerHTML = myStations().map(s => `<span class="${S.stamps[s.id] ? 'da' : ''}">${svg(s.id)}</span>`).join(''); }
+function lever(n) { n = clamp(n, 0, 3); const h = $('hebel'); h.style.setProperty('--p', n); $('griff').style.setProperty('--p', n); h.setAttribute('aria-valuenow', n); h.setAttribute('aria-valuetext', ['Stopp', 'Langsam', 'Mittel', 'Schnell'][n]); if (n !== S.lever) { S.lever = n; snd.click(); if (n > 0 && S.at && S.v === 0) snd.say('Abfahrt!'); } }
 function horn() { snd.start(); snd.horn(TYPES[S.id].horn); S.wave = 1.6; $('hupe').classList.add('an'); setTimeout(() => $('hupe').classList.remove('an'), 220); }
-function frame() { lens(); camera.updateProjectionMatrix(); $('rahmen').className = ['', 'kabine', 'fenster', ''][S.cam]; }
+function frame() { lens(); camera.updateProjectionMatrix(); $('rahmen').className = ['', 'kabine', 'fenster', '', ''][S.cam]; const i = viewOrder.indexOf(S.cam); $('kamera').style.setProperty('--index', i); $('kamera').setAttribute('aria-label', viewNames[S.cam] + ' · Weiter zu ' + viewNames[viewOrder[(i + 1) % 5]]); }
 const WI = ['<circle cx="24" cy="24" r="10"/><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9 9l4 4M35 35l4 4M9 39l4-4M35 13l4-4" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M12 32a12 12 0 0 1 24 0z"/><path d="M4 32h40M10 41h28M24 6v7M7 17l5 4M41 17l-5 4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M31 5a20 20 0 1 0 13 27A17 17 0 0 1 31 5z"/>', '<path d="M24 4v40M6.700 14l34.600 20M41.300 14 6.700 34M17 7l7 6 7-6M17 41l7-6 7 6" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>'];
-function weatherIcon() { $('wetter').innerHTML = `<svg viewBox="0 0 48 48" fill="currentColor">${WI[S.wetter]}</svg>`; }
+function weatherIcon() { $('wetter').innerHTML = `<svg viewBox="0 0 48 48" fill="currentColor">${WI[S.wetter]}</svg>`; $('wetter').setAttribute('aria-label', ['Abend', 'Nacht', 'Schnee', 'Tag'][S.wetter] + ' einschalten'); }
 function soundIcon() { const o = snd.isOn(); $('ton').setAttribute('aria-pressed', o); $('ton').innerHTML = `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18v12h8l12 9V9L14 18z" fill="currentColor"/>${o ? '<path d="M34 17q5 7 0 14M41 11q9 13 0 26"/>' : '<path d="m34 18 11 12M45 18 34 30" stroke="#e2392b"/>'}</svg>`; }
-function setMood(n) { from = MOODS[S.wetter]; S.wetter = n; moodT = 0; weatherIcon(); }
+function setMood(n) {
+  const src = MOODS[S.wetter]; // mitten im Wechsel vom gerade sichtbaren Stand aus weiter
+  if (moodT < 1) from = Object.fromEntries(Object.entries(src).map(([k, v]) => { const o = from[k]; return [k, Array.isArray(v) ? v.map((q, j) => lerp(o[j], q, moodT)) : typeof v === 'number' ? lerp(o, v, moodT) : new T.Color(o).lerp(new T.Color(v), moodT)]; })); else from = src;
+  S.wetter = n; moodT = 0; weatherIcon();
+}
 function menu() { for (const e of $('zuege').children) e.setAttribute('aria-pressed', e.dataset.id === S.id); $('schild').textContent = TYPES[S.id].name; }
 // Bilder fuer die Karten entstehen nach und nach, die aktive Karte zuerst
 const pics = {}; let queue = [];
 function picture(id) { pics[id] = 1; const c = portrait(renderer, id, colors(id), env.texture); [...$('zuege').children].find(e => e.dataset.id === id).replaceChildren(c); }
 function repaintCards(ids) { for (const id of ids) picture(id); resize(); }
-function nextPic() { const id = queue.shift(); if (!id) return; if (!pics[id] && !S.fahrt) { repaintCards([id]); draw(); } setTimeout(nextPic, S.fahrt ? 1500 : 60); }
+function nextPic() { if (S.fahrt || document.hidden) { if (queue.length) setTimeout(nextPic, 1200); return; } const id = queue.shift(); if (!id) return; if (!pics[id] && !S.fahrt) { repaintCards([id]); draw(); } setTimeout(nextPic, S.fahrt ? 1500 : 60); }
 const showCard = smoothly => { const c = [...$('zuege').children].find(e => e.dataset.id === S.id), z = $('zuege'); z.scrollTo({ left: c.offsetLeft - (z.clientWidth - c.offsetWidth) / 2, behavior: smoothly ? 'smooth' : 'auto' }); };
 
 function go(on) {
   S.fahrt = on; $('start').classList.toggle('weg', on); $('start').inert = on; $('hud').hidden = !on; lever(0); S.yaw = S.pitch = 0; S.idle = 0; shift(); frame(); camInit = false;
+  if (!on) { party = 0; drag = null; try { speechSynthesis.cancel(); } catch { /* ohne Sprache */ } }
   if (on) { stamps(); hud(true); snd.jingle(STATIONS.indexOf(S.at)); snd.say('Alle einsteigen!'); }
 }
 
 // ---------- Bedienung ----------
 let drag = null;
 function bind() {
-  const select = id => { if (id === S.id) return; choose(id); camInit = false; showCard(true); };
+  $('leute').addEventListener('animationend', () => $('leute').classList.remove('boarded'));
+  const select = id => { if (id === S.id) return; choose(id); camInit = false; showCard(true); if (!pics[id]) repaintCards([id]); };
   $('zuege').addEventListener('click', e => { const q = e.target.closest('button'); if (q) select(q.dataset.id); });
   const ids = Object.keys(TYPES), go1 = d => select(ids[mod(ids.indexOf(S.id) + d, ids.length)]);
   $('vor').addEventListener('click', () => go1(1)); $('zurueck').addEventListener('click', () => go1(-1));
   $('los').addEventListener('click', () => { snd.start(); go(true); });
-  $('heim').addEventListener('click', () => { snd.click(); go(false); choose(S.id); });
+  $('heim').addEventListener('click', () => { snd.click(); go(false); choose(S.id); showCard(false); });
   $('hupe').addEventListener('pointerdown', horn);
   $('hupe').addEventListener('click', e => { if (e.detail === 0) horn(); });
   $('tuer').addEventListener('click', () => { if (S.v || !S.at) return; S.door === 'auf' ? closeDoors() : openDoors(); });
-  $('kamera').addEventListener('click', () => { snd.click(); S.cam = (S.cam + 1) % 4; S.yaw = S.pitch = 0; camInit = false; frame(); });
+  $('kamera').addEventListener('click', () => { snd.click(); changeView(viewOrder[(viewOrder.indexOf(S.cam) + 1) % 5]); });
   $('wetter').addEventListener('click', () => { snd.click(); setMood((S.wetter + 1) % 4); });
   $('ton').addEventListener('click', () => { snd.start(); snd.mute(snd.isOn()); soundIcon(); });
-  const h = $('hebel'), pull = e => { const r = h.getBoundingClientRect(); lever(Math.floor(clamp((r.bottom - 12 - e.clientY) / (r.height - 24), 0, 0.999) * 4)); };
-  h.addEventListener('pointerdown', e => { snd.start(); try { h.setPointerCapture(e.pointerId); } catch { /* ohne Fang geht es auch */ } h.dataset.on = 1; pull(e); });
-  h.addEventListener('pointermove', e => { if (h.dataset.on) pull(e); });
-  for (const n of ['pointerup', 'pointercancel']) h.addEventListener(n, () => { delete h.dataset.on; });
+  const h = $('hebel'), pull = e => { const r = h.getBoundingClientRect(), q = h.clientTop + parseFloat(getComputedStyle(h).paddingTop); lever(Math.floor(clamp((r.bottom - q - e.clientY) / (r.height - 2 * q), 0, 0.999) * 4)); };
+  h.addEventListener('pointerdown', e => { if (h.dataset.on) return; snd.start(); try { h.setPointerCapture(e.pointerId); } catch { /* ohne Fang geht es auch */ } h.dataset.on = String(e.pointerId); pull(e); });
+  h.addEventListener('pointermove', e => { if (h.dataset.on === String(e.pointerId)) pull(e); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) h.addEventListener(n, e => { if (h.dataset.on === String(e.pointerId)) delete h.dataset.on; });
   const v = $('view');
-  v.addEventListener('pointerdown', e => { if (S.fahrt) { drag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch, id: e.pointerId }; } });
+  v.addEventListener('pointerdown', e => { if (S.fahrt && !drag) { drag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch, id: e.pointerId }; } });
   addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { S.yaw = drag.yaw - (e.clientX - drag.x) * 0.005; S.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.003, -0.35, 0.9); } });
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { drag = null; });
-  addEventListener('keydown', e => { if (!S.fahrt) { if (e.key === 'ArrowRight') go1(1); if (e.key === 'ArrowLeft') go1(-1); return; } const f = { ArrowUp: () => lever(S.lever + 1), ArrowDown: () => lever(S.lever - 1), ' ': horn, t: () => !$('tuer').hidden && $('tuer').click(), k: () => $('kamera').click(), w: () => $('wetter').click() }[e.key]; if (f && !(e.key === ' ' && e.target.tagName === 'BUTTON')) { e.preventDefault(); if (!e.repeat) f(); } });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (drag?.id === e.pointerId) drag = null; });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target === h && ['ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault(); if (!S.fahrt) { if (e.key === 'ArrowRight') go1(1); if (e.key === 'ArrowLeft') go1(-1); return; } if (/^[1-5]$/.test(e.key)) { changeView(viewOrder[+e.key - 1]); return; } const f = { ArrowUp: () => lever(S.lever + 1), ArrowDown: () => lever(S.lever - 1), ' ': horn, t: () => !$('tuer').hidden && $('tuer').click(), k: () => $('kamera').click(), w: () => $('wetter').click() }[e.key]; if (f && !(e.key === ' ' && e.target.tagName === 'BUTTON')) { e.preventDefault(); if (!e.repeat) f(); } });
   addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', () => { running = !document.hidden; last = performance.now(); snd.pause(document.hidden); });
+  addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize); addEventListener('pageshow', () => { last = performance.now(); resize(); });
+  document.addEventListener('visibilitychange', () => { drag = null; delete h.dataset.on; running = !document.hidden; last = performance.now(); snd.pause(document.hidden); });
 }
 async function boot(kept) {
   if (kept?.id && TYPES[kept.id]) { S.id = kept.id; S.stamps = kept.stamps || {}; }
@@ -326,12 +358,15 @@ async function boot(kept) {
   applyMood(MOODS[0], MOODS[0], 1);
   world = await buildWorld(scene, bar);
   applyMood(MOODS[0], MOODS[0], 1); bakeEnv(); choose(S.id); await bar(0.95); update(0.001); await warm();
-  const ids = Object.keys(TYPES), at = ids.indexOf(S.id), first = [-1, 0, 1, 2].map(d => ids[mod(at + d, ids.length)]); repaintCards(first); showCard(); bind(); queue = ids.filter(q => !first.includes(q));
+  const ids = Object.keys(TYPES), at = ids.indexOf(S.id), first = [-1, 0, 1, 2].map(d => ids[mod(at + d, ids.length)]); repaintCards(first); update(0.001); draw(); showCard(); bind(); queue = ids.filter(q => !first.includes(q));
   $('los').disabled = false; $('los').innerHTML = '<svg viewBox="0 0 64 32"><path d="M23 3.500v25q0 4 4 2l22-12q3-2.500 0-5L27 1.500q-4-2-4 2z" fill="#fff"/></svg>';
   last = performance.now(); raf = requestAnimationFrame(loop); setTimeout(nextPic, 400);
   if (kept?.fahrt) { S.s = kept.s; S.at = null; go(true); }
 }
 const hot = window.claude?.hot;
+const view = renderer.domElement;
+view.addEventListener('webglcontextlost', e => { e.preventDefault(); running = false; snd.pause(true); const m = $('fehler'); m.hidden = false; m.innerHTML = '<button onclick="location.reload()">Spiel neu starten ↻</button>'; });
+view.addEventListener('webglcontextrestored', () => location.reload());
 hot?.snapshot?.(() => ({ id: S.id, stamps: S.stamps, fahrt: S.fahrt, s: S.s }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 

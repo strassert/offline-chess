@@ -2,12 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Zugsimulator</title>
-<meta name="description" content="Ein 3D-Zugspiel für kleine Kinder, ganz ohne Lesen. Man sucht einen von zwölf eigenen Schnellzügen oder eine Zahnradbahn aus, fährt mit einem großen Hebel los, hupt, bremst am Bahnhof und öffnet die Türen. Bunte Welt mit Berg, Meer, Stadt, Tunnel, Nacht und Schnee. Train simulator, Eisenbahn-Spiel, Lokführer spielen.">
+<title>Tobias fährt Zug · Shinkansen</title><meta name="theme-color" content="#17306b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tobias fährt Zug">
+<meta name="claude:search" content="Ein 3D-Zugspiel für kleine Kinder, ganz ohne Lesen. Man sucht einen von zwölf Shinkansen oder eine Zahnradbahn aus, fährt mit einem großen Hebel los, hupt, bremst am Bahnhof und öffnet die Türen. Bunte Welt mit Berg, Meer, Stadt, Tunnel, Nacht und Schnee. Train simulator, Eisenbahn-Spiel, Lokführer spielen.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800;900&display=swap">
 <style>
+
 :root{--ink:#17306b;--sign:#ffc928;--paper:#fff;--go:#17a35a;--stop:#e2392b;--cut:#fff;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
@@ -48,8 +49,8 @@ h1{margin:0;font-size:clamp(32px,6.4vmin,52px);line-height:1.05;font-weight:900;
 </style>
 <canvas id="view" aria-label="3D-Ansicht vom Zug"></canvas>
 <main id="start">
-  <h1>Zugsimulator</h1>
-  <div class="wahl">
+  <h1>Tobias fährt Zug</h1>
+  <button id="assist" type="button" aria-pressed="false">Auto-Halt<i aria-hidden="true"></i></button><div class="wahl">
     <div class="reihe"><button class="pfeil" id="zurueck" aria-label="Zug davor"><svg viewBox="0 0 32 48"><path d="M23 7 9 24l14 17" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="zuege" id="zuege"></div><button class="pfeil" id="vor" aria-label="Zug danach"><svg viewBox="0 0 32 48"><path d="m9 7 14 17L9 41" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="unten">
       <p id="schild" aria-live="polite"></p>
@@ -101,9 +102,98 @@ h1{margin:0;font-size:clamp(32px,6.4vmin,52px);line-height:1.05;font-weight:900;
 @media (max-height:460px){.stempel span{width:32px;height:32px;padding:6px}}
 #fehler{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);color:#fff;padding:24px;text-align:center;font-size:20px}
 </style>
-<div id="hud" hidden>
+<style>html,body{overflow:hidden;touch-action:manipulation}
+#view,#hud,#start{height:100dvh}
+#hud{isolation:isolate}
+#hud #viewname{pointer-events:none;top:calc(18px + var(--t));left:50%;transform:translate(-50%,-6px);opacity:0;transition:.24s;color:white;background:#102954dc;padding:8px 16px;border-radius:20px;white-space:nowrap;font-size:16px}
+#viewname.show{opacity:1;transform:translate(-50%,0)}
+#kamera{position:relative;padding:8px 11px 14px}
+#kamera::after{content:"";position:absolute;bottom:6px;left:50%;width:32px;height:4px;transform:translateX(-50%);background:radial-gradient(circle,#9daec6 2px,transparent 2.2px) left center/7px 4px repeat-x;border-radius:8px}
+#kamera::before{content:"";position:absolute;z-index:1;bottom:5px;width:6px;height:6px;border-radius:50%;left:calc(50% - 15.5px + var(--index,0)*7px);background:#f29900}
+#tempo::after{content:" km/h";font-size:.39em;vertical-align:middle;opacity:.88}
+#hud .karte,#hud #leute{pointer-events:none}
+#hud .stempel span:not(.da){color:#17306bc2;background:#ffffffbc;--cut:#fff}
+#hebel[data-on] #griff{transition:none}
+#start.weg{visibility:hidden;transition:opacity .27s,visibility 0s .27s}
+.wahl{border-top-width:6px;background:linear-gradient(165deg,#213f7b,#102658);box-shadow:0 -10px 40px #09204b33}
+.zuege button:not([aria-pressed=true]){background:linear-gradient(#b3daef,#f6fbff)}
+.zuege button[aria-pressed=true]{box-shadow:0 0 0 5px var(--sign),0 6px 12px #0003}
+@media(max-width:850px){#hud #viewname{top:calc(86px + var(--t))}}
+@media(max-width:560px){
+ #hud #viewname{top:calc(135px + var(--t));font-size:14px}
+ #hud .oben{flex-direction:row;right:calc(9px + var(--r));top:calc(10px + var(--t));gap:5px}
+ #hud .klein{width:44px;height:46px;padding:8px}
+ #hud #kamera{padding:6px 8px 13px}
+ #hud .karte{top:calc(10px + var(--t));left:calc(9px + var(--l));right:calc(210px + var(--r));padding:5px 8px;height:47px;gap:8px;border-bottom-width:4px}
+ #hud .halt{width:29px;height:29px;flex-shrink:0}
+ #hud .weg-linie b{width:30px;margin-left:-23px}
+ #hud .stempel{left:calc(10px + var(--l));top:calc(68px + var(--t));gap:4px}
+ .stempel span{width:30px;height:30px;padding:6px}
+ #hupe{width:76px;padding:16px;left:calc(12px + var(--l))}
+ #tuer{width:78px;height:78px;margin-left:-39px}
+ #hebel{width:76px;right:calc(12px + var(--r));height:clamp(198px,37vh,320px)}
+ #tipp{right:calc(5px + var(--r));bottom:calc(27px + var(--b) + clamp(198px,37vh,320px))}
+ #tempo,#leute{bottom:auto;top:calc(68px + var(--t));right:calc(10px + var(--r));font-size:20px;padding:4px 9px}
+ #leute{right:calc(105px + var(--r));font-size:17px}
+}
+@media(max-height:500px){
+ #hud .klein{width:46px;height:46px;border-radius:14px}
+ #hud .oben{gap:6px}
+ #hud .karte{height:46px;padding:4px 10px;border-bottom-width:4px}
+ #hud .halt{height:32px;width:32px}
+ #hud .stempel{top:calc(69px + var(--t));gap:4px}
+ #hud .stempel span{width:28px;height:28px;padding:5px}
+ #hud #viewname{top:calc(65px + var(--t));font-size:13px}
+ #hud #hebel{width:76px;height:clamp(172px,52vh,240px);padding:10px}
+ #hud #hupe,#hud #tuer{width:76px;height:76px;padding:14px}
+ #hud #tuer{margin-left:-38px}
+ #hud #tipp{height:32px;right:calc(9px + var(--r));bottom:calc(23px + var(--b) + clamp(172px,52vh,240px))}
+ #hud #tempo,#hud #leute{font-size:19px;right:calc(104px + var(--r));padding:4px 10px}
+ #hud #leute{bottom:calc(55px + var(--b))}
+ .wahl{padding-top:2px;gap:3px;padding-bottom:calc(10px + var(--b))}
+ .zuege button{height:clamp(56px,20vh,95px);width:clamp(140px,40vh,210px)}
+ #los{height:48px;width:108px;padding:8px}
+ h1{font-size:26px}
+}
+</style><style>#assist{position:absolute;pointer-events:auto;top:calc(16px + var(--t));right:calc(16px + var(--r));display:flex;align-items:center;gap:12px;padding:10px 13px;border-radius:22px;color:white;font-size:16px;background:#102858ed;box-shadow:0 3px 8px #08205230}
+#assist i{width:44px;background:#657ba2;padding:3px;display:block;border-radius:20px;transition:background .18s}
+#assist i:after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:white;transition:transform .18s}
+#assist[aria-pressed=true] i{background:#15b763}
+#assist[aria-pressed=true] i:after{transform:translateX(18px)}
+#stopname{font-size:clamp(15px,2.4vmin,21px);line-height:1.05}
+#hud .karte{padding-left:23px}
+#hud .karte .weg-linie{width:clamp(62px,13vw,162px)}
+#hud .karte .weg-linie b{left:10%}
+#hud .karte.braking{border-bottom-color:#ff8b43}
+#hud .karte.arrived{border-bottom-color:#45df95}
+#hud .karte.arrived .halt{animation:none}
+#hud .karte.arrived .weg-linie i{background:#3cd289}
+#hud #tuer:not(.offen){animation:doorsReady 2s ease-out infinite}
+@keyframes doorsReady{0%,100%{outline:0 solid transparent}15%{outline:5px solid #fff9}70%{outline:14px solid transparent}}
+#leute.boarded{animation:aboard .34s ease-out}
+@keyframes aboard{35%{background:#ffdf77;transform:scale(1.13)}}
+#hud #viewname{max-width:45vw;font-size:clamp(12px,2.4vmin,16px)}
+#zuege button:not(:has(canvas))::before{content:"";display:block;margin:auto;width:20px;height:20px;border-radius:50%;border:5px solid #92b5cf;border-top-color:#17306b;animation:turn 1.2s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(min-width:561px) and (max-width:970px){#hud #viewname{top:calc(84px + var(--t))}}
+@media(max-width:560px){
+ #assist{font-size:13px;padding:7px 10px;top:calc(54px + var(--t));left:calc(14px + var(--l));right:auto;min-height:44px}
+ #hud .karte{padding:5px 8px 5px 16px;gap:5px}
+ #stopname{font-size:14px}
+ #hud .karte .weg-linie{min-width:16px}
+ #hud #leute{right:calc(107px + var(--r))}
+ #hud #tempo{font-size:18px;line-height:23px}
+ #hud #viewname{top:calc(114px + var(--t))}
+}
+@media(max-width:369px){#stopname{display:none}#hud .stempel span{width:23px;height:23px;padding:4px}#hud .stempel{gap:2px}}
+@media(max-height:500px){
+ #assist{font-size:13px;padding:7px 11px;top:calc(9px + var(--t));left:auto;right:calc(12px + var(--r))}
+ #hud #viewname{top:calc(64px + var(--t))}
+}
+@media(max-height:390px){#hud #tipp{display:none}}
+</style><div id="hud" hidden><div id="viewname" role="status"></div>
   <div id="rahmen"><svg viewBox="0 0 1600 1000" preserveAspectRatio="none"><path d="M0 0h1600v1000H0zM150 70q-12 0-18 14L36 690q-4 40 34 40h1460q38 0 34-40L1468 84q-6-14-18-14z" fill="#222c45" fill-rule="evenodd"/><path d="M0 730q800-70 1600 0v270H0z" fill="#2f3b5c"/><path d="M0 745q800-70 1600 0" fill="none" stroke="#4c5c86" stroke-width="10"/><path d="M560 1000v-170q0-34 34-36 206-14 412 0 34 2 34 36v170z" fill="#1b2440"/><g fill="#101830"><circle cx="690" cy="900" r="62"/><circle cx="910" cy="900" r="62"/></g><g fill="none" stroke-width="10" stroke-linecap="round"><path d="M646 930a52 52 0 1 1 88 0" stroke="#3cb35f"/><path d="M866 930a52 52 0 1 1 88 0" stroke="#ffc928"/></g><g stroke="#fff" stroke-width="8" stroke-linecap="round"><path id="nadel" d="M690 900v-42"/><path id="nadel2" d="M910 900v-42"/></g><g><circle cx="800" cy="850" r="13" fill="#17a35a"/><circle cx="800" cy="900" r="13" fill="#ffc928"/><circle cx="800" cy="950" r="13" fill="#e2392b"/></g></svg></div>
-  <div class="karte" id="karte"><div class="weg-linie"><i id="fort"></i><b id="zugpunkt"><svg viewBox="0 0 40 28"><path d="M2 5h20q12 1 16 14 0 4-5 4H2z" fill="currentColor"/><path d="M6 9h4v5H6zm7 0h4v5h-4zm9 0q6 1 9 6h-9z" fill="#17306b"/></svg></b></div><div class="halt" id="halt"></div></div>
+  <div class="karte" id="karte"><div class="weg-linie"><i id="fort"></i><b id="zugpunkt"><svg viewBox="0 0 40 28"><path d="M2 5h20q12 1 16 14 0 4-5 4H2z" fill="currentColor"/><path d="M6 9h4v5H6zm7 0h4v5h-4zm9 0q6 1 9 6h-9z" fill="#17306b"/></svg></b></div><div class="halt" id="halt"></div><span id="stopname"></span></div>
   <div class="stempel" id="stempel"></div>
   <div class="oben">
     <button class="klein" id="kamera" aria-label="Andere Ansicht"><svg viewBox="0 0 48 48" fill="currentColor"><path d="M17 8h14l4 7h7q4 0 4 4v18q0 4-4 4H6q-4 0-4-4V19q0-4 4-4h7z"/><circle cx="24" cy="27" r="9.500" fill="#fff"/><circle cx="24" cy="27" r="5"/></svg></button>

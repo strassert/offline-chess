@@ -143,7 +143,7 @@ export async function buildWorld(scene, step = async () => {}) {
   {
     const piers = [], poles = [], P = V(), n = Math.floor(main.L / 32), caps = [], posts = [];
     for (let i = 0; i < n; i++) {
-      const s = i / n * main.L; main.at(s, 0, 0, P); const t = main.dir(s), r = Math.atan2(t.x, t.z), tun = s > tunnel.a - 14 && s < tunnel.b + 14; if (tun) continue;
+      const s = i / n * main.L; main.at(s, 0, 0, P); const t = main.dir(s), r = Math.atan2(t.x, t.z), tun = s > tunnel.a - 44 && s < tunnel.b + 44; if (tun) continue;
       const gy = Math.min(ground(P.x, P.z), 12) - 3; piers.push({ x: P.x, y: (Y - 3.6 + gy) / 2, z: P.z, r, sy: Y - 3.6 - gy }); caps.push({ x: P.x, y: Y - 3.02, z: P.z, r }); const near = STATIONS.some(q => q.line === 'main' && Math.abs(q.s - s) < 104); if (!near) poles.push({ x: P.x, y: Y, z: P.z, r });
     }
     const pier = new T.CylinderGeometry(1.5, 1.7, 1, 20); pier.scale(1.25, 1, 0.85); inst(pier, snowy(new T.MeshStandardMaterial({ map: conc, color: '#e9e8e4', roughness: 0.86 }), 0.5, { wet: 1 }), piers);
@@ -153,9 +153,9 @@ export async function buildWorld(scene, step = async () => {}) {
     const pole = [], rod = (x1, y1, x2, y2, r, c = '#8c96a3') => { const l = Math.hypot(x2 - x1, y2 - y1); pole.push([new T.CylinderGeometry(r, r, l, 8), c, (x1 + x2) / 2, (y1 + y2) / 2, 0, 0, 0, Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2]); };
     pole.push([new T.CylinderGeometry(0.12, 0.17, 7.9, 14), '#a7b1bd', 0, 3.6, 0], [box(0.6, 0.16, 0.6), '#7f8996', 0, -0.26, 0], [new T.SphereGeometry(0.14, 12, 8), '#a7b1bd', 0, 7.56, 0]);
     for (const s of [-1, 1]) { const g = s * GAUGE; rod(0, 6.8, s * 0.5, 6.78, 0.09, '#8a4326'); rod(s * 0.46, 6.78, g + s * 0.15, 6.75, 0.045); rod(0, 5.7, s * 0.48, 5.82, 0.09, '#8a4326'); rod(s * 0.44, 5.81, g - s * 0.3, 6.73, 0.05); rod(s * 0.82, 6.0, g + s * 0.4, 6.05, 0.035); rod(g + s * 0.3, 6.05, g + s * 0.12, 6.74, 0.022); rod(g - s * 0.75, 6.02, g, 5.64, 0.028, '#c3cad3'); }
-    inst(merge(pole), vc({ roughness: 0.45, metalness: 0.5 }), poles, { layer: 1 });
+    inst(merge(pole), vc({ roughness: 0.45, metalness: 0.5 }), poles, { layer: 2 }); // Ebene 2: in den Ansichten von oben ausgeblendet
     const wireM = new T.LineBasicMaterial({ color: '#66707d' }), seg = main.L / n;
-    for (const o of [GAUGE, -GAUGE]) { const a = [], put = (s, y) => { main.at(s, o, y, P); a.push(P.x, P.y, P.z); }; for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const s0 = (i + k / 6) * seg, s1 = (i + (k + 1) / 6) * seg, sag = q => 6.75 - 0.85 * Math.sin(Math.PI * q); put(s0, 5.62); put(s1, 5.62); put(s0, sag(k / 6)); put(s1, sag((k + 1) / 6)); if (k) { put(s0, 5.62); put(s0, sag(k / 6)); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); const l = new T.LineSegments(g, wireM); l.layers.set(1); scene.add(l); }
+    for (const o of [GAUGE, -GAUGE]) { const a = [], put = (s, y) => { main.at(s, o, y, P); a.push(P.x, P.y, P.z); }; for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const s0 = (i + k / 6) * seg, s1 = (i + (k + 1) / 6) * seg, sag = q => 6.75 - 0.85 * Math.sin(Math.PI * q); put(s0, 5.62); put(s1, 5.62); put(s0, sag(k / 6)); put(s1, sag((k + 1) / 6)); if (k) { put(s0, 5.62); put(s0, sag(k / 6)); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); const l = new T.LineSegments(g, wireM); l.layers.set(2); scene.add(l); }
     // Gelaender auf der Mauer
     for (let s = 0; s < main.L; s += 4) if (!(s > tunnel.a - 34 && s < tunnel.b + 34) && !STATIONS.some(q => q.line === 'main' && Math.abs(q.s - s) < 98)) for (const o of [-1, 1]) { main.at(s, o * (e + 0.14), 1.12, P); posts.push({ x: P.x, y: P.y, z: P.z }); }
     inst(box(0.06, 0.8, 0.06), std('#aab4c0', { metalness: 0.4, roughness: 0.4 }), posts, { cast: false, layer: 1, range: 420 });
@@ -166,13 +166,15 @@ export async function buildWorld(scene, step = async () => {}) {
   {
     const ring = [], outR = [], K = 18, r = 7.2, from = tunnel.a - 30, to = tunnel.b + 30;
     for (let i = 0; i < K; i++) { const a = Math.PI * i / K, b = Math.PI * (i + 1) / K, q = [Math.cos(a) * r, Math.sin(a) * r * 1.05 + 0.2], w = [Math.cos(b) * r, Math.sin(b) * r * 1.05 + 0.2]; ring.push([...q, ...w]); outR.push([-q[0] * 1.13, q[1] * 1.12, -w[0] * 1.13, w[1] * 1.12]); }
-    const seg = tx.tileNoise(61, 6, 4), lin = tx.pixels(64, 256, (u, v) => { const k = 0.4 + 0.2 * seg(u, v) - (v < 0.03 ? 0.18 : 0); return [k, k * 1.01, k * 1.04]; }, { srgb: true });
-    add(sweep(main, ring, { from, to, step: 6, uvLen: 9 }), new T.MeshStandardMaterial({ map: lin, roughness: 0.85, side: T.DoubleSide, envMapIntensity: 0.12, emissive: '#aab4c4', emissiveMap: lin, emissiveIntensity: 0.32 }), false);
+    const seg = tx.tileNoise(61, 6, 4), lin = tx.pixels(64, 256, (u, v) => { const k = 0.315 + 0.085 * seg(u, v) + 0.094 * Math.pow(0.5 - 0.5 * Math.cos(v * 6.283), 3) - (v < 0.022 ? 0.124 : 0); return [k * 0.87, k * 0.975, k * 1.12]; }, { srgb: true });
+    add(sweep(main, ring, { from, to, step: 6, uvLen: 9 }), new T.MeshStandardMaterial({ map: lin, roughness: 0.85, side: T.DoubleSide, envMapIntensity: 0.12, emissive: '#aab4c4', emissiveMap: lin, emissiveIntensity: 0.42 }), false);
     add(sweep(main, [[-7.6, -0.36, -5.7, -0.36], [5.7, -0.36, 7.6, -0.36]], { from, to, step: 6 }), cMat(), false); const out = cMat({ map: conc });
     add(sweep(main, outR, { from, to: tunnel.a + 14, step: 5, uvLen: 4 }), out); add(sweep(main, outR, { from: tunnel.b - 14, to, step: 5, uvLen: 4 }), out);
-    const lamps = []; for (let s = from + 16; s < to - 14; s += 9) for (const o of [-1, 1]) { const p = main.at(s, o * 5.55, 4.75), t = main.dir(s); lamps.push({ x: p.x, y: p.y, z: p.z, r: Math.atan2(t.x, t.z) }); } inst(box(0.28, 0.16, 3.2), new T.MeshBasicMaterial({ color: new T.Color('#ffdf9f').multiplyScalar(2.2) }), lamps, { cast: false });
+    for (const sg of [-1, 1]) for (const [x, y, x2, y2, c] of [[7.08, 0.12, 6.9, 1.48, '#364455'], [6.88, 1.32, 6.87, 1.41, '#7cd5ee'], [6.98, 0.61, 6.96, 0.68, '#96a4b1']]) add(sweep(main, [[x * sg, y, x2 * sg, y2]], { from: from + 0.2, to: to - 0.2, step: 4 }), new T.MeshBasicMaterial({ color: c, side: T.DoubleSide }), false, false);
+    const lamps = []; for (let s = from + 6; s < to - 4; s += 12) for (const o of [-1, 1]) { const p = main.at(s, o * 5.55, 4.75), t = main.dir(s); lamps.push({ x: p.x, y: p.y, z: p.z, r: Math.atan2(t.x, t.z) }); } inst(box(0.31, 0.16, 4.2), new T.MeshBasicMaterial({ color: new T.Color('#fff0ce').multiplyScalar(2.1) }), lamps, { cast: false }); inst(box(0.46, 0.13, 4.65), new T.MeshBasicMaterial({ color: '#293442' }), lamps.map(v => ({ ...v, y: v.y + 0.135 })), { cast: false });
     const face = (shape, s, sg, depth, m) => { const o = add(new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 28 }), m); main.at(s, 0, 0, o.position); o.lookAt(main.at(s + sg * 5)); return o; }, uvm = t => { const q = t.clone(); q.repeat.set(0.16, 0.16); q.needsUpdate = true; return q; }, fm = cMat({ map: uvm(conc) }), wm = cMat({ map: uvm(concJ), color: '#cfc9bb' });
-    for (const [s, sg] of [[from, -1], [to, 1]]) { const sh = new T.Shape(); sh.absarc(0, 0.2, r * 1.2, 0, Math.PI, false); sh.lineTo(-r * 1.2, -3); sh.lineTo(-r, -3); sh.lineTo(-r, 0.2); sh.absarc(0, 0.2, r, Math.PI, 0, true); sh.lineTo(r, -3); sh.lineTo(r * 1.2, -3); const m = face(sh, s, sg, 1.2, fm); m.translateZ(-0.4); m.scale.y = 1.05; }
+    for (const [s, sg] of [[from, -1], [to, 1]]) { const sh = new T.Shape(); sh.absarc(0, 0.2, r * 1.2, 0, Math.PI, false); sh.lineTo(-r * 1.2, -3); sh.lineTo(-r, -3); sh.lineTo(-r, 0.2); sh.absarc(0, 0.2, r, Math.PI, 0, true); sh.lineTo(r, -3); sh.lineTo(r * 1.2, -3); const m = face(sh, s, sg, 1.2, fm); m.translateZ(-0.4); m.scale.y = 1.05;
+      const rim = new T.Shape(); rim.absarc(0, 0.2, 7.61, 0, Math.PI, false); rim.lineTo(-7.61, -0.3); rim.lineTo(-7.39, -0.3); rim.absarc(0, 0.2, 7.39, Math.PI, 0, true); rim.lineTo(7.39, -0.3); rim.lineTo(7.61, -0.3); const band = face(rim, s, sg, 0.12, new T.MeshBasicMaterial({ color: '#e5b147' })); band.translateZ(0.84); band.scale.y = 1.05; }
     for (const [s, sg] of [[tunnel.a - 8, -1], [tunnel.b + 8, 1]]) { const sh = new T.Shape(); sh.moveTo(-28, -14); sh.lineTo(-28, 8); sh.quadraticCurveTo(0, 34, 28, 8); sh.lineTo(28, -14); sh.closePath(); const h = new T.Path(); h.absarc(0, 0.2, r * 1.1, 0, Math.PI, false); h.lineTo(-r * 1.1, -0.35); h.lineTo(r * 1.1, -0.35); sh.holes.push(h); face(sh, s, sg, 2, wm); }
   }
   // Rote Bogenbruecke
@@ -180,6 +182,18 @@ export async function buildWorld(scene, step = async () => {}) {
     const a = main.sOf(610, 590), len = 200, red = std('#c93a2b', { roughness: 0.42, metalness: 0.1 }, 0.6), parts = [];
     for (const o of [-6.5, 6.5]) { const pts = []; for (let i = 0; i <= 40; i++) pts.push(main.at(a + len * i / 40, o, -1 + 31 * Math.sin(Math.PI * i / 40))); add(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 90, 0.72, 10), red); for (let i = 2; i < 39; i += 2) { const h = 31 * Math.sin(Math.PI * i / 40), p = main.at(a + len * i / 40, o, h / 2 - 0.6); parts.push({ x: p.x, y: p.y, z: p.z, sx: 0.16, sz: 0.16, sy: h }); } }
     for (let i = 11; i < 30; i += 3) { const h = 31 * Math.sin(Math.PI * i / 40) - 1, p = main.at(a + len * i / 40, 0, h), t = main.dir(a + len * i / 40); parts.push({ x: p.x, y: p.y, z: p.z, sx: 13, sz: 0.6, sy: 0.6, r: Math.atan2(t.x, t.z) }); } inst(box(1, 1, 1), red, parts);
+  }
+  // Leuchtpfosten entlang der Strecke, Lichterkette auf den Brueckenboegen, Signale vor den Bahnhoefen
+  {
+    const posts = [], caps = [], markers = [], arch = [], platforms = [], signalBoxes = [], greens = [], ambers = [], place = (s, off, h) => { const p = main.at(s, off, h), d = main.dir(s); return { x: p.x, y: p.y, z: p.z, r: Math.atan2(d.x, d.z) }; };
+    const warm = new T.MeshBasicMaterial({ color: '#ffeed6' }), cool = new T.MeshBasicMaterial({ color: '#92ccee' }), iron = new T.MeshStandardMaterial({ color: '#414e63', roughness: 0.72 }), a = main.sOf(610, 590);
+    for (let j = 0; j <= 40; j++) for (const sg of [-1, 1]) arch.push(place(a + 5 * j, 6.5 * sg, -1 + 31 * Math.sin(Math.PI * j / 40) + 0.78));
+    for (let s = 0; s < main.L; s += 42) { if (s > tunnel.a - 55 && s < tunnel.b + 55 || STATIONS.some(q => q.line === 'main' && Math.abs(q.s - s) < 112)) continue; for (const sg of [-1, 1]) { const o = sg * 5.73; posts.push(place(s, o, 1.34)); caps.push(place(s, o, 2.08)); markers.push(place(s, o, 1.89)); } }
+    for (const st of STATIONS.filter(q => q.line === 'main')) for (const sg of [-1, 1]) { for (let j = -80; j < 51; j += 12) platforms.push(place(st.s + j, sg * 6.2, 5.32)); for (const [d, lit] of [[-480, greens], [-233, ambers], [113, greens]]) { const s = st.s + sg * d; signalBoxes.push(place(s, sg * 5.32, 2.4)); lit.push(place(s, sg * 5.32, lit === greens ? 3.92 : 3.37)); } }
+    inst(box(0.15, 1.49, 0.15), iron, posts, { range: 490 }); inst(box(0.32, 0.13, 0.32), iron, caps, { range: 490 }); inst(box(0.23, 0.25, 0.23), cool, markers, { cast: false, range: 650 }); inst(box(0.52, 0.46, 0.54), warm, arch, { cast: false }); inst(box(0.26, 0.1, 3.8), warm, platforms, { cast: false, range: 520 });
+    inst(box(0.19, 3.7, 0.19), iron, signalBoxes, { range: 550 }); inst(box(0.81, 1.47, 0.38), new T.MeshStandardMaterial({ color: '#172436' }), signalBoxes.map(p => ({ ...p, y: p.y + 1.25 })), { range: 550 });
+    for (const [pts, c] of [[greens, '#24fba4'], [ambers, '#ffc135']]) inst(new T.SphereGeometry(0.29, 10, 8), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(1.7) }), pts, { cast: false, range: 550 });
+    W.railLights = n => { warm.color.set('#fff3d4').multiplyScalar(0.7 + n * 1.65); cool.color.set('#b6dcf8').multiplyScalar(0.62 + n * 1.7); };
   }
   await step(0.44);
 
@@ -429,6 +443,6 @@ export async function buildWorld(scene, step = async () => {}) {
     for (const [o, r] of W.near) o.visible = o.boundingSphere.center.distanceToSquared(cam.position) < r * r * W.sicht * W.sicht;
     W.beam.rotation.y = t * 0.6; W.beam.material.opacity = mood.night.value * 0.1; W.beam.visible = mood.night.value > 0.05; if ((ck += dt) > 20) { ck = 0; W.clock(); }
   };
-  W.setNight = n => { W.winMat.emissiveIntensity = n * 1.5; for (const m of W.towers) m.emissiveIntensity = n * 0.8; for (const m of W.halls) m.emissiveIntensity = n * 0.9; W.shopM.emissiveIntensity = n * 1.1; W.ringM.emissiveIntensity = n * 2; };
+  W.setNight = n => { W.railLights(n); W.winMat.emissiveIntensity = n * 1.5; for (const m of W.towers) m.emissiveIntensity = n * 0.8; for (const m of W.halls) m.emissiveIntensity = n * 0.9; W.shopM.emissiveIntensity = n * 1.1; W.ringM.emissiveIntensity = n * 2; };
   return W;
 }

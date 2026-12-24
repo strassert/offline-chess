@@ -27,8 +27,8 @@ const SKY = `
       lit += uSunC * pow(s, 10.) * .5 * (1. - uNight) * (1. - a * .6);
       c = mix(c, lit, a * smoothstep(.015, .16, n.y) * .94);
       if (uNight > .01) {
-        vec3 q = n * 210.; vec3 id = floor(q); float st = step(.9965, fract(sin(dot(id, vec3(127.1, 311.7, 74.7))) * 43758.5453)); float tw = .7 + .3 * sin(uT * 2. + id.x);
-        c += uNight * st * smoothstep(.5, .0, length(fract(q) - .5)) * 2.2 * tw * (1. - a) * smoothstep(.04, .25, n.y);
+        vec3 q = n * 150.; vec3 id = floor(q); float st = step(.994, fract(sin(dot(id, vec3(127.1, 311.7, 74.7))) * 43758.5453)); float tw = .7 + .3 * sin(uT * 2. + id.x);
+        c += uNight * st * (1. - smoothstep(.02, .5, length(fract(q) - .5))) * 2.6 * tw * (1. - a) * smoothstep(.04, .25, n.y);
         vec3 md = normalize(vec3(-.5, .42, -.62)); float m = dot(n, md); c = mix(c, vec3(1.5, 1.45, 1.25) * (.8 + .2 * vn(n.xy * 90.)), smoothstep(.99925, .9994, m) * uNight); c += uNight * vec3(.5, .55, .8) * pow(max(m, 0.), 160.) * .5;
       }
     }

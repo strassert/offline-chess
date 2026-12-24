@@ -1,8 +1,8 @@
-// Zuege: eine eigene Flotte aus zwoelf Baureihen und einer Zahnradbahn. Formen und Lackierungen sind selbst entworfen, jede Baureihe hat genau eine.
+// Zuege: zwoelf Shinkansen-Baureihen und eine Zahnradbahn
 import * as T from './three.js';
 import { lerp, clamp, smooth, merge, box, texture, canvas, snowy, rng } from './util.js';
 
-const BOT = 0.38;
+const BOT = 0.38, TOUCH = navigator.maxTouchPoints > 0;
 // weiche Kurve durch Stuetzpunkte, ohne Ueberschwingen
 const curve = p => {
   const m = p.map((_, i) => { if (!i || i === p.length - 1) { const [a, b] = i ? [p[i - 1], p[i]] : [p[0], p[1]]; return (b[1] - a[1]) / (b[0] - a[0]); } const l = (p[i][1] - p[i - 1][1]) / (p[i][0] - p[i - 1][0]), r = (p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]); return l * r <= 0 ? 0 : 2 * l * r / (l + r); });
@@ -13,18 +13,26 @@ const fast = (name, nose, top, w, o) => ({ name, line: 'main', cars: 6, len: 25,
 
 // glass = [Beginn, Ende, Tiefe], lamp = [Lage an der Nase, Hoehe am Umfang 0 Seite .. 1 oben]
 export const TYPES = {
-  nordlicht: fast('Nordlicht', 13.5, [[0, D], [0.1, 3.56], [0.26, 3.08], [0.42, 2.34], [0.66, 1.66], [0.88, 1.26], [1, 1.08]], [[0, 1], [0.4, 0.95], [0.8, 0.76], [1, 0.6]], { glass: [0.1, 0.33, 0.7], lamp: [0.56, 0.5], own: ['#14495a', '#1f6f7d', '#8fe0c8'], deco: 'polar', dach: '#0e3341', belt: 'rgba(8,20,28,.9)', win: [0.72, 0.74, 1.02] }),
-  bergwald: fast('Bergwald', 15, [[0, D], [0.1, 3.6], [0.24, 3.2], [0.38, 2.42], [0.52, 1.8], [0.75, 1.36], [1, 0.98]], [[0, 1], [0.35, 0.97], [0.75, 0.8], [1, 0.5]], { beak: [[0, 3.6], [0.12, 3.1], [0.26, 2.35], [0.45, 1.75], [0.75, 1.3], [1, 0.95]], dome: [[0, 1.1], [0.2, 0.82], [0.4, 0.5], [0.55, 0.3], [1, 0.2]], glass: [0.12, 0.36, 0.72], lamp: [0.5, 0.3], own: ['#f3f2ec', '#c9cbc6', '#e5b52c'], deco: 'gurt', dach: '#c4c7c6', belt: null, win: [0.62, 0.66, 1.02], ton: '#1f4a37' }),
-  mitternacht: fast('Mitternacht', 9.6, [[0, D], [0.14, 3.52], [0.36, 2.98], [0.62, 2.2], [0.86, 1.5], [1, 1.18]], [[0, 1], [0.5, 0.95], [0.85, 0.8], [1, 0.66]], { glass: [0.12, 0.4, 0.78], lamp: [0.64, 0.34], own: ['#1b2138', '#b9b2a6', '#f0a63a'], deco: 'aufstrich', dach: '#12172a', belt: 'rgba(6,9,18,.92)', win: [1.5, 0.78, 1.72], mid: 0.95 }),
-  bluete: fast('Kirschblüte', 11.5, [[0, D], [0.12, 3.6], [0.28, 3.24], [0.44, 2.5], [0.62, 1.88], [0.84, 1.46], [1, 1.16]], [[0, 1], [0.45, 0.98], [0.85, 0.86], [1, 0.72]], { beak: [[0, 3.62], [0.14, 3.0], [0.3, 2.28], [0.55, 1.78], [0.85, 1.44], [1, 1.14]], dome: [[0, 1.1], [0.25, 0.78], [0.5, 0.48], [1, 0.2]], glass: [0.14, 0.42, 0.76], lamp: [0.62, 0.42], own: ['#f6efe2', '#d98a99', '#6d2f4d'], deco: 'keil', dach: '#d3ccc0', belt: null, win: [0.6, 0.66, 0.98] }),
-  herbst: fast('Herbstwind', 10.5, [[0, D], [0.12, 3.5], [0.34, 2.82], [0.6, 2.02], [0.84, 1.34], [1, 0.94]], [[0, 1], [0.4, 0.92], [0.75, 0.66], [1, 0.36]], { glass: [0.12, 0.38, 0.72], lamp: [0.6, 0.38], own: ['#b9502a', '#f1e6d2', '#4a2a1e'], deco: 'schraeg', dach: '#7d3620', belt: 'rgba(38,20,14,.92)', win: [0.72, 0.74, 1.02], tip: 0.07 }),
-  regenbogen: fast('Regenbogen', 12, [[0, D], [0.1, 3.54], [0.3, 2.96], [0.55, 2.26], [0.8, 1.6], [1, 1.12]], [[0, 1], [0.5, 0.98], [0.88, 0.9], [1, 0.78]], { n: 5.4, glass: [0.12, 0.36, 0.66], lamp: [0.7, 0.36], own: ['#fafaf7', '#e8ebee', '#e2473c'], deco: 'regenbogen', dach: '#d5d9dd', belt: 'rgba(24,28,38,.9)', win: [1.1, 0.76, 1.32] }),
-  abendrot: fast('Abendrot', 14, [[0, D], [0.1, 3.6], [0.22, 3.3], [0.34, 2.6], [0.5, 2.0], [0.75, 1.6], [1, 1.2]], [[0, 1], [0.4, 0.92], [0.8, 0.74], [1, 0.6]], { beak: [[0, 3.6], [0.12, 3.0], [0.24, 2.2], [0.5, 1.94], [0.78, 1.56], [1, 1.18]], dome: [[0, 1.1], [0.2, 0.84], [0.4, 0.5], [1, 0.2]], glass: [0.11, 0.33, 0.74], lamp: [0.46, 0.3], own: ['#2f3136', '#d4d3d0', '#ee6a52'], deco: 'verlauf', dach: '#24262a', belt: 'rgba(12,13,16,.94)', win: [0.72, 0.74, 1.02] }),
-  eisvogel: fast('Eisvogel', 8.4, [[0, D], [0.16, 3.54], [0.42, 2.94], [0.7, 2.06], [0.9, 1.5], [1, 1.24]], [[0, 1], [0.55, 0.96], [0.88, 0.82], [1, 0.7]], { glass: [0.14, 0.46, 0.82], lamp: [0.68, 0.36], own: ['#1d6390', '#e07a37', '#f5f1e6'], deco: 'zweiton', dach: '#164b6d', belt: null, win: [0.66, 0.7, 1.02] }),
-  sonnenfeld: fast('Sonnenfeld', 6.8, [[0, D], [0.2, 3.52], [0.5, 2.92], [0.76, 2.14], [0.93, 1.54], [1, 1.3]], [[0, 1], [0.6, 0.95], [0.9, 0.82], [1, 0.7]], { glass: [0.17, 0.52, 0.86], lamp: [0.72, 0.36], own: ['#f5edd8', '#e8a820', '#6b4423'], deco: 'zweiton', dach: '#cfc7b3', belt: 'rgba(52,34,20,.9)', win: [1.1, 0.76, 1.32], tip: 0.13, mid: 1.05 }),
-  stadt: fast('Stadtsprinter', 5.4, [[0, D], [0.24, 3.56], [0.52, 3.1], [0.78, 2.38], [0.93, 1.78], [1, 1.45]], [[0, 1], [0.6, 0.96], [0.9, 0.84], [1, 0.7]], { glass: [0.2, 0.6, 0.96], lamp: [0.72, 0.34], own: ['#d9dcde', '#aeb4b9', '#e2602a'], deco: 'tueren', dach: '#a9afb4', belt: 'rgba(20,24,32,.92)', win: [1.5, 0.82, 1.72], tuer: '#e2602a', tip: 0.15, mid: 1.2, vmax: 72 }),
-  smaragd: fast('Smaragd', 4.6, [[0, D], [0.3, 3.58], [0.58, 3.22], [0.82, 2.6], [0.95, 2.0], [1, 1.7]], [[0, 1], [0.6, 0.97], [0.9, 0.86], [1, 0.74]], { glass: [0.24, 0.74, 1.05], lamp: [0.8, 0.14], own: ['#079468', '#079468', '#079468'], deco: 'uni', dach: '#079468', rock: '#067351', belt: null, win: [0.72, 0.72, 1.02], tip: 0.17, mid: 1.35, vmax: 72 }),
-  panorama: fast('Panorama', 8.8, [[0, 4.45], [0.16, 4.32], [0.38, 3.72], [0.64, 2.72], [0.86, 1.86], [1, 1.45]], [[0, 1], [0.55, 0.97], [0.88, 0.86], [1, 0.74]], { roof: 4.45, deck: 2, glass: [0.12, 0.38, 0.8], lamp: [0.68, 0.3], own: ['#efe6d3', '#9c4632', '#3a2a26'], deco: 'etage', dach: '#c9bfad', belt: 'rgba(40,26,22,.9)', tip: 0.12, mid: 1.15, vmax: 72 }),
+  // Die Form jeder Nase ist vom Fuehrerstand bis zur Kupplungsklappe in gleichen Abstaenden abgetastet
+  ...(() => {
+    const series = {}, white = '#fafafa', blue = '#103b94';
+    const train = (id, name, kind, nose, heights, widths, own, glass, lamp, { shoulder, ...rest } = {}) => {
+      const points = a => a.map((y, j) => [j / (a.length - 1), y]);
+      series[id] = fast(name, nose, points(heights), points(widths), { kind, glass, lamp, own, belt: null, win: [0.58, 0.65, 1.04], rock: '#606875', ...(shoulder ? { beak: points(shoulder), dome: points([1, 0.76, 0.58, 0.45, 0.36, 0.25]) } : {}), ...rest });
+    };
+    train('nordlicht', 'E5 Hayabusa', 'e5', 15, [D, 3.54, 2.38, 1.77, 1.57, 1.42, 1.29], [1, 0.99, 0.94, 0.87, 0.79, 0.69, 0.50], ['#008a80', '#ecedef', '#ea1466'], [0.145, 0.346, 0.64], [0.106, 0.84], {shoulder:[D, 2.76, 1.97, 1.7, 1.55, 1.4, 1.29], tip:0.085, mid:0.87, big:0.82});
+    train('bergwald', 'N700S', 'n7', 10.7, [D, 3.49, 2.63, 2.09, 1.81, 1.59, 1.4], [1, 0.99, 0.97, 0.94, 0.9, 0.82, 0.62], [white, blue, blue], [0.125, 0.36, 0.64], [0.46, 0.35], {shoulder:[D, 2.94, 2.18, 2, 1.8, 1.59, 1.4], tip:0.125, mid:0.92, n:5});
+    train('mitternacht', 'Serie 500', 'jet', 15, [D, 3.51, 2.87, 2.32, 1.95, 1.56, 1.19], [1, 0.97, 0.89, 0.76, 0.6, 0.43, 0.24], ['#919daa', '#c4ccd4', '#173ba1'], [0.11, 0.34, 0.68], [0.39, 0.42], {shoulder:[D, 3.04, 2.57, 2.24, 1.94, 1.56, 1.19], n:2.55, tip:0.073, mid:0.88, win:[0.64, 0.7, 1.02]});
+    train('bluete', 'E6 Komachi', 'e6', 13, [D, 3.49, 2.46, 1.99, 1.77, 1.52, 1.28], [1, 0.995, 0.98, 0.92, 0.82, 0.66, 0.47], ['#d70928', '#e7e9ed', '#414554'], [0.13, 0.345, 0.62], [0.41, 0.29], {shoulder:[D, 2.85, 2.17, 1.9, 1.76, 1.52, 1.28], half:1.47, tip:0.09});
+    train('herbst', 'E7 Kagayaki', 'e7', 9.1, [D, 3.54, 3.06, 2.38, 1.94, 1.62, 1.38], [1, 0.99, 0.96, 0.93, 0.87, 0.78, 0.62], ['#1450a7', '#f7f4e9', '#b96937'], [0.16, 0.47, 0.77], [0.55, 0.37], {mid:0.92, tip:0.12});
+    train('regenbogen', 'Serie 700', 'duck', 9.2, [D, 3.53, 2.75, 2.08, 1.77, 1.65, 1.49], [1, 1, 0.97, 0.92, 0.89, 0.87, 0.73], [white, blue, blue], [0.14, 0.42, 0.71], [0.52, 0.43], {shoulder:[D, 3.05, 2.26, 1.93, 1.77, 1.65, 1.49], mid:1, tip:0.145, n:5, win:[0.7, 0.69, 1.04]});
+    train('abendrot', 'E2 Hayate', 'e2', 9.5, [D, 3.54, 3.04, 2.39, 1.94, 1.52, 1.25], [1, 0.98, 0.94, 0.86, 0.76, 0.64, 0.48], [white, '#28265e', '#e52977'], [0.135, 0.425, 0.76], [0.54, 0.36], {win:[1.44, 0.72, 1.86], mid:0.89});
+    train('eisvogel', '800 Tsubame', 'kyushu', 9, [D, 3.56, 3.14, 2.52, 1.94, 1.42, 1.05], [1, 0.99, 0.96, 0.91, 0.86, 0.79, 0.64], ['#fffdf5', '#a41122', '#c42429'], [0.14, 0.45, 0.74], [0.59, 0.41], {dach:'#45464b', mid:0.74, tip:0.1});
+    train('sonnenfeld', 'Doctor Yellow', 'test', 9.2, [D, 3.53, 2.75, 2.08, 1.77, 1.65, 1.49], [1, 1, 0.97, 0.92, 0.89, 0.87, 0.73], ['#ffcd00', '#142e7e', '#142e7e'], [0.14, 0.42, 0.71], [0.52, 0.43], {shoulder:[D, 3.05, 2.26, 1.93, 1.77, 1.65, 1.49], mid:1, tip:0.145, n:5, win:[0.66, 0.68, 2.28]});
+    for(const green of [false, true])train(green?'smaragd':'stadt', green?'Serie 200':'Serie 0', 'round', green?5.8:5.5, [D, 3.6, 3.37, 2.88, 2.43, 2.27, 2.23], [1, 0.99, 0.95, 0.87, 0.74, 0.56, 0.4], ['#fff8e6', green?'#037553':'#153c88', '#f1eee1'], [0.21, 0.55, 0.76], [0.785, 0.155], {tip:0.18, mid:1.52, win:[1.4, 0.74, 1.85], big:1.6, n:3.4});
+    train('panorama', 'E4 Max', 'max', 11.6, [4.45, 4.32, 3.49, 2.55, 2.05, 1.77, 1.43], [1, 0.99, 0.95, 0.91, 0.84, 0.75, 0.49], [white, '#1b326b', '#eb6299'], [0.14, 0.39, 0.78], [0.51, 0.36], {roof:4.45, deck:2, shoulder:[4.45, 3.65, 2.79, 2.22, 2.02, 1.77, 1.43], mid:0.98, tip:0.11});
+    return series;
+  })(),
   berg: { name: 'Zahnradbahn', line: 'berg', cars: 2, len: 15, nose: 1.5, half: 1.36, n: 7, vmax: 13, show: 2.2, acc: 2.4, horn: [622, 784], roof: D, tip: 0.1, mid: 2, bogie: 4.6, top: t => lerp(3.6, 3.15, t * t), w: t => 1 - 0.1 * t * t, glass: [0.05, 1.03, 1.5], lamp: [0, 0], own: ['#d8322c', '#fbf4e6', '#1d5c3f'], deco: 'berg' },
 };
 for (const k of Object.values(TYPES)) {
@@ -57,32 +65,29 @@ function shell(k, nose) {
 
 // Lack als Seitenansicht. art: 0 Farbe, 1 Nachtlicht, 2 Glanz (gruen = Rauheit)
 function paint(k, nose, col, art) {
-  const W = art ? 1024 : 2048, H = art ? 128 : 256, YM = k.roof + 0.15, [ca, cb, cc] = col, q = rng(nose ? 5 : 9);
+  const W = art ? 768 : TOUCH ? 1536 : 2048, H = art ? 96 : TOUCH ? 192 : 256, YM = k.roof + 0.15, [ca, cb, cc] = col, q = rng(nose ? 5 : 9);
   return texture(W, H, g => {
     const X = z => (z + k.len / 2) / k.len * W, Y = y => H - y / YM * H, sx = W / k.len, sy = H / YM, z0 = k.len / 2 - k.nose, zt = z => clamp((z - z0) / k.nose), berg = k.berg, h = k.len / 2;
     const rr = (z, y, w, hh, r) => { g.beginPath(); g.roundRect(X(z - w / 2), Y(y + hh / 2), w * sx, hh * sy, r * sy); g.fill(); };
     const line = (f, a = -h, b = h) => { g.beginPath(); g.moveTo(X(a), Y(0)); for (let z = a; z <= b + 0.01; z += 0.1) g.lineTo(X(z), Y(f(z))); g.lineTo(X(b), Y(0)); g.closePath(); g.fill(); };
     const ell = (z, y, a, b, r = 0) => { g.beginPath(); g.ellipse(X(z), Y(y), a * sx, b * sy, r, 0, 6.29); g.fill(); };
     const band = (f, t) => { g.beginPath(); for (let z = -h; z <= h + 0.01; z += 0.1) g.lineTo(X(z), Y(f(z) + t)); for (let z = h; z >= -h - 0.01; z -= 0.1) g.lineTo(X(z), Y(f(z))); g.closePath(); g.fill(); };
-    const fill = c => { g.fillStyle = c; g.fillRect(0, 0, W, H); }, nz = z => nose ? smooth(0, 0.85, zt(z)) : 0;
+    const fill = c => { g.fillStyle = c; g.fillRect(0, 0, W, H); };
     if (art === 1) fill('#000'); else if (art === 2) fill('#005500'); else {
-      fill(ca); const base = z => lerp(1.55, k.mid + 0.06, nz(z));
-      const std = (f = base, t = 0.16) => { g.fillStyle = cb; line(f); g.fillStyle = cc; band(f, t); };
-      ({
-        // jede Baureihe: Grundfarbe ca, zweite Farbe cb, Zierfarbe cc
-        polar: () => { const bar = (a, w, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(X(a), Y(0)); g.lineTo(X(a + w), Y(0)); g.lineTo(X(a + w + 1.7), Y(YM)); g.lineTo(X(a + 1.7), Y(YM)); g.fill(); }; for (const o of nose ? [-h - 0.6] : [-h - 0.6, h - 3.4]) { bar(o, 1.5, cb); bar(o + 1.9, 0.7, '#3f98a0'); bar(o + 3, 0.26, cc); } g.fillStyle = cc; band(z => lerp(1.12, k.mid + 0.1, nz(z)), 0.045); },
-        gurt: () => { g.fillStyle = cb; line(z => lerp(0.98, k.mid - 0.05, nz(z))); g.fillStyle = k.ton; const lo = z => nose ? lerp(1.72, 2.1, smooth(0, 0.16, zt(z))) : 1.72, hi = z => nose ? lerp(2.72, 2.72, zt(z)) : 2.72; g.beginPath(); for (let z = -h; z <= (nose ? z0 + k.nose * 0.2 : h) + 0.01; z += 0.1) g.lineTo(X(z), Y(hi(z))); for (let z = nose ? z0 + k.nose * 0.2 : h; z >= -h - 0.01; z -= 0.1) g.lineTo(X(z), Y(lo(z))); g.fill(); g.fillStyle = cc; band(z => nose && zt(z) > 0.2 ? lerp(1.5, k.mid + 0.16, smooth(0.2, 1, zt(z))) : 1.5, 0.07); if (nose) { g.fillStyle = k.ton; line(z => zt(z) > 0.9 ? k.mid + 0.1 : 0); } },
-        aufstrich: () => { const f = z => lerp(1.2, k.mid - 0.02, nz(z)); g.fillStyle = cb; line(f); g.fillStyle = cc; band(f, 0.06); if (nose) band(z => zt(z) > 0 ? lerp(1.42, 1.62, smooth(0, 0.6, zt(z))) - 0.5 * smooth(0.6, 1, zt(z)) : 1.42, 0.035); else band(() => 1.42, 0.035); },
-        keil: () => { const f = z => nose ? lerp(1.62, k.mid - 0.1, smooth(-2, h, z)) : 1.62; g.fillStyle = cb; line(f); g.fillStyle = cc; band(z => f(z) + 0.05, 0.05); g.fillStyle = '#e9b3ba'; band(z => f(z) - 0.34 * (nose ? 1 - nz(z) : 1), 0.1 * 1); if (nose) { g.fillStyle = cc; line(z => zt(z) > 0.955 ? 3 : 0); } },
-        schraeg: () => { const f = z => lerp(1.34, k.mid + 0.02, nz(z)); g.fillStyle = cb; line(f); g.fillStyle = cc; band(f, 0.09); const bar = (a, w, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(X(a), Y(0)); g.lineTo(X(a + w), Y(0)); g.lineTo(X(a + w - 2), Y(YM)); g.lineTo(X(a - 2), Y(YM)); g.fill(); }; const a = nose ? z0 + 1.2 : h - 0.4; bar(a, 0.42, cb); bar(a + 0.74, 0.24, cb); bar(a + 1.28, 0.12, cb); },
-        regenbogen: () => { g.fillStyle = cb; line(z => lerp(0.92, k.mid - 0.08, nz(z))); ['#e2473c', '#f08a2c', '#f2c230', '#3fa65a', '#2f7fc2', '#6a4aa8'].forEach((c, i) => { g.fillStyle = c; band(z => lerp(1.56, k.mid + 0.3, nz(z)) - i * lerp(0.1, 0.075, nz(z)) + (nose ? 0 : 0.0), 0.075); }); },
-        verlauf: () => { g.fillStyle = cb; line(z => lerp(0.98, k.mid - 0.06, nz(z))); const gr = g.createLinearGradient(0, 0, W, 0); (nose ? [[0, '#f0a452'], [0.5, '#ee6a52'], [1, '#c23b56']] : [[0, '#f0a452'], [0.5, '#ee7f52'], [1, '#f0a452']]).forEach(([a, c]) => gr.addColorStop(a, c)); g.fillStyle = gr; band(z => lerp(1.2, k.mid + 0.12, nz(z)), 0.34); if (nose) line(z => zt(z) > 0.93 ? 3 : 0); },
-        zweiton: () => { const f = z => lerp(1.66, k.mid + 0.2, nz(z)); g.fillStyle = cb; line(f); g.fillStyle = cc; band(f, 0.07); band(z => f(z) - 0.16, 0.03); },
-        tueren: () => { g.fillStyle = cb; line(z => lerp(0.96, k.mid - 0.1, nz(z))); if (nose) { g.fillStyle = cc; line(z => zt(z) > 0.5 ? 4 : 0); g.fillStyle = '#23272f'; line(z => zt(z) > 0.9 ? k.mid + 0.1 : 0); } else { g.fillStyle = cc; g.fillRect(0, 0, 0.5 * sx, H); g.fillRect(X(h - 0.5), 0, 0.5 * sx, H); } },
-        uni: () => {}, // eine Farbe rundum
-        etage: () => { const f = z => lerp(2.36, k.mid + 0.35, nz(z)); g.fillStyle = cb; line(f); g.fillStyle = cc; band(f, 0.08); band(z => f(z) + 0.14, 0.03); },
-        berg: () => { g.fillStyle = cb; line(() => 1.5); g.fillStyle = cc; band(() => 1.5, 0.12); g.fillStyle = '#e9ecef'; g.fillRect(0, 0, W, Y(3.4)); },
-      })[k.deco]();
+      fill(ca);
+      if (!berg) {
+        const kind = k.kind, fade = (z, a, b) => smooth(a, b, nose ? zt(z) : 0);
+        const strip = (c, lo, hi) => { g.fillStyle = c; g.beginPath(); for (let j = 0; j <= 300; j++) { const z = -h + k.len * j / 300; g.lineTo(X(z), Y(hi(z))); } for (let j = 300; j >= 0; j--) { const z = -h + k.len * j / 300; g.lineTo(X(z), Y(lo(z))); } g.closePath(); g.fill(); };
+        const below = (c, f) => strip(c, () => 0, f), stripe = (c, f, w) => strip(c, f, z => f(z) + w);
+        switch (kind) {
+          case 'e5': case 'e2': case 'max': { const f = z => lerp(kind === 'max' ? 2.34 : 1.61, kind === 'max' ? 1.05 : 0.87, fade(z, 0.01, 0.94)); below(cb, f); stripe(cc, f, kind === 'max' ? 0.18 : 0.125); break; }
+          case 'e6': { const f = z => 2.79 - 0.81 * fade(z, 0, 0.32) - 1.12 * fade(z, 0.27, 0.95); below(cb, f); stripe(cc, f, 0.105); break; }
+          case 'jet': { const f = z => 1.69 - 0.79 * fade(z, 0.06, 0.96); below(cb, f); strip(cc, f, z => f(z) + 1.02 * (1 - fade(z, 0.13, 0.69))); stripe(cc, z => f(z) - 0.14, 0.052); break; }
+          case 'e7': { const f = z => 2.84 - 0.74 * fade(z, 0, 0.38) - 1.19 * fade(z, 0.32, 0.94); below(cb, f); stripe(cc, f, 0.19); strip(ca, z => 1.37 - 0.5 * fade(z, 0, 0.72), z => 1.59 - 0.72 * fade(z, 0, 0.72)); strip(cc, z => 1.28 - 0.46 * fade(z, 0, 0.72), z => 1.33 - 0.51 * fade(z, 0, 0.72)); break; }
+          case 'round': below(cb, () => 1.03); strip(cb, z => 1.68 - 0.71 * fade(z, 0.48, 0.86), z => 2.73 - 0.46 * fade(z, 0.48, 0.87)); if (nose) { g.fillStyle = cc; g.fillRect(X(h - 0.76), 0, sx, H); } break;
+          default: { const flat = z => fade(z, 0, kind === 'kyushu' ? 0.88 : 0.51), f = z => 1.29 - 0.48 * flat(z); strip(cb, f, z => f(z) + (kind === 'kyushu' ? 0.115 : 0.26) * (1 - flat(z))); strip(cc, z => f(z) - 0.125, z => f(z) - 0.125 + 0.055 * (1 - flat(z))); if (kind === 'test') strip(cb, () => 1.8, z => 1.8 + 0.92 * (1 - fade(z, 0, 0.19))); }
+        }
+      } else { g.fillStyle = cb; line(() => 1.5); g.fillStyle = cc; band(() => 1.5, 0.12); g.fillStyle = '#e9ecef'; g.fillRect(0, 0, W, Y(3.4)); }
       if (k.dach) { g.fillStyle = k.dach; g.fillRect(0, 0, nose ? X(z0) : W, Y(k.roof - 0.32)); }
       // Schuerze, Dach, Blechstoesse, leichter Schmutz unten
       g.fillStyle = k.rock || '#39414f'; line(z => nose && !berg ? lerp(0.6, 0.42, smooth(0, 0.6, zt(z))) : 0.6);
@@ -124,7 +129,15 @@ const underShade = new T.MeshBasicMaterial({ transparent: true, depthWrite: fals
 const dark = snowy(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.35 }), 0);
 const lampMat = new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff0c4', emissiveIntensity: 2.2, roughness: 0.1 }), housing = new T.MeshPhysicalMaterial({ color: '#10141c', roughness: 0.15, clearcoat: 1 });
 const tailMat = new T.MeshStandardMaterial({ color: '#ff3b30', emissive: '#ff2015', emissiveIntensity: 2 });
-const roomMat = new T.MeshBasicMaterial({ color: '#ffdc9a' });
+// Blick in den Einstieg bei offener Tuer
+const roomMat = new T.MeshBasicMaterial({ map: texture(128, 256, g => {
+  const gr = g.createLinearGradient(0, 0, 0, 256); for (const [a, c] of [[0, '#fff9ce'], [0.77, '#d1b68c'], [0.78, '#928376'], [1, '#485363']]) gr.addColorStop(a, c); g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+  g.fillStyle = '#615c50'; g.fillRect(62, 23, 3, 177);
+  for (const x of [18, 75]) { g.fillStyle = '#23394e'; g.beginPath(); g.roundRect(x, 51, 35, 66, 8); g.fill(); g.fillStyle = '#6a92ab'; g.beginPath(); g.roundRect(x + 3, 54, 29, 60, 6); g.fill(); }
+  g.fillStyle = '#fffceb'; g.fillRect(17, 9, 94, 10);
+  for (const x of [0, 118]) { g.fillStyle = '#35404b'; g.fillRect(x, 0, 10, 256); g.fillStyle = '#f8b334'; g.fillRect(x + 3, 54, 4, 125); }
+  g.fillStyle = '#fbbc28'; g.fillRect(0, 246, 128, 6);
+}) });
 
 function under(k, nose) {
   const parts = [], L = k.len, W = k.half * 1.72, z0 = L / 2 - k.nose, wheel = new T.CylinderGeometry(0.45, 0.45, 0.13, 20), hub = new T.CylinderGeometry(0.16, 0.16, 0.17, 10), spring = new T.CylinderGeometry(0.11, 0.11, 0.34, 8);
@@ -137,8 +150,7 @@ function under(k, nose) {
   // Faltenbalg
   for (let i = 0; i < 4; i++) parts.push([box(k.half * (i % 2 ? 1.72 : 1.6), k.roof - 1.05, 0.13), i % 2 ? '#2b313d' : '#1c212b', 0, (k.roof - 1.05) / 2 + 0.9, (nose ? -1 : 1) * (L / 2 + 0.05 + i * 0.13)]);
   // Dach: Klimageraete, Gitter, Kabelkanal
-  const R = k.roof, y = R + 0.02; for (const z of k.berg ? [-3.5, 2] : nose ? [-7.5] : [-6.5, 6.5]) { parts.push([box(k.half * 1.05, 0.2, 2.9), '#bcc4ce', 0, y, z], [box(k.half * 0.86, 0.04, 2.6), '#6f7986', 0, y + 0.11, z]); for (let i = -2; i <= 2; i++) parts.push([box(k.half * 0.8, 0.03, 0.12), '#49525f', 0, y + 0.14, z + i * 0.45]); }
-  if (!k.berg) parts.push([box(0.16, 0.08, (nose ? z0 : L / 2) + L / 2 - 0.6), '#8d97a4', 0.55, y - 0.02, ((nose ? z0 : L / 2) - L / 2) / 2]);
+  const R = k.roof, y = R + 0.02; for (const z of k.berg ? [-3.5, 2] : k.kind === 'test' ? [-7.5, -4] : []) { parts.push([box(k.half * 1.05, 0.2, 2.9), '#bcc4ce', 0, y, z], [box(k.half * 0.86, 0.04, 2.6), '#6f7986', 0, y + 0.11, z]); for (let i = -2; i <= 2; i++) parts.push([box(k.half * 0.8, 0.03, 0.12), '#49525f', 0, y + 0.14, z + i * 0.45]); }
   const m = new T.Mesh(merge(parts), dark); return m;
 }
 function pantograph(k) {
@@ -148,6 +160,18 @@ function pantograph(k) {
   else p.push(bar(1.7, 4.36, -0.55, 0.42), bar(1.7, 5.04, -0.55, -0.44), bar(1.7, 5.04, -0.55, -0.44, 0.16), [box(1.75, 0.06, 0.1), '#2b3242', 0, 5.42, 0.18], [box(1.75, 0.06, 0.1), '#2b3242', 0, 5.42, 0.42], [box(0.06, 0.05, 0.4), '#ff9a3c', -0.86, 5.4, 0.3], [box(0.06, 0.05, 0.4), '#ff9a3c', 0.86, 5.4, 0.3]);
   if (!k.berg) for (const x of [-1, 1]) p.push([box(0.08, 0.72, 4.4), '#d9dfe6', x * 1.32, 4 + R, -0.4], [box(0.09, 0.08, 4.4), '#8d97a4', x * 1.32, 4.34 + R, -0.4]);
   return new T.Mesh(merge(p), dark);
+}
+
+// Scheinwerfer in die Aussenhaut eingelassen: Achsen aus Laengs- und Umfangsrichtung der Oberflaeche
+function cabLights(to, k, z0, last) {
+  for (const s of [-1, 1]) {
+    const [t, hgt] = k.lamp, f = hgt * Math.PI / 2, at = (tt, ff = f) => { const [x, y] = skin(k, tt, ff, true); return new T.Vector3(x * s, y, z0 + tt * k.nose); }, dt = 0.45 / k.nose, g = new T.Group();
+    const az = at(t + dt).sub(at(t - dt)).normalize(), ax = at(t, f + 0.05).sub(at(t, f - 0.05)).normalize(), ay = new T.Vector3().crossVectors(az, ax).normalize(); if (ay.y < 0) ay.negate(); ax.crossVectors(ay, az).normalize();
+    const h = new T.Mesh(new T.SphereGeometry(1, 22, 14), housing), l = new T.Mesh(new T.SphereGeometry(1, 18, 12), last ? tailMat : lampMat), bg = k.big || 1;
+    h.scale.set(0.17 * bg, 0.05 * bg * bg, 0.5 / Math.sqrt(bg)); l.scale.set(0.095 * bg, 0.05 * bg * bg, 0.27 / Math.sqrt(bg)); l.position.set(0, 0.012 * bg * bg, 0.1 / bg);
+    if (k.kind === 'round') { h.scale.set(0.31, 0.1, 0.32); l.scale.set(0.23, 0.095, 0.23); l.position.set(0, 0.036, 0); }
+    g.add(h, l); g.setRotationFromMatrix(new T.Matrix4().makeBasis(ax, ay, az)); g.position.copy(at(t)).addScaledVector(ay, -0.012); to.add(g);
+  }
 }
 
 // lite: Zug fuer den Gegenverkehr, ohne bewegliche Tueren
@@ -160,12 +184,7 @@ export function buildTrain(id, col, { lite = false } = {}) {
     const m = mats[nose ? 1 : 0], body = new T.Mesh(shells[nose ? 1 : 0], m); inner.add(body, unders[nose ? 1 : 0].clone());
     if (k.berg ? i === 0 : i === 1 || i === 4) { const p = pantograph(k); p.position.z = k.berg ? -4 : 0; inner.add(p); }
     if (nose && k.berg) for (const [x, y] of [[-0.85, 1.05], [0.85, 1.05], [0, 3.22]]) { const r = new T.Mesh(new T.CylinderGeometry(0.21, 0.21, 0.08, 20), housing), l = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 0.12, 18), last ? tailMat : lampMat), z = k.len / 2 + (y > 2 ? 0 : 0.03); r.rotation.x = l.rotation.x = Math.PI / 2; r.position.set(x, y, z - 0.01); l.position.set(x, y, z); inner.add(r, l); }
-    if (nose && !k.berg) for (const s of [-1, 1]) { // Scheinwerfer sitzen auf der Aussenhaut
-      const [t, hgt] = k.lamp, f = hgt * Math.PI / 2, at = (tt, ff = f) => { const [x, y] = skin(k, tt, ff, true); return new T.Vector3(x * s, y, z0 + tt * k.nose); }, dt = 0.45 / k.nose, g = new T.Group();
-      // in die Haut eingelassen: Achsen aus Laengs- und Umfangsrichtung der Oberflaeche
-      const az = at(t + dt).sub(at(t - dt)).normalize(), ax = at(t, f + 0.05).sub(at(t, f - 0.05)).normalize(), ay = new T.Vector3().crossVectors(az, ax).normalize(); if (ay.y < 0) ay.negate(); ax.crossVectors(ay, az).normalize();
-      const h = new T.Mesh(new T.SphereGeometry(1, 22, 14), housing), l = new T.Mesh(new T.SphereGeometry(1, 18, 12), last ? tailMat : lampMat); const bg = k.big || 1; h.scale.set(0.17 * bg, 0.05 * bg * bg, 0.5 / Math.sqrt(bg)); l.scale.set(0.095 * bg, 0.05 * bg * bg, 0.27 / Math.sqrt(bg)); l.position.set(0, 0.012 * bg * bg, 0.1 / bg); g.add(h, l); g.setRotationFromMatrix(new T.Matrix4().makeBasis(ax, ay, az)); g.position.copy(at(t)).addScaledVector(ay, -0.012); inner.add(g);
-    }
+    if (nose && !k.berg) cabLights(inner, k, z0, last);
     if (!lite) for (const z of nose ? k.ends : k.mids) for (const side of [-1, 1]) {
       const room = new T.Mesh(new T.PlaneGeometry(1, 1.96), roomMat), leaf = new T.Mesh(new T.PlaneGeometry(1.04, 2), m), uv = leaf.geometry.attributes.uv, x = k.half + 0.015;
       for (let v = 0; v < uv.count; v++) uv.setXY(v, (z + (uv.getX(v) - 0.5) * (side > 0 ? -1 : 1) * 1.04 + k.len / 2) / k.len, (1.08 + uv.getY(v) * 2) / (k.roof + 0.15));
@@ -182,7 +201,7 @@ export function buildTrain(id, col, { lite = false } = {}) {
     setDoors(o) { for (const d of doors) { d.room.visible = o > 0.01; d.leaf.position.z = d.z + d.dir * o * 1.02; } },
     setGlow(n) { for (const m of mats) m.emissiveIntensity = n; },
     lampPos(i, out) { const f = k.lamp[1] * Math.PI / 2, [x, y] = k.berg ? [0.85, 1.05] : skin(k, k.lamp[0] + 0.05, f, true); return cars[0].localToWorld(out.set((i ? 1 : -1) * x, y + 0.04, k.berg ? k.len / 2 + 0.2 : z0 + (k.lamp[0] + 0.06) * k.nose)); },
-    dispose() { shells.forEach(g => g.dispose()); mats.forEach(m => { m.map.dispose(); m.emissiveMap.dispose(); m.roughnessMap.dispose(); m.dispose(); }); root.removeFromParent(); },
+    dispose() { const used = new Set(); root.traverse(o => { if (o.geometry) used.add(o.geometry); }); used.forEach(g => g.dispose()); mats.forEach(m => { m.map.dispose(); m.emissiveMap.dispose(); m.roughnessMap.dispose(); m.dispose(); }); root.removeFromParent(); },
   };
 }
 
@@ -191,8 +210,10 @@ export function portrait(renderer, id, col, env) {
   const k = TYPES[id], berg = k.berg, s = new T.Scene(), cam = new T.PerspectiveCamera(berg ? 15 : 17, 2, 0.1, 300), z = k.len / 2, col1 = [paint(k, true, col, 0), paint(k, false, col, 0)];
   s.environment = env; s.environmentIntensity = 0.7; s.add(new T.HemisphereLight('#ffffff', '#9fb4d0', 1)); const l = new T.DirectionalLight('#fff', 2.6); l.position.set(12, 18, 16); s.add(l);
   [true, false].forEach((n, i) => { const c = new T.Group(); c.position.z = -i * (k.len + 0.55); c.add(new T.Mesh(shell(k, n), new T.MeshPhysicalMaterial({ map: col1[i], roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 })), under(k, n)); s.add(c); });
-  if (!berg) for (const q of [-1, 1]) { const f = k.lamp[1] * Math.PI / 2, [x, y] = skin(k, k.lamp[0], f, true), o = new T.Mesh(new T.SphereGeometry(1, 12, 8), lampMat); o.scale.set(0.1, 0.09, 0.42); o.position.set(x * q, y, z - k.nose + k.lamp[0] * k.nose); s.add(o); }
+  if (!berg) cabLights(s, k, z - k.nose, false);
   cam.position.set(berg ? 17 : 19, berg ? 5 : 6, z + (berg ? 19 : 21)); cam.lookAt(0, berg ? 2 : 1.9, z - (berg ? 6.6 : 9.4));
   renderer.setPixelRatio(1); renderer.setSize(560, 280, false); renderer.setRenderTarget(null); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(s, cam);
-  const c = canvas(560, 280, g => g.drawImage(renderer.domElement, 0, 0)); col1.forEach(t => t.dispose()); return c;
+  const c = canvas(560, 280, g => g.drawImage(renderer.domElement, 0, 0)); col1.forEach(t => t.dispose());
+  const shared = [dark, lampMat, housing, tailMat, roomMat, underShade]; s.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (!shared.includes(o.material)) o.material.dispose(); } });
+  return c;
 }

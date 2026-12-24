@@ -1,16 +1,14 @@
 #!/usr/bin/env node
 /*
- * build-zug.js — baut aus `zug-quelle/` die Zugsimulator-Fassung mit den
- * eigenen Zügen, als `zug-quelle/zug.html`.
+ * build-zug.js — baut die Einzeldatei-App `zug.html` („Tobias fährt Zug“) aus `zug-quelle/`.
  *
- * Die `zug.html` im Projektordner ist eine andere Fassung („Tobias fährt Zug“,
- * mit den echten Shinkansen) und wird hiervon absichtlich nicht überschrieben.
- *
- *   node build-zug.js
+ *   node build-zug.js                 # schreibt zug.html neben dieses Skript
+ *   node build-zug.js probe.html      # schreibt woandershin, zum Ausprobieren
  *
  * Holt three.js (3D-Bibliothek, MIT), die Schrift "M PLUS Rounded 1c"
  * (SIL Open Font License 1.1) und esbuild per npm in einen temporären Ordner
  * und bettet alles ein. Die fertige Datei lädt nichts mehr nach.
+ * Liegen die Pakete schon irgendwo, spart ZUG_PAKETE=/pfad/node_modules das Laden.
  *
  * Braucht Node 18+, npm und Internet - nur zum Bauen, nicht zum Spielen.
  */
@@ -29,8 +27,11 @@ function ersetze(text, alt, neu) {
 }
 
 try {
-  fs.writeFileSync(path.join(tmp, "package.json"), '{"private":true}');
-  execSync("npm install --no-audit --no-fund " + PAKETE.join(" "), { cwd: tmp, stdio: "inherit" });
+  if (process.env.ZUG_PAKETE) fs.symlinkSync(path.resolve(process.env.ZUG_PAKETE), path.join(tmp, "node_modules"));
+  else {
+    fs.writeFileSync(path.join(tmp, "package.json"), '{"private":true}');
+    execSync("npm install --no-audit --no-fund " + PAKETE.join(" "), { cwd: tmp, stdio: "inherit" });
+  }
   const mod = path.join(tmp, "node_modules");
 
   // Arbeitskopie, in der three.js aus dem Paket statt aus dem Netz kommt
@@ -57,9 +58,9 @@ try {
   html = ersetze(html, '<script type="module" src="js/main.js"></script>', "<script>\n" + js + "\n</script>");
   if (/(src|href)="https?:/.test(html)) throw new Error("Es wird noch etwas aus dem Netz geladen.");
 
-  const out = path.join(QUELLE, "zug.html");
+  const out = path.resolve(process.argv[2] || path.join(__dirname, "zug.html"));
   fs.writeFileSync(out, html);
-  console.log("✔ zug-quelle/zug.html gebaut:", fs.statSync(out).size, "Bytes");
+  console.log("✔ gebaut:", out, fs.statSync(out).size, "Bytes");
 } catch (e) {
   console.error("✖ Fehler:", e.message); process.exitCode = 1;
 } finally {
