@@ -30,9 +30,9 @@ const SKY = `
     if (n.y > .012) {
       float hz = smoothstep(.012, .1, n.y); vec3 nc = vec3(0.);
       if (nt > .01) {
-        float mw = dot(n, normalize(vec3(.62, .38, -.68))), bd = exp(-mw * mw * 26.), f = fb(n.xz * 5. + n.y * 3.);
+        float mw = dot(n, normalize(vec3(.62, .38, -.68))), bd = exp(-mw * mw * 30.), f = fb(vec2(dot(n, normalize(vec3(.62, -1.8, -.44))), dot(n, normalize(vec3(-.7, 0., -.64)))) * 7. + 5.);
         nc += (stars(n, 210., .988, .3) * .8 + stars(n, 95., .985, .24)) * smoothstep(.04, .22, n.y) + stars(n, 330., .97, .34) * .45 * bd;
-        nc += vec3(.3, .34, .56) * bd * smoothstep(.25, .75, f) * .42 * (1. - .75 * smoothstep(.055, .0, abs(mw + (f - .5) * .16)) );
+        nc += vec3(.3, .34, .56) * bd * smoothstep(.3, .72, f) * .3 * (1. - .75 * smoothstep(.055, .0, abs(mw + (f - .5) * .16)) );
         vec3 md = normalize(vec3(-.5, .42, -.62)); float m = dot(n, md);
         if (m > .985) { vec3 mx = normalize(cross(vec3(0., 1., 0.), md)), my = cross(md, mx); vec2 e = vec2(dot(n, mx), dot(n, my)) / .0385; float rr = length(e), disc = smoothstep(1., .965, rr), sea = smoothstep(.45, .68, fb(e * 1.5 + 4.)), cr = smoothstep(.2, .05, abs(length(fract(e * 2.6 + 2. * vn(e * 3.)) - .5) - .22));
           nc = mix(nc, vec3(1.5, 1.46, 1.3) * (1. - .34 * sea) * (.93 + .1 * cr) * (1. - .28 * rr * rr) * (.94 + .12 * vn(e * 14.)), disc); }

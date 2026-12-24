@@ -37,6 +37,28 @@ export function groundTex() {
   const a = tileNoise(1, 48, 3, 0.6), b = tileNoise(2, 6, 5, 0.55), c = tileNoise(3, 128, 2), d = tileNoise(4, 4, 4), e = tileNoise(5, 10, 3);
   return pixels(512, 512, (u, v) => { const w = b(u + 0.05 * e(u, v), v), r = 1 - Math.abs(b(v, u + 0.08 * d(u, v)) * 2 - 1); return [a(u, v) * 0.7 + c(u, v) * 0.3, clamp(w * 0.55 + r * r * 0.5), c(u, v), d(u, v)]; });
 }
+// Wiese von oben: lauter einzelne Halme, Mittelwert je Farbe genau 0,5 (wird mit der Grundfarbe malgenommen)
+export function blades(n) {
+  const c = canvas(n, n, g => {
+    const q = rng(71); g.fillStyle = '#5a5a5a'; g.fillRect(0, 0, n, n); g.lineCap = 'round';
+    for (let i = 0; i < 9000; i++) {
+      const t = i / 9000, x = q() * n, y = q() * n, a = q() * 6.283, l = n * (0.018 + 0.04 * q()), k = 58 + 120 * t * (0.55 + 0.45 * q()), w = q(), cx = Math.cos(a), cy = Math.sin(a), b = (q() - 0.5) * l * 0.8;
+      g.strokeStyle = `rgb(${k * (w > 0.93 ? 1.3 : 0.9 + 0.2 * q())},${k * 1.02},${k * (w > 0.93 ? 0.7 : 0.75 + 0.4 * q())})`; g.lineWidth = n * (0.0022 + 0.0026 * q());
+      for (const ox of x + l > n ? [0, -n] : x < l ? [0, n] : [0]) for (const oy of y + l > n ? [0, -n] : y < l ? [0, n] : [0]) { g.beginPath(); g.moveTo(x + ox - cx * l * 0.5, y + oy - cy * l * 0.5); g.quadraticCurveTo(x + ox - cy * b, y + oy + cx * b, x + ox + cx * l * 0.5, y + oy + cy * l * 0.5); g.stroke(); }
+    }
+  }), d = c.getContext('2d').getImageData(0, 0, n, n).data, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) m[j] += d[i + j]; const f = m.map(v => 127.5 / (v / (n * n)));
+  let i = 0; return pixels(n, n, () => { const o = [d[i] * f[0] / 255, d[i + 1] * f[1] / 255, d[i + 2] * f[2] / 255]; i += 4; return o; });
+}
+// Fels in Schichten: R Helligkeit, G Risse, BA Neigung der Oberflaeche
+export function strata(n) {
+  const a = tileNoise(81, 4, 4), b = tileNoise(82, 8, 3), c = tileNoise(83, 12, 6, 0.62), q = rng(84), N = 9, hard = Array.from({ length: N }, () => q()), cr = new Float32Array(n * n), lum = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = x / n, v = y / n, w = (v + 0.09 * (a(u, v) - 0.5) + 1) * N, id = Math.floor(w) % N, t = w - Math.floor(w), f = c(u, v), joint = b(u * 2 + id * 0.37, v * 0.5 + id * 0.21);
+    const crack = Math.max(1 - smooth(0.0, 0.055, Math.abs(joint - 0.5)), 0.8 * (1 - smooth(0.01, 0.07, Math.min(t, 1 - t)))) * smooth(0.3, 0.62, a(v, u) * 0.6 + f * 0.5);
+    cr[y * n + x] = crack; lum[y * n + x] = 0.34 * hard[id] + 0.2 * smooth(0, 0.2, t) + 0.62 * f - 0.3 * crack;
+  }
+  let i = 0; const k = n / 90; return pixels(n, n, () => { const x = i % n, y = (i / n) | 0, h = lum[i], g = cr[i]; i++; const nx = -(lum[y * n + (x + 1) % n] - lum[y * n + (x + n - 1) % n]) * k, ny = -(lum[((y + 1) % n) * n + x] - lum[((y + n - 1) % n) * n + x]) * k, l = 1 / Math.hypot(nx, ny, 1); return [clamp(h * 1.05 + 0.08), g, nx * l * 0.5 + 0.5, ny * l * 0.5 + 0.5]; });
+}
 export function concrete(joint = 0) {
   const a = tileNoise(11, 5, 5), b = tileNoise(12, 96, 2), s = tileNoise(13, 24, 2);
   return pixels(256, 256, (u, v) => { let k = 0.72 + 0.16 * a(u, v) + 0.07 * b(u, v) - 0.12 * smooth(0.55, 0.9, s(u, v * 0.12)); if (joint && (v < 0.012 || u < 0.008)) k *= 0.72; return [k, k * 0.985, k * 0.955]; }, { srgb: true });

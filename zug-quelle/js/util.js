@@ -154,7 +154,7 @@ export function snowy(mat, amount = 1, { wind = 0, uv = null, frost = 0, wet = 0
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${wet ? 'diffuseColor.rgb *= mix(vec3(.36, .42, .38), vec3(1.), smoothstep(.12, .5, vWy)); diffuseColor.rgb *= mix(.82, 1., smoothstep(.4, 4., vWy));' : ''}
         vec3 wn = normalize((vec4(vNormal, 0.) * viewMatrix).xyz);
-        ${frost ? `{ float m = smoothstep(${frost === 1 ? '.74, 1.02' : '.55, 1.'}, vColor.r); vec3 base = ${frost === 1 ? 'diffuseColor.rgb * vec3(.5, .72, .78)' : 'vec3(.2, .165, .14) * (.5 + diffuseColor.g)'}; diffuseColor.rgb = mix(diffuseColor.rgb, mix(base, vec3(.84, .9, .97), m * ${frost === 1 ? '.72' : '.8'}), uSnow); }`
+        ${frost ? `{ float m = smoothstep(${frost === 1 ? '.74, 1.02' : '.55, 1.'}, vColor.r); ${frost === 1 ? '' : 'm = max(m * .7, smoothstep(-.25, .5, wn.y + vColor.r * .5 - .35));'} vec3 base = ${frost === 1 ? 'diffuseColor.rgb * vec3(.5, .72, .78)' : 'vec3(.3, .265, .25) * (.6 + diffuseColor.g)'}; diffuseColor.rgb = mix(diffuseColor.rgb, mix(base, vec3(.84, .9, .97), m * ${frost === 1 ? '.78' : '.92'}), uSnow); }`
     : `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .92, 1.), uSnow * smoothstep(.45, .85, wn.y) * ${amount.toFixed(2)});`}`);
   };
   mat.customProgramCacheKey = () => 'snow' + [amount, wind, uv, frost, wet];

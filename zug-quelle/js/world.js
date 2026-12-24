@@ -1,5 +1,6 @@
 // Die Welt: Berg, Meer, Stadt, Dorf, beide Strecken und die Bahnhoefe
 import * as T from './three.js';
+import { details } from './detail.js';
 import { lerp, clamp, smooth, mod, rng, fbm, noise, Line, sweep, merge, box, texture, canvas, snowy, mood } from './util.js';
 import * as tx from './tex.js';
 import { makeSea } from './sky.js';
@@ -37,9 +38,18 @@ export const berg = (() => {
 export const lines = { main, berg };
 const inTunnel = main.p.map(p => natural(p.x, p.z) > Y + 13);
 export const tunnel = (() => { let a = inTunnel.findIndex((v, i) => v && !inTunnel[(i - 1 + main.n) % main.n]), b = a; while (inTunnel[(b + 1) % main.n]) b++; return { a: a / main.n * main.L, b: b / main.n * main.L }; })();
+// Eigene Plaetze fuer die grossen Sehenswuerdigkeiten: dort ist der Boden eben, Baeume und Steine bleiben weg
+export const PLATZ = [
+  { id: 'burg', x: -690, z: -735, r: 46, up: 14, flach: 1 }, { id: 'rad', x: 905, z: 478, r: 56, flach: 1 }, { id: 'hof', x: -880, z: 500, r: 34, flach: 1 }, { id: 'pagode', x: -235, z: 585, r: 17, flach: 1 }, { id: 'muehle', x: 812, z: -640, r: 13, up: 1.5, flach: 1 },
+  { id: 'teich', x: -540, z: 440, r: 24, tief: 1 }, { id: 'fussball', x: -690, z: 395, r: 37 }, { id: 'spiel', x: -640, z: 345, r: 14, flach: 1 }, { id: 'tulpen', x: 735, z: -590, r: 74 }, { id: 'schafe', x: -455, z: -575, r: 44 }, { id: 'pferde', x: 440, z: -575, r: 44 }, { id: 'talstation', x: -400, z: 250, r: 13, flach: 1 }, { id: 'bergstation', x: -118, z: 31, r: 13, flach: 1 },
+].map(p => ({ ...p, h: natural(p.x, p.z) + (p.up || 0) }));
+for (const p of PLATZ) p.wasser = p.h - 0.7;
 export function ground(x, z, m = main.near(x, z), c = berg.near(x, z)) {
   let h = natural(x, z);
+  for (const p of PLATZ) if (p.flach || p.tief) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r * 1.7) h = p.flach ? lerp(p.h, h, smooth(p.r * 0.85, p.r * 1.7, d)) : lerp(p.h - 2.6 * smooth(p.r * 1.05, p.r * 0.55, d), h, smooth(p.r * 1.1, p.r * 1.7, d)); }
   if (m.d < 70) { if (m.s > tunnel.a && m.s < tunnel.b) { if (m.d < 34) h = Math.max(h, Y + 14); } else { const lim = Y - 6; h = Math.min(h, lerp(lim, Math.max(lim, h), smooth(16, 70, m.d))); } }
+  // Hohe Lagen: Grate und Rinnen, nur mit Abstand zu beiden Strecken
+  if (h > 40 && m.d > 90 && c.d > 50) { const k = Math.max(smooth(930, 1150, Math.hypot(x, z)), smooth(-500, -620, z) * smooth(340, 250, Math.abs(x + 20)), smooth(165, 205, h)) * smooth(40, 95, h) * smooth(90, 190, m.d) * smooth(50, 130, c.d); if (k > 0) h += k * (30 * (0.5 - Math.abs(2 * noise(x / 58 + 4, z / 58) - 1)) + 13 * (0.5 - Math.abs(2 * noise(x / 23, z / 23 + 7) - 1))); }
   if (c.d < 36) h = lerp(c.y - 1.1, h, smooth(12, 36, c.d));
   return h;
 }
@@ -98,24 +108,48 @@ export async function buildWorld(scene, step = async () => {}) {
     W.y = (x, z) => { const i = Math.floor(inv(x)), j = Math.floor(inv(z)), a = clamp((x - gx(i)) / (gx(i + 1) - gx(i))), b = clamp((z - gx(j)) / (gx(j + 1) - gx(j))), q = j * n1 + i; return a + b < 1 ? hs[q] + (hs[q + 1] - hs[q]) * a + (hs[q + n1] - hs[q]) * b : hs[q + n1 + 1] + (hs[q + n1] - hs[q + n1 + 1]) * (1 - a) + (hs[q + 1] - hs[q + n1 + 1]) * (1 - b); };
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * n1 + i, b = a + 1, c = a + n1, d = c + 1; for (const t of [[a, c, b], [b, c, d]]) { const lo = Math.min(...t.map(q => hs[q])), hi = Math.max(...t.map(q => hs[q])), md = Math.min(...t.map(q => nearM[q])); if (md < 10 && hi > Y + 7 && lo < Y + 7) continue; idx.push(...t); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('mask', new T.Float32BufferAttribute(mask, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const mat = new T.MeshStandardMaterial({ roughness: 0.96, envMapIntensity: 0.55 }), uG = { value: tx.groundTex() };
+    const mat = new T.MeshStandardMaterial({ roughness: 0.96, envMapIntensity: 0.55 }), uG = { value: tx.groundTex() }, uB = { value: tx.blades(TOUCH ? 512 : 1024) }, uR = { value: tx.strata(TOUCH ? 256 : 512) };
     mat.onBeforeCompile = s => {
-      s.uniforms.uG = uG; s.uniforms.uSnow = mood.snow;
+      Object.assign(s.uniforms, { uG, uB, uR, uSnow: mood.snow });
       s.vertexShader = 'attribute vec3 mask; varying vec3 vW, vWN, vK;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position; vWN = normal; vK = mask;');
-      s.fragmentShader = 'uniform sampler2D uG; uniform float uSnow; varying vec3 vW, vWN, vK; float gH; float gR;\n' + s.fragmentShader
+      s.fragmentShader = (TOUCH ? '' : '#define FEIN\n') + `uniform sampler2D uG, uB, uR; uniform float uSnow; varying vec3 vW, vWN, vK; vec3 gN; float gR;
+        float hs(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        // Felswand: Bild von vorne und von der Seite, dazu die Neigung im Raum
+        vec4 wand(float f, float q, inout vec3 n, float k){ vec4 x = texture2D(uR, vW.zy / f), z = texture2D(uR, vW.xy / f + .37); vec2 i = x.ba * 2. - 1., j = z.ba * 2. - 1.; n += k * mix(vec3(0., i.y, i.x), vec3(j.x, j.y, 0.), q); return mix(x, z, q); }\n` + s.fragmentShader
         .replace('#include <map_fragment>', `
-          vec3 wn = normalize(vWN), an = abs(wn); float dist = length(vViewPosition), slope = 1. - wn.y, nearK = smoothstep(260., 20., dist);
-          vec4 a = texture2D(uG, vW.xz / 5.3), b = texture2D(uG, vW.xz / 37. + .3), c = texture2D(uG, vW.xz / 260. + .7), e = texture2D(uG, vW.xz / 14.7 + .1);
-          float rk = mix(b.g, mix(texture2D(uG, (an.x > an.z ? vW.zy : vW.xy) / 26.).g, texture2D(uG, (an.x > an.z ? vW.zy : vW.xy) / 7.).g, .45), .75);
-          vec3 grass = mix(vec3(.075, .19, .028), vec3(.23, .4, .07), clamp(mix(e.r, a.r, nearK * .7) * .9 + (b.a - .5) * .9, 0., 1.)); { vec4 m5 = texture2D(uG, vW.xz / 61. + .55); grass = mix(grass, vec3(.27, .24, .1), smoothstep(.56, .74, m5.g) * .38 * (1. - smoothstep(700., 200., dist) * .2)); grass *= mix(1., .66 + .68 * a.r, nearK * .75) * (.84 + .3 * e.r); } grass = mix(grass, vec3(.42, .46, .13), smoothstep(.5, .72, c.a) * .5); grass = mix(grass, vec3(.13, .31, .05), smoothstep(.45, .25, c.a) * .4);
-          vec3 wood = mix(vec3(.05, .09, .025), vec3(.16, .15, .06), a.b * .6 + e.g * .4), stone = mix(vec3(.1, .092, .085), vec3(.46, .42, .37), smoothstep(.2, .85, rk)), sand = mix(vec3(.62, .5, .3), vec3(.82, .71, .48), a.b * .5 + e.a * .5), path = mix(vec3(.27, .245, .2), vec3(.37, .335, .275), a.b), snow = mix(vec3(.7, .8, .93), vec3(.93, .95, .97), .45 + .55 * e.a), town = mix(vec3(.33, .34, .34), vec3(.44, .44, .43), a.b * .5 + e.a * .5);
+          vec3 wn = normalize(vWN), an = abs(wn); float dist = length(vViewPosition), slope = 1. - wn.y, nearK = smoothstep(200., 15., dist); gN = vec3(0.);
+          vec4 a = texture2D(uG, vW.xz / 5.3), b = texture2D(uG, vW.xz / 37. + .3), c = texture2D(uG, vW.xz / 260. + .7), e = texture2D(uG, vW.xz / 14.7 + .1), m5 = texture2D(uG, vW.xz / 61. + .55);
+          // Fels: grosse Schichten von weitem, feine aus der Naehe
+          float q = smoothstep(.35, .65, an.z / (an.x + an.z + .0001)); vec3 rn = vec3(0.); vec4 f1 = wand(143., q, rn, .9), f2 = wand(31., q, rn, .8 * smoothstep(900., 200., dist)), f3 = f2;
+          #ifdef FEIN
+          if (dist < 260.) f3 = wand(8.7, 1. - q, rn, .5 * nearK);
+          #endif
+          float rk = f1.r * .42 + mix(f2.r, f3.r, nearK * .45) * .58, crack = max(f1.g * .8, f2.g * .75);
+          vec3 stone = mix(vec3(.1, .092, .088), vec3(.45, .415, .365), smoothstep(.12, .82, rk)); stone *= mix(vec3(1.), mix(vec3(1.1, .98, .82), vec3(.86, .93, 1.03), smoothstep(.3, .7, texture2D(uG, vec2(vW.y / 85. + c.a * .12, .13)).a)), .75);
+          stone *= (1. - .55 * crack) * (.8 + .4 * smoothstep(.25, .6, texture2D(uG, vec2((vW.x + vW.z) / 47., vW.y / 420.)).a));
+          // Gras: Halme aus der Naehe, Flecken und gemaehte Parzellen aus der Ferne
+          vec3 grass = mix(vec3(.075, .19, .03), vec3(.21, .375, .07), clamp(e.a * .55 + (b.a - .5) * .9 + .22, 0., 1.)); grass = mix(grass, vec3(.27, .25, .1), smoothstep(.56, .74, m5.g) * .32); grass = mix(grass, vec3(.4, .45, .13), smoothstep(.5, .72, c.a) * .45); grass = mix(grass, vec3(.12, .29, .05), smoothstep(.45, .25, c.a) * .4);
+          { vec2 pc = mat2(.94, .34, -.34, .94) * vW.xz / vec2(88., 61.); pc.x += .35 * hs(vec2(floor(pc.y), 3.)); vec2 id = floor(pc), fr = fract(pc); float h = hs(id + 7.), pk = smoothstep(.05, .02, slope) * smoothstep(34., 24., vW.y) * smoothstep(5., 8., vW.y + 4. * b.a) * (1. - vK.z), ed = min(min(fr.x, 1. - fr.x) * 88., min(fr.y, 1. - fr.y) * 61.);
+            grass *= 1. + pk * ((h - .5) * .34 + (h > .55 ? .075 * smoothstep(-.35, .35, sin(fr.x * 88. * 1.05)) - .03 : 0.)); grass = mix(grass, vec3(.13, .23, .045), pk * smoothstep(1.3, .4, ed + e.r) * .55); }
+          vec3 bl = texture2D(uB, vW.xz / 4.3).rgb * 2.;
+          #ifdef FEIN
+          bl = mix(bl, texture2D(uB, vW.zx / 11.3 + .37).rgb * 2., .42 * smoothstep(12., 60., dist));
+          #endif
+          vec3 halm = mix(vec3(1.), bl, smoothstep(210., 12., dist)) * mix(vec3(1.), texture2D(uB, vW.zx / 41. + .2).rgb * 2., .6 * smoothstep(900., 200., dist) * smoothstep(50., 170., dist)); grass *= halm;
+          #ifdef FEIN
+          if (dist < 75.) { vec2 g = vW.xz * 1.7, i = floor(g); float h = hs(i), dd = length(fract(g) - vec2(.25 + .5 * fract(h * 91.), .25 + .5 * fract(h * 37.))); grass = mix(grass, fract(h * 13.) > .45 ? vec3(.85, .85, .8) : vec3(.85, .62, .06), step(1. - .32 * smoothstep(.46, .62, m5.a), h) * smoothstep(.09, .05, dd) * smoothstep(75., 40., dist)); }
+          #endif
+          vec3 wood = mix(vec3(.05, .085, .025), vec3(.15, .13, .055), a.b * .5 + e.g * .5) * mix(vec3(1.), bl, nearK * .7), sand = mix(vec3(.62, .5, .3), vec3(.82, .71, .48), a.b * .5 + e.a * .5), path = mix(vec3(.24, .215, .175), vec3(.4, .36, .3), a.b * .7 + .3 * a.r), snow = mix(vec3(.72, .81, .93), vec3(.95, .965, .985), smoothstep(.25, .7, m5.a * .5 + b.a * .5)), town = mix(vec3(.33, .34, .34), vec3(.44, .44, .43), a.b * .5 + e.a * .5);
           float hh = vW.y + (b.a - .5) * 38. + (c.a - .5) * 30.;
-          float wR = max(smoothstep(.17, .3, slope + (b.g - .5) * .2) * smoothstep(16., 40., vW.y), smoothstep(148., 184., hh)), wS = smoothstep(182., 196., hh + (e.a - .5) * 16.) * (1. - smoothstep(.3, .46, slope + (rk - .5) * .3)), wB = 1. - smoothstep(1.6, 4.4, vW.y + (b.a - .5) * 2.4);
+          float wR = max(smoothstep(.19, .29, slope + (b.g - .5) * .16 + (rk - .5) * .12) * smoothstep(16., 40., vW.y), smoothstep(148., 184., hh)), wS = smoothstep(182., 200., hh + (rk - .5) * 26.) * (1. - smoothstep(.3, .44, slope + (rk - .5) * .3 - crack * .06)), wB = 1. - smoothstep(1.6, 4.4, vW.y + (b.a - .5) * 2.4);
+          stone = mix(stone, grass * .8, smoothstep(.5, .32, slope + (rk - .5) * .5) * smoothstep(175., 110., vW.y) * .8); // Gras auf den Absaetzen
           vec3 k = mix(grass, wood, clamp(vK.y * (.55 + e.a * .6), 0., 1.) * .85); k = mix(k, town, vK.z); k = mix(k, stone, wR); k = mix(k, path, clamp(vK.x * 1.2 + (a.b - .5) * vK.x, 0., 1.)); k = mix(k, sand * mix(1., .5, smoothstep(.75, .15, vW.y + (e.a - .5) * .5)), wB); k = mix(k, snow, wS);
-          float ws = uSnow * smoothstep(.34, .13, slope + (rk - .5) * .18) * (1. - wB * .75) * mix(.55, 1., smoothstep(.3, .46, e.a * .6 + b.r * .4)) * (1. - clamp(vK.y, 0., 1.) * .35); k = mix(k, snow, ws);
-          gH = mix(mix(a.r * .22, a.b * .06, max(wB, vK.z)), rk * 1.9, wR * (1. - max(wS, ws) * .7)) * mix(1., .35, ws); gR = mix(.96, .72, max(wS, ws)); diffuseColor.rgb = k;`)
-        .replace('#include <normal_fragment_maps>', `
-          { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); normal = normalize(abs(det) * normal - sign(det) * (dFdx(gH) * r1 + dFdy(gH) * r2) * smoothstep(420., 30., length(vViewPosition))); }`)
+          float ws = uSnow * smoothstep(.36, .16, slope + (rk - .5) * .16 * wR) * (1. - wB * .75) * mix(.72, 1., smoothstep(.3, .5, m5.a * .5 + b.a * .3 + e.a * .2)) * (1. - clamp(vK.y, 0., 1.) * .35), sn = max(wS, ws); k = mix(k, snow * mix(vec3(1.), vec3(.9) + .1 * bl, nearK * .5), ws);
+          #ifdef FEIN
+          if (sn > .3 && dist < 60.) k += sn * step(.9965, hs(floor(vW.xz * 26.) + floor(normalize(vViewPosition).xy * 60.))) * 1.6 * smoothstep(60., 10., dist);
+          #endif
+          gN = rn * wR * (1. - .85 * sn) + vec3(b.a - .5, 0., e.a - .5) * (.16 + .2 * sn) * (1. - wR); gR = mix(.96, .74, sn); diffuseColor.rgb = k;`)
+        .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(normalize(wn + gN), 0.)).xyz);')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;');
     };
     add(g, mat, false);
@@ -323,15 +357,15 @@ export async function buildWorld(scene, step = async () => {}) {
     const an = tx.tileNoise(98, 32, 3), po = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: T.DoubleSide }; add(bandG(kpos, null, kidx), std('#a89f8d', po, 0.75), false); add(bandG(pos, uv, idx), std('#fff', { ...po, polygonOffsetFactor: -4, map: tx.pixels(128, 128, (u, v) => { const k = 0.36 + 0.16 * an(u, v); return [k, k * 0.99, k * 0.97]; }, { srgb: true }) }, 0.35), false);
   }
   // ---------- Pflanzen ----------
-  const free = (x, z, dm, dc) => main.near(x, z, 8).d > dm && berg.near(x, z, 6).d > dc;
+  const free = (x, z, dm, dc, id) => !PLATZ.some(p => p.id !== id && Math.hypot(x - p.x, z - p.z) < p.r + 3) && main.near(x, z, 8).d > dm && berg.near(x, z, 6).d > dc;
   const scatter = (n, pick, dm = 15, dc = 9) => { const out = []; let guard = n * 30; while (out.length < n && guard--) { const p = pick(); if (!p) continue; const [x, z] = p; if (!free(x, z, dm, dc)) continue; const y = W.y(x, z); if (y < 2.4) continue; out.push({ x, y: y - 0.12, z, r: R() * 6.28 }); } return out; };
   // rund zwei Drittel der Baeume in Gruppen, dazwischen freie Wiesen
   const grove = (n, pick, dm, dc) => { const out = []; let guard = n * 8; while (out.length < n && guard--) { const p = pick(); if (!p) continue; const x = R(), m = x < 0.62 ? 4 + Math.floor(R() * 9) : x < 0.84 ? 2 + Math.floor(R() * 2) : 1, rad = 2.6 * Math.sqrt(m) + 1; out.push(...scatter(m, () => { const a = R() * 6.28, q = Math.sqrt(R()) * rad; return [p[0] + Math.cos(a) * q, p[1] + Math.sin(a) * q]; }, dm, dc)); } return out; };
   const ring = (a, b, c = 0) => { const r = a + (b - a) * Math.sqrt(R()), f = R() * 6.283; return [Math.cos(f) * r, c + Math.sin(f) * r]; }, size = (l, a, b, cs) => l.map(q => ({ ...q, k: a + R() * (b - a), c: cs && cs[Math.floor(R() * cs.length)] }));
   // Laubkrone aus Blattkarten, Normalen zeigen von der Mitte weg, unten und innen dunkler
-  const crown = (n, blobs, sz, seed) => {
+  const crown = (n, blobs, sz, seed, lo = 0.4) => {
     const q = rng(seed), pos = [], nor = [], uv = [], co = [], a = V(), b = V(), c = V(), d = V(), o = V(), cy = blobs.reduce((s, x) => s + x[1], 0) / blobs.length;
-    for (let i = 0; i < n; i++) { const [bx, by, bz, br] = blobs[i % blobs.length]; d.set(q() - 0.5, q() - 0.42, q() - 0.5).normalize(); o.set(bx, by, bz).addScaledVector(d, br * (0.62 + 0.4 * q())); c.set(q() - 0.5, q() - 0.5, q() - 0.5).addScaledVector(d, 0.9).normalize(); a.set(q() - 0.5, q() - 0.5, q() - 0.5).cross(c).normalize(); b.crossVectors(c, a); const s = sz * (0.75 + q() * 0.5), sh = clamp(0.5 + 0.42 * (o.y - cy) / 2.6 + 0.16 * d.y, 0.4, 1.05), N = V(o.x, (o.y - cy) * 0.9 + 0.7, o.z).normalize(); for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { pos.push(o.x + a.x * (u - 0.5) * s + b.x * (v - 0.5) * s, o.y + a.y * (u - 0.5) * s + b.y * (v - 0.5) * s, o.z + a.z * (u - 0.5) * s + b.z * (v - 0.5) * s); nor.push(N.x, N.y, N.z); uv.push(u, v); co.push(sh, sh, sh); } }
+    for (let i = 0; i < n; i++) { const [bx, by, bz, br] = blobs[i % blobs.length]; d.set(q() - 0.5, q() - 0.42, q() - 0.5).normalize(); o.set(bx, by, bz).addScaledVector(d, br * (0.62 + 0.4 * q())); c.set(q() - 0.5, q() - 0.5, q() - 0.5).addScaledVector(d, 0.9).normalize(); a.set(q() - 0.5, q() - 0.5, q() - 0.5).cross(c).normalize(); b.crossVectors(c, a); const s = sz * (0.75 + q() * 0.5), sh = clamp(0.5 + 0.42 * (o.y - cy) / 2.6 + 0.16 * d.y, lo, 1.05), N = V(o.x, (o.y - cy) * 0.9 + 0.7, o.z).normalize(); for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { pos.push(o.x + a.x * (u - 0.5) * s + b.x * (v - 0.5) * s, o.y + a.y * (u - 0.5) * s + b.y * (v - 0.5) * s, o.z + a.z * (u - 0.5) * s + b.z * (v - 0.5) * s); nor.push(N.x, N.y, N.z); uv.push(u, v); co.push(sh, sh, sh); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(co, 3)); return g;
   };
   const leafM = (map, wind = 0.012, sn = 2) => snowy(new T.MeshStandardMaterial({ map, alphaTest: 0.42, side: T.DoubleSide, vertexColors: true, roughness: 0.9, envMapIntensity: 0.5 }), 0, { wind, frost: sn });
@@ -344,7 +378,7 @@ export async function buildWorld(scene, step = async () => {}) {
   const pinkM = leafM(pinkT), greenM = leafM(greenT), firM = leafM(tx.needles(), 0.006, 1), bl = [[0, 4.3, 0, 1.9], [1.35, 3.6, 0.5, 1.35], [-1.2, 3.7, -0.6, 1.35], [0.2, 3.5, -1.3, 1.2], [-0.2, 5.4, 0.3, 1.2]];
   { const l = [...size(grove(1150, () => { const [x, z] = ring(215, 600, MZ), r = Math.hypot(x, z - MZ); return noise(x / 90, z / 90) > lerp(0.62, 0.44, smooth(215, 330, r)) && (x < 300 || z > 90 || z < -210) ? [x, z] : null; }, 15, 9), 0.8, 1.7, firs), ...size(grove(430, () => [-20 + (R() - 0.5) * 560, -640 - R() * 480], 30, 9), 0.9, 1.8, firs)].filter(q => offStreet(q.x, q.z, 6)); for (let i = 0; i < 3; i++) plant(l.filter((_, j) => j % 3 === i), firsG[i], firM, trunk(3, 0.3)); }
   inst(new T.DodecahedronGeometry(1.4, 1), snowy(new T.MeshStandardMaterial({ map: conc, roughness: 1, color: '#a39a8e' })), scatter(300, () => ring(70, 330, MZ), 30, 7).map(q => ({ ...q, y: q.y + 0.1, rx: R() * 0.7, sx: 0.5 + R() * R() * 2.6, sy: 0.4 + R() * R() * 1.9, sz: 0.5 + R() * R() * 2.4, c: ['#d8d0c4', '#b9b1a6', '#a59d92'][Math.floor(R() * 3)] })), { range: 700 });
-  const oakC = crown(120, bl, 1.75, 11), oakT = trunk(3.6, 0.34, [[0.5, 3, 0.2, 1.8, 0.2, -0.7], [-0.5, 3, -0.2, 1.7, -0.3, 0.7]]), cherC = crown(110, bl.map(([x, y, z, r]) => [x * 1.15, y * 0.86, z * 1.15, r]), 1.55, 12), cherT = trunk(3, 0.27, [[0.6, 2.4, 0.2, 1.9, 0.2, -0.85], [-0.6, 2.4, -0.2, 1.8, -0.3, 0.85]]);
+  const oakC = crown(120, bl, 1.75, 11), oakT = trunk(3.6, 0.34, [[0.5, 3, 0.2, 1.8, 0.2, -0.7], [-0.5, 3, -0.2, 1.7, -0.3, 0.7]]), cherC = crown(110, bl.map(([x, y, z, r]) => [x * 1.15, y * 0.86, z * 1.15, r]), 1.55, 12, 0.8), cherT = trunk(3, 0.27, [[0.6, 2.4, 0.2, 1.9, 0.2, -0.85], [-0.6, 2.4, -0.2, 1.8, -0.3, 0.85]]);
   const clear = q => offStreet(q.x, q.z, 4.2) && !plots.some(p => p.house && Math.hypot(p.x - q.x, p.z - q.z) < 7.6), gt = (big, cs) => gardens.filter(q => q.big === big && offStreet(q.x, q.z, 3.6)).map(q => ({ ...q, y: W.y(q.x, q.z) - 0.1, r: R() * 6, k: big ? 0.6 + R() * 0.35 : 0.8 + R() * 0.8, c: cs[Math.floor(R() * cs.length)] }));
   plant([...size(grove(520, () => { const [x, z] = ring(600, 1250); return z < 560 && !(x < -600 && Math.abs(z) < 470) && !(x > 640 && Math.abs(z) < 500) ? [x, z] : null; }, 17, 9), 0.85, 1.75, greens), ...gt(true, greens).filter((_, i) => i % 2)].filter(clear), oakC, greenM, oakT, 2.9);
   plant([...size([...scatter(64, () => [848 + R() * 16, (R() - 0.5) * 760], 30), ...grove(90, () => [-640 - R() * 150, (R() - 0.5) * 760], 17, 9), ...scatter(60, () => [560 + R() * 80, -170 + R() * 240], 24, 14), ...grove(70, () => { const s = R() * main.L, p = main.at(s, R() < 0.5 ? 27 : -22); return p.z < 540 ? [p.x, p.z] : null; }, 17, 20)], 0.85, 1.5, ['#ffffff', '#fff0f4', '#ffe3ea']), ...gt(true, ['#ffffff', '#ffeaf0']).filter((_, i) => !(i % 2))].filter(clear), cherC, pinkM, cherT, 2.7);
@@ -416,6 +450,9 @@ export async function buildWorld(scene, step = async () => {}) {
     { const cl = ['#d8412f', '#f5f6f7', '#2b6fb0', '#8a94a0', '#3aa56a']; cl.forEach((c, i) => inst(carG(c, i === 2), carM, W.parked.filter((_, j) => j % 5 === i), { range: 420 })); }
     W.autos = ['#d8412f', '#f2b632', '#2b9bd8', '#f5f6f7', '#3aa56a', '#e8719f', '#394457', '#2b9bd8', '#f2b632', '#f5f6f7', '#d8412f', '#8a94a0', '#f5f6f7', '#3aa56a'].map((c, i) => { const m = add(carG(c, i % 4 === 3), carM); m.layers.set(1); m.userData = { x: 878 + (i % 5) * 62, o: i * 54, d: i % 2 ? 1 : -1 }; return m; });
   }
+  details({ scene, W, R, add, inst, vc, std, soft, folk, shade, plant, size, scatter, greens, oak: [oakC, greenM, oakT], cher: [cherC, pinkM, cherT], free, conc, pave, tiles, main, berg, PLATZ, person });
+  await step(0.82);
+
   // ---------- Kuehe, Boote, Leuchtturm, Ballone, Voegel ----------
   let hullG;
   {
@@ -460,9 +497,10 @@ export async function buildWorld(scene, step = async () => {}) {
     for (const b of W.birds) { const u = b.userData, a = u.a + t * 0.22; b.position.set(u.c.x + Math.cos(a) * u.r, u.c.y + u.y + Math.sin(t * 0.6 + u.a) * 3, u.c.z + Math.sin(a) * u.r * 0.6); b.rotation.y = -a; b.scale.y = Math.sin(t * 7 + u.a * 5) * 1.6; }
     for (const w of W.wavers) { const on = w.o.getWorldPosition(d0.position).distanceToSquared(cam.position) < 40000; w.o.visible = on; if (on) { w.a.rotation.z = -0.55 + Math.sin(t * 7 + w.t) * 0.45; w.a.rotation.x = 0.15; w.o.children[0].position.y = Math.abs(Math.sin(t * 3.5 + w.t)) * 0.05; } }
     { const q = mod(t * 2.2, 600), dn = q < 300; W.tractor.position.set(-908, 4.62, dn ? q - 150 : 450 - q); W.tractor.rotation.y = dn ? 0 : Math.PI; const u = W.ferry.userData, f = mod(t * 5, 1100), g = f < 550 ? f - 90 : 1010 - f; W.ferry.position.copy(u.p).addScaledVector(u.n, Math.max(-62, g)); W.ferry.position.y = Math.sin(t) * 0.08; W.ferry.rotation.y = Math.atan2(u.n.x, u.n.z) + (f < 550 ? 0 : Math.PI); }
-    for (const [o, r] of W.near) o.visible = o.boundingSphere.center.distanceToSquared(cam.position) < r * r * W.sicht * W.sicht;
+    for (const f of W.anim) f(t, dt, mood.night.value);
+    for (const [o, r, c] of W.near) o.visible = (c || o.boundingSphere.center).distanceToSquared(cam.position) < r * r * W.sicht * W.sicht;
     W.beam.rotation.y = t * 0.6; W.beam.material.opacity = mood.night.value * 0.1; W.beam.visible = mood.night.value > 0.05; if ((ck += dt) > 20) { ck = 0; W.clock(); }
   };
-  W.setNight = n => { W.railLights(n); W.winMat.emissiveIntensity = n * 1.5; for (const m of W.towers) m.emissiveIntensity = n * 0.8; for (const m of W.halls) m.emissiveIntensity = n * 0.9; W.shopM.emissiveIntensity = n * 1.1; W.ringM.emissiveIntensity = n * 2; };
+  W.setNight = n => { W.railLights(n); for (const [m, a, b] of W.lichter) m.color.setScalar(lerp(a, b, n)); W.winMat.emissiveIntensity = n * 1.5; for (const m of W.towers) m.emissiveIntensity = n * 0.8; for (const m of W.halls) m.emissiveIntensity = n * 0.9; W.shopM.emissiveIntensity = n * 1.1; W.ringM.emissiveIntensity = n * 2; };
   return W;
 }
