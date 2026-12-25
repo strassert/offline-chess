@@ -192,7 +192,8 @@ function op(&$S, $a, $in, $h, $isAdm) {
     // Zwei Geraete losen gleichzeitig aus: nur die erste Auslosung zaehlt
     if (empty($in['seats']) && is_array($S['meta']) && $m['rev'] !== $S['meta']['rev'] + 1) return 'conflict';
     $S['meta'] = $m; $S['games'] = []; $S['sec'] = [];
-    if (!empty($in['seats'])) { $S['seats'] = array_fill(0, 8, null); $S['votes'] = array_fill(0, 8, null); }
+    if (!empty($in['seats'])) $S['seats'] = array_fill(0, 8, null);
+    if (!empty($in['seats']) || $m['groups'] === null) $S['votes'] = array_fill(0, 8, null);   // neues Turnier: neu abstimmen
     return null;
   }
   if ($a === 'game') {
@@ -327,6 +328,7 @@ $QT = ['ks' => 'k', 'ka' => 'k', 'hs' => 'h', 'ha' => 'h', 'sm' => 's'];
 $QR = ['k' => ['zeit' => 45, 'sieg' => 3, 'n' => 7, 'max' => 12, 'show' => 9], 'h' => ['zeit' => 12, 'n' => 7, 'max' => 15, 'show' => 6],
        's' => ['luege' => 75, 'wahl' => 35, 'n' => 3, 'max' => 5, 'show' => 15]];
 $QANS = null; $QCH = false;
+const BUILD = 'ab62b3dc';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
 function q_da() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-karriere.php') && is_file(__DIR__ . '/party-vergleich.php') && is_file(__DIR__ . '/party-fragen.php'); return $r; }
 function q_daten($n) { static $c = []; if (!isset($c[$n])) $c[$n] = require __DIR__ . '/party-' . $n . '.php'; return $c[$n]; }
 function q_in($a, $b) { return $a + ($b - $a) * mt_rand() / mt_getrandmax(); }
@@ -656,6 +658,18 @@ function sichere_stand($S, $file, $backup) {
   if ($ok && $S['v'] % 10 === 0) @copy($file, $backup);
   return $ok;
 }
+// Wer ist noch da? Jedes Geraet mit Platz frischt alle paar Sekunden seine Datei turnier-da-N.php auf (sie ist leer).
+// Geliefert wird eine Bitmaske der Plaetze, von denen seit ueber 90 Sekunden nichts kam.
+function wer_fehlt($S, $h) {
+  $weg = 0; $now = time();
+  foreach ($S['seats'] as $i => $x) {
+    if ($x === null) continue;
+    $f = __DIR__ . '/turnier-da-' . $i . '.php'; $t = @filemtime($f);
+    if ($h !== '' && $x === $h) { if ($t === false || $now - $t > 8) @touch($f); }
+    elseif ($t !== false && $now - $t > 90 && !is_bot($S, $i)) $weg |= 1 << $i;
+  }
+  return $weg;
+}
 $S = hole_stand($file, $backup);
 $pin = (isset($in['pin']) && is_string($in['pin'])) ? $in['pin'] : '';
 $adm = function ($S) use ($pin) { return $S['admin'] === null || hash_equals($S['admin'], hash('sha256', 'turnier:' . $pin)); };
@@ -691,6 +705,7 @@ if ($a === 'get') {
   if ($QANS !== null) $res['ans'] = $QANS;
   $z = $quiz($S); if ($z !== null) $res['quiz'] = $z;
 }
+$res['weg'] = wer_fehlt($S, $h); $res['b'] = BUILD;
 echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 flock($lock, LOCK_UN);
 fclose($lock);
