@@ -51,10 +51,10 @@ export function blades(n) {
 }
 // Fels in Schichten: R Helligkeit, G Risse, BA Neigung der Oberflaeche
 export function strata(n) {
-  const a = tileNoise(81, 4, 4), b = tileNoise(82, 8, 3), c = tileNoise(83, 12, 6, 0.62), q = rng(84), N = 9, hard = Array.from({ length: N }, () => q()), cr = new Float32Array(n * n), lum = new Float32Array(n * n);
+  const a = tileNoise(81, 4, 4), b = tileNoise(82, 5, 4), c = tileNoise(83, 12, 6, 0.62), f0 = tileNoise(85, 16, 2), q = rng(84), N = 9, hard = Array.from({ length: N }, () => q()), cr = new Float32Array(n * n), lum = new Float32Array(n * n);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = x / n, v = y / n, w = (v + 0.09 * (a(u, v) - 0.5) + 1) * N, id = Math.floor(w) % N, t = w - Math.floor(w), f = c(u, v), joint = b(u * 2 + id * 0.37, v * 0.5 + id * 0.21);
-    const crack = Math.max(1 - smooth(0.0, 0.055, Math.abs(joint - 0.5)), 0.8 * (1 - smooth(0.01, 0.07, Math.min(t, 1 - t)))) * smooth(0.3, 0.62, a(v, u) * 0.6 + f * 0.5);
+    const u = x / n, v = y / n, w = (v + 0.2 * (a(u, v) - 0.5) + 0.03 * (f0(u, v) - 0.5) + 1) * N, id = Math.floor(w) % N, t = w - Math.floor(w), f = c(u, v), joint = b(u * 2 + id * 0.37, v * 0.5 + id * 0.21);
+    const crack = Math.max(0.75 * (1 - smooth(0.0, 0.03, Math.abs(joint - 0.5))) * smooth(0.45, 0.68, a(v + 0.3, u)), 0.7 * (1 - smooth(0.01, 0.07, Math.min(t, 1 - t)))) * smooth(0.34, 0.66, a(v, u) * 0.6 + f * 0.5);
     cr[y * n + x] = crack; lum[y * n + x] = 0.34 * hard[id] + 0.2 * smooth(0, 0.2, t) + 0.62 * f - 0.3 * crack;
   }
   let i = 0; const k = n / 90; return pixels(n, n, () => { const x = i % n, y = (i / n) | 0, h = lum[i], g = cr[i]; i++; const nx = -(lum[y * n + (x + 1) % n] - lum[y * n + (x + n - 1) % n]) * k, ny = -(lum[((y + 1) % n) * n + x] - lum[((y + n - 1) % n) * n + x]) * k, l = 1 / Math.hypot(nx, ny, 1); return [clamp(h * 1.05 + 0.08), g, nx * l * 0.5 + 0.5, ny * l * 0.5 + 0.5]; });
@@ -89,7 +89,7 @@ export const needles = () => blobPaint(256, 256, '#2c5a35', (g, w) => {
   g.strokeStyle = '#4a3a28'; g.lineWidth = 7; g.beginPath(); g.moveTo(w / 2, w); g.lineTo(w / 2, 26); g.stroke();
   for (let i = 0; i < 46; i++) { const y = 250 - i * 5, len = (0.16 + 0.34 * Math.sin(Math.PI * Math.min(1, (250 - y + 40) / 270))) * w; for (const s of [-1, 1]) { g.strokeStyle = ['#35663a', '#437c47', '#559253', '#6ea661'][Math.floor(q() * 4)]; g.lineWidth = 6 + q() * 5; g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + s * len * 0.5, y - 10 - q() * 14, w / 2 + s * len * (0.8 + q() * 0.25), y - 26 - q() * 18); g.stroke(); } }
 });
-export const tuft = () => blobPaint(256, 128, '#7da552', (g, w, h) => {
-  const q = rng(15); g.lineCap = 'round';
-  for (let i = 0; i < 90; i++) { const x = 14 + q() * (w - 28), l = (34 + q() * 80) * (1 - 0.8 * Math.pow(x / w * 2 - 1, 2)), b = (q() - 0.5) * 40; g.strokeStyle = ['#6d9644', '#7da552', '#93b962', '#adcb78'][Math.floor(i / 90 * 4)]; g.lineWidth = 2.5 + q() * 3; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x, h - l * 0.6, x + b, h - l); g.stroke(); }
+export const tuft = (cols = ['#6d9644', '#7da552', '#93b962', '#adcb78'], grund = '#7da552', seed = 15) => blobPaint(256, 128, grund, (g, w, h) => {
+  const q = rng(seed); g.lineCap = 'round';
+  for (let i = 0; i < 90; i++) { const x = 14 + q() * (w - 28), l = (34 + q() * 80) * (1 - 0.8 * Math.pow(x / w * 2 - 1, 2)), b = (q() - 0.5) * 40; g.strokeStyle = cols[Math.floor(i / 90 * 4)]; g.lineWidth = 2.5 + q() * 3; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x, h - l * 0.6, x + b, h - l); g.stroke(); }
 });

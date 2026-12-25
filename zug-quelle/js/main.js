@@ -286,6 +286,7 @@ function hud(force) {
   set('tempo', 't', Math.round(S.v * k.show), (e, v) => { e.textContent = v; });
   set('nadel', 'r', Math.round(lerp(-125, 125, S.v / k.vmax)), (e, v) => { e.setAttribute('transform', `rotate(${v} 690 900)`); });
   set('nadel2', 'r', Math.round(lerp(-125, 125, S.lever / 3)), (e, v) => { e.setAttribute('transform', `rotate(${v} 910 900)`); });
+  set('uhrm', 'r', Math.floor(Date.now() / 60000), e => { const t = new Date(), m = t.getMinutes(); e.setAttribute('transform', `rotate(${m * 6} 522 872)`); $('uhrh').setAttribute('transform', `rotate(${t.getHours() % 12 * 30 + m / 2} 522 872)`); }); // Taschenuhr am Fuehrerstand: echte Uhrzeit
   set('anzahl', 't', S.riders, (e, v) => { e.textContent = v; });
   set('halt', 'i', (here ? S.at : st).id, (e, v) => { e.innerHTML = svg(v); });
   set('stopname', 'n', (here ? S.at : st).name, (e, v) => { e.textContent = v; }); set('karte', 's', here ? 2 : S.roll ? 1 : 0, (e, v) => { e.classList.toggle('arrived', v === 2); e.classList.toggle('braking', v === 1); });
@@ -298,14 +299,14 @@ function hud(force) {
 function stamps() { $('stempel').innerHTML = myStations().map(s => `<span class="${S.stamps[s.id] ? 'da' : ''}">${svg(s.id)}</span>`).join(''); }
 function lever(n) { n = clamp(n, 0, 3); const h = $('hebel'); h.style.setProperty('--p', n); $('griff').style.setProperty('--p', n); h.setAttribute('aria-valuenow', n); h.setAttribute('aria-valuetext', ['Stopp', 'Langsam', 'Mittel', 'Schnell'][n]); if (n !== S.lever) { S.lever = n; snd.click(); if (n > 0 && S.at && S.v === 0) snd.say('Abfahrt!'); } }
 function horn() { snd.start(); snd.horn(TYPES[S.id].horn); S.wave = 1.6; $('hupe').classList.add('an'); setTimeout(() => $('hupe').classList.remove('an'), 220); }
-function frame() { lens(); camera.updateProjectionMatrix(); $('rahmen').className = ['', 'kabine', 'fenster', '', ''][S.cam]; const i = viewOrder.indexOf(S.cam); $('kamera').style.setProperty('--index', i); $('kamera').setAttribute('aria-label', viewNames[S.cam] + ' · Weiter zu ' + viewNames[viewOrder[(i + 1) % 5]]); }
+function frame() { lens(); camera.updateProjectionMatrix(); $('rahmen').className = ['', 'kabine', 'fenster', '', ''][S.cam] + (S.wetter === 2 ? ' nacht' : ''); const i = viewOrder.indexOf(S.cam); $('kamera').style.setProperty('--index', i); $('kamera').setAttribute('aria-label', viewNames[S.cam] + ' · Weiter zu ' + viewNames[viewOrder[(i + 1) % 5]]); }
 const WI = ['<circle cx="24" cy="24" r="10"/><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9 9l4 4M35 35l4 4M9 39l4-4M35 13l4-4" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M12 32a12 12 0 0 1 24 0z"/><path d="M4 32h40M10 41h28M24 6v7M7 17l5 4M41 17l-5 4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M31 5a20 20 0 1 0 13 27A17 17 0 0 1 31 5z"/>', '<path d="M24 4v40M6.700 14l34.600 20M41.300 14 6.700 34M17 7l7 6 7-6M17 41l7-6 7 6" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>'];
 function weatherIcon() { $('wetter').innerHTML = `<svg viewBox="0 0 48 48" fill="currentColor">${WI[S.wetter]}</svg>`; $('wetter').setAttribute('aria-label', ['Abend', 'Nacht', 'Schnee', 'Tag'][S.wetter] + ' einschalten'); }
 function soundIcon() { const o = snd.isOn(); $('ton').setAttribute('aria-pressed', o); $('ton').innerHTML = `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18v12h8l12 9V9L14 18z" fill="currentColor"/>${o ? '<path d="M34 17q5 7 0 14M41 11q9 13 0 26"/>' : '<path d="m34 18 11 12M45 18 34 30" stroke="#e2392b"/>'}</svg>`; }
 function setMood(n) {
   const src = MOODS[S.wetter]; // mitten im Wechsel vom gerade sichtbaren Stand aus weiter
   if (moodT < 1) from = Object.fromEntries(Object.entries(src).map(([k, v]) => { const o = from[k]; return [k, Array.isArray(v) ? v.map((q, j) => lerp(o[j], q, moodT)) : typeof v === 'number' ? lerp(o, v, moodT) : new T.Color(o).lerp(new T.Color(v), moodT)]; })); else from = src;
-  S.wetter = n; moodT = 0; weatherIcon();
+  S.wetter = n; moodT = 0; weatherIcon(); $('rahmen').classList.toggle('nacht', n === 2);
 }
 function menu() { for (const e of $('zuege').children) e.setAttribute('aria-pressed', e.dataset.id === S.id); $('schild').textContent = TYPES[S.id].name; }
 // Bilder fuer die Karten entstehen nach und nach, die aktive Karte zuerst
@@ -372,4 +373,4 @@ hot?.snapshot?.(() => ({ id: S.id, stamps: S.stamps, fahrt: S.fahrt, s: S.s }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 
 // fuer Tests: Zeit von Hand weiterdrehen
-self.zug = { S, scene, camera, renderer, lines, tunnel, STATIONS, gegen, lever, go, choose, setMood, openDoors, nextStation, get lead() { return lead; }, get train() { return zug; }, guete: n => { guete = n; }, pics: () => repaintCards(Object.keys(TYPES)), stop: () => { cancelAnimationFrame(raf); queue = []; }, step: (sec, dt = 1 / 30) => { for (let t = 0; t < sec; t += dt) update(dt); }, draw };
+self.zug = { get W() { return world; }, S, scene, camera, renderer, lines, tunnel, STATIONS, gegen, lever, go, choose, setMood, openDoors, nextStation, get lead() { return lead; }, get train() { return zug; }, guete: n => { guete = n; }, pics: () => repaintCards(Object.keys(TYPES)), stop: () => { cancelAnimationFrame(raf); queue = []; }, step: (sec, dt = 1 / 30) => { for (let t = 0; t < sec; t += dt) update(dt); }, draw };

@@ -226,8 +226,19 @@ function roofParts(k, nose, col) {
   if (k.kind === 'test' && !nose) for (const z of [-2.6, 2.6]) p.push([new T.CylinderGeometry(0.62, 0.7, 0.16, 24), '#d9a800', 0, k.roof + 0.03, z], [new T.SphereGeometry(0.52, 20, 10, 0, 6.29, 0, 1.5708).scale(1, 0.72, 1), '#1d3550', 0, k.roof + 0.09, z], [new T.TorusGeometry(0.53, 0.035, 6, 24), '#e8edf2', 0, k.roof + 0.11, z, Math.PI / 2]); // Beobachtungskuppeln vom Doctor Yellow
   return p;
 }
+// Stirnseite der Zahnradbahn: geteilte Scheibe, Wischer, Kupplung mit Schlaeuchen, Schneepflug, Griffstangen, Spiegel
+function bergFront(k) {
+  const z = k.len / 2 + 0.01, p = [], rohr = (pts, r, c) => p.push([new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => new T.Vector3(...q))), 12, r, 6), c]);
+  p.push([box(0.07, 1.22, 0.05), '#10141c', 0, 2.34, z], [box(2.06, 0.045, 0.05), '#10141c', 0, 1.7, z], [box(2.12, 0.05, 0.06), '#c3cad3', 0, 1.62, z]);
+  for (const s of [-1, 1]) { rohr([[s * 0.92, 1.72, z + 0.03], [s * 0.72, 1.95, z + 0.06], [s * 0.5, 2.22, z + 0.05]], 0.014, '#0c1017'); p.push([box(0.028, 0.86, 0.03), '#0c1017', s * 0.5, 2.24, z + 0.03, 0, 0, s * -0.12], [new T.CylinderGeometry(0.045, 0.045, 0.07, 10), '#59636f', s * 0.92, 1.72, z + 0.02, Math.PI / 2]);
+    rohr([[s * 1.13, 0.95, z - 0.1], [s * 1.15, 1.02, z + 0.07], [s * 1.15, 1.5, z + 0.07], [s * 1.13, 1.57, z - 0.1]], 0.02, '#dfe5ea'); p.push([box(0.34, 0.05, 0.2), '#59636f', s * 1.0, 0.8, z + 0.05], [new T.TorusGeometry(0.2, 0.026, 8, 26), '#c3cad3', s * 0.86, 1.22, z + 0.02], [box(0.05, 0.36, 0.2), '#20252f', s * 1.47, 2.4, z - 0.72], [box(0.16, 0.035, 0.035), '#59636f', s * 1.38, 2.56, z - 0.72], [box(0.26, 0.09, 0.05), '#e2392b', s * 0.86, 0.96, z + 0.02]);
+    rohr([[s * 0.34, 0.86, z], [s * 0.36, 0.66, z + 0.16], [s * 0.3, 0.52, z + 0.2], [s * 0.2, 0.6, z + 0.24]], 0.026, '#15181e'); p.push([new T.CylinderGeometry(0.04, 0.04, 0.1, 8), s > 0 ? '#e2392b' : '#ffc531', s * 0.34, 0.88, z + 0.02, Math.PI / 2], [new T.CylinderGeometry(0.17, 0.17, 0.08, 18), '#4d5768', s * 0.72, 0.72, z + 0.2, Math.PI / 2], [new T.CylinderGeometry(0.07, 0.09, 0.24, 12), '#343c4a', s * 0.72, 0.72, z + 0.06, Math.PI / 2]); }
+  p.push([box(0.34, 0.26, 0.2), '#343c4a', 0, 0.74, z + 0.02], [box(0.2, 0.2, 0.34), '#59636f', 0, 0.74, z + 0.2], [new T.CylinderGeometry(0.1, 0.1, 0.24, 12), '#8d97a4', 0, 0.76, z + 0.38], [new T.CylinderGeometry(0.24, 0.24, 0.03, 28), '#ffd23f', 0, 1.24, z + 0.01, Math.PI / 2], [new T.CylinderGeometry(0.2, 0.2, 0.035, 28), '#1d5c3f', 0, 1.24, z + 0.012, Math.PI / 2], [new T.ConeGeometry(0.12, 0.17, 3).rotateY(Math.PI / 6).scale(1, 1, 0.12), '#ffffff', 0.03, 1.245, z + 0.035], [new T.ConeGeometry(0.08, 0.11, 3).rotateY(Math.PI / 6).scale(1, 1, 0.12), '#ffffff', -0.08, 1.215, z + 0.035]);
+  for (let i = 0; i < 9; i++) p.push([box(0.245, 0.36, 0.06), i % 2 ? '#1a1f29' : '#ffc531', -0.96 + i * 0.24, 0.36, z - 0.02 + 0.12 * (1 - Math.abs(i - 4) / 4), 0.3, (4 - i) * 0.03]); // Schneepflug
+  return p;
+}
 function wipers(k) {
-  const z0 = k.len / 2 - k.nose, [a, b] = k.glass, p = []; if (k.berg) return p;
+  const z0 = k.len / 2 - k.nose, [a, b] = k.glass, p = []; if (k.berg) return bergFront(k);
   for (const s of [-1, 1]) { const pts = [0, 0.25, 0.5, 0.75, 1].map(q => { const t = lerp(b - 0.012, lerp(a, b, 0.5), q), f = lerp(1.5, 1.16, q), [x, y] = skin(k, t, f, true); return new T.Vector3(x * s, y + 0.03, z0 + t * k.nose); }); p.push([new T.TubeGeometry(new T.CatmullRomCurve3(pts), 10, 0.016, 5), '#0c1017'], [new T.CylinderGeometry(0.045, 0.045, 0.06, 8), '#2a303b', pts[0].x, pts[0].y, pts[0].z]); }
   return p;
 }

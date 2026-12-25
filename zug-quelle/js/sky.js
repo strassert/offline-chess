@@ -5,10 +5,10 @@ import { mood } from './util.js';
 const TOUCH = navigator.maxTouchPoints > 0;
 export const skyU = {
   uTop: { value: new T.Color('#2b86e3') }, uHor: { value: new T.Color('#c9e9f8') }, uSunC: { value: new T.Color('#fff1d6') }, uSun: { value: new T.Vector3(0.62, 0.62, 0.48).normalize() },
-  uNight: mood.night, uCloud: { value: 0.5 }, uGlow: { value: 0.2 }, uT: { value: 0 },
+  uNight: mood.night, uCloud: { value: 0.5 }, uGlow: { value: 0.2 }, uT: { value: 0 }, uMir: { value: 0 }, // uMir: im Spiegelbild sind die Wolken weicher
 };
 const SKY = `
-  uniform vec3 uTop, uHor, uSunC, uSun; uniform float uNight, uCloud, uGlow, uT;
+  uniform vec3 uTop, uHor, uSunC, uSun; uniform float uNight, uCloud, uGlow, uT, uMir;
   float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.), f.x), f.y); }
   float fb(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= .5; } return s; }
@@ -50,7 +50,7 @@ const SKY = `
         l = clamp(l * .62 + l2 * .5 - th * .16, 0., 1.);
         vec3 lit = mix(mix(uTop, uHor, .6) * .66, mix(vec3(1.), uSunC, .55) * 1.16, l) * mix(1., .2, uNight);
         lit += uSunC * (pow(s, 10.) * .5 + pow(s, 40.) * 1.4 * (1. - th)) * (1. - uNight) * (1. - a * .5);
-        c = mix(c, lit, a * hz * (.8 + .2 * th) * .97);
+        c = mix(c, lit, a * hz * (.8 + .2 * th) * mix(.97, .34, uMir));
       }
     }
     return c;
@@ -78,7 +78,7 @@ export function makeSea(normalMap, heightMap, span, fog) {
         depth = mix(depth, 30., smoothstep(.46, .5, max(abs(huv.x - .5), abs(huv.y - .5))));
         float far = smoothstep(60., 900., dist);
         mat2 r1 = mat2(.819, .574, -.574, .819), r2 = mat2(.574, -.819, .819, .574); // Wellenzuege um rund 55 Grad gedreht
-        vec2 a = nn(r1 * w.xz / 6. + uT * vec2(.05, .03)) * .55 * (1. - far) + nn(r2 * w.xz / 19. - uT * vec2(.018, .024)) + nn(w.xz / 73. + uT * vec2(.009, -.006)) * 1.1;
+        float nah = smoothstep(130., 12., dist); vec2 a = nn(r2 * w.xz / 2.3 + uT * vec2(.07, -.05)) * .38 * nah + nn(r1 * w.xz / 6. + uT * vec2(.05, .03)) * .6 * (1. - far) + nn(r2 * w.xz / 19. - uT * vec2(.018, .024)) + nn(w.xz / 73. + uT * vec2(.009, -.006)) * 1.1;
         vec3 N = normalize(vec3(a.x * .16, 1., a.y * .16) * vec3(mix(1., .45, far), 1., mix(1., .45, far)));
         float F = .025 + .975 * pow(1. - max(dot(N, V), 0.), 5.); F = mix(F, min(F, .62), far);
         vec3 body = mix(uShal, uMid, smoothstep(.2, 4.5, depth)); body = mix(body, uDeep, smoothstep(3.5, 15., depth));
@@ -87,6 +87,7 @@ export function makeSea(normalMap, heightMap, span, fog) {
         vec4 q = pr; q.xy += N.xz * q.w * vec2(.075, .11); vec4 rt = texture2DProj(refl, q); rc = mix(rc, rt.rgb, uUse);
         vec3 c = mix(body, rc, F);
         vec3 H = normalize(V + uSun); float sp = pow(max(dot(N, H), 0.), mix(420., 160., far)); c += uSunC * sp * mix(5., 1.4, uNight) * (1. - uSnow * .6);
+        { vec2 g = r1 * w.xz; g += 1.4 * (vec2(vn(g * .31), vn(g * .31 + 7.)) - .5); float gr = 1. - abs(vn(g * vec2(.17, .52) + uT * vec2(.05, .32)) * 2. - 1.), bo = smoothstep(.86, .99, gr) * smoothstep(.5, .74, vn(g * vec2(.21, .33) + 11. + uT * .16)) * smoothstep(.36, .7, vn(g * 2.7)) * smoothstep(.42, .62, vn(w.xz / 70.)) * smoothstep(520., 60., dist) * smoothstep(4., 9., depth); c = mix(c, vec3(.9, .96, 1.) * mix(1., .2, uNight), bo * .62); } // kleine Schaumkronen
         float n = vn(w.xz * .55 + uT * .25) * .6 + vn(w.xz * 1.9 - uT * .4) * .4, line = sin(depth * 4.2 - uT * 1.1 + n * 3.) * .5 + .5;
         float patchy = smoothstep(.42, .66, vn(w.xz / 26. + 3.)), foam = (smoothstep(1.5, .05, depth) * smoothstep(.42, .8, line * .55 + n * .6) + smoothstep(.35, .02, depth) * .7) * mix(.12, 1., patchy);
         c = mix(c, vec3(.95, .98, 1.) * mix(1., .25, uNight), clamp(foam, 0., 1.) * .85);
@@ -106,7 +107,7 @@ export function makeSea(normalMap, heightMap, span, fog) {
     const e = cam.projectionMatrix.elements; qv.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(qv)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     const w = Math.round(renderer.domElement.width * 0.5), h = Math.round(renderer.domElement.height * 0.5); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
     const sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; m.visible = false;
-    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); m.visible = true; renderer.shadowMap.autoUpdate = sh; u.uUse.value = 0.92;
+    skyU.uMir.value = 1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); skyU.uMir.value = 0; m.visible = true; renderer.shadowMap.autoUpdate = sh; u.uUse.value = 0.92;
   };
   m.plain = () => { u.uUse.value = 0; u.uNear.value = fog.near; u.uFar.value = fog.far; };
   return m;
