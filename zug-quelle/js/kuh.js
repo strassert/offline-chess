@@ -73,7 +73,7 @@ export const fellMat = () => {
 };
 // Eine Herde: liste mit x, y, z, r, k. Von jeder Haltung gibt es eine mit und eine ohne Glocke
 let teile = null, mat = null;
-export function herdeKuehe(inst, liste, { range = 520, nah = 60, layer = 0 } = {}) {
+export function herdeKuehe(inst, liste, { range = 520, nah = 60, layer = 0, ziel = 'kuh' } = {}) {
   teile ||= [[1, 1], [0, 0], [1, 0], [2, 0], [0, 1]].map(([a, g]) => [kuh(a, 1, g), kuh(a, 0, g)]); mat ||= fellMat();
-  teile.forEach(([f, e], i) => { const l = liste.filter((_, j) => j % teile.length === i); if (l.length) inst(f, mat, l, { grid: 120, range, layer, fern: e, ab: nah }); });
+  teile.forEach(([f, e], i) => { const l = liste.filter((_, j) => j % teile.length === i); if (l.length) inst(f, mat, l, { grid: 120, range, layer, fern: e, ab: nah, ziel }); });
 }

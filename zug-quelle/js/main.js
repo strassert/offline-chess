@@ -5,6 +5,8 @@ import { makeSky, makePost, skyU } from './sky.js';
 import { buildTrain, portrait, TYPES, FAST, colors } from './trains.js';
 import { buildWorld, lines, tunnel, STATIONS, ICONS, GAUGE, ground } from './world.js';
 import * as snd from './sound.js';
+import { regen } from './regen.js';
+import { entdecken } from './entdecken.js';
 
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -52,7 +54,8 @@ const MOODS = [
   { top: '#3d58a8', hor: '#ffb98a', sun: '#ff9d52', dir: [0.6, 0.32, 0.72], si: 4.6, hi: 1.7, gr: '#8f8790', fog: [450, 3400], env: 1.05, night: 0.22, snow: 0, cloud: 0.54, glow: 0.75, bo: '#7a6a4c' },
   { top: '#0a1645', hor: '#3a5096', sun: '#a9c0ff', dir: [0.42, 0.62, 0.66], si: 2.1, hi: 2.4, gr: '#3a4a78', fog: [380, 2600], env: 1.3, night: 1, snow: 0, cloud: 0.44, glow: 0.05, bo: '#141d2c' },
   { top: '#6f9ac6', hor: '#cbdae8', sun: '#fff0d8', dir: [0.62, 0.42, 0.62], si: 3.5, hi: 0.85, gr: '#9fb4cc', fog: [320, 2700], env: 0.62, night: 0, snow: 1, cloud: 0.68, glow: 0.2, bo: '#c8d2dd' },
-];
+  { top: '#5d7893', hor: '#aebfcb', sun: '#e4ebf2', dir: [0.45, 0.72, 0.5], si: 1.15, hi: 1.45, gr: '#8c9296', fog: [120, 1500], env: 0.9, night: 0.04, snow: 0, rain: 1, cloud: 0.86, glow: 0.02, bo: '#66795c' },
+].map(m => ({ rain: 0, ...m }));
 const sunDir = skyU.uSun.value, sky = makeSky(); scene.add(sky);
 scene.fog = new T.Fog('#b9dcf0', 500, 3400);
 const hemi = new T.HemisphereLight('#ffffff', '#8fae6a', 1), sun = new T.DirectionalLight('#fff1d6', 3);
@@ -67,7 +70,7 @@ let env, world, moodT = 1, from = MOODS[0];
 const c1 = new T.Color(), C = (a, b, k, out) => out.set(a).lerp(c1.set(b), k), v1 = V();
 function applyMood(a, b, k) {
   const n = lerp(a.night, b.night, k), L = key => lerp(a[key], b[key], k);
-  mood.night.value = n; mood.snow.value = L('snow'); skyU.uCloud.value = L('cloud'); skyU.uGlow.value = L('glow');
+  mood.night.value = n; mood.snow.value = L('snow'); mood.rain.value = L('rain'); skyU.uCloud.value = L('cloud'); skyU.uGlow.value = L('glow');
   C(a.top, b.top, k, skyU.uTop.value); C(a.hor, b.hor, k, skyU.uHor.value); C(a.hor, b.hor, k, scene.fog.color); C(a.sun, b.sun, k, skyU.uSunC.value); C(a.bo, b.bo, k, envGround.material.color);
   sunDir.set(...a.dir).lerp(v1.set(...b.dir), k).normalize();
   scene.fog.near = lerp(a.fog[0], b.fog[0], k); scene.fog.far = lerp(a.fog[1], b.fog[1], k);
@@ -81,12 +84,13 @@ const glowTex = texture(64, 64, g => { const r = g.createRadialGradient(32, 32, 
 const beams = [-1, 1].map(() => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); s.scale.setScalar(1.5); scene.add(s); return s; });
 const flakes = (() => { const n = 1500, a = new Float32Array(n * 3); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 70; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); const p = new T.Points(g, new T.PointsMaterial({ map: glowTex, size: 0.42, transparent: true, depthWrite: false, color: '#fff', opacity: 1 })); p.frustumCulled = false; p.visible = false; scene.add(p); return p; })();
 const sparks = (() => { const n = 900, g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3).fill(-999), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3)); const p = new T.Points(g, new T.PointsMaterial({ map: glowTex, size: 3.2, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); p.frustumCulled = false; scene.add(p); return { p, g, n, i: 0, vel: Array.from({ length: n }, () => V()), life: new Float32Array(n) }; })();
-function firework(pos) {
+function firework(pos, k = 1) {
+  sparks.p.material.size = 3.2 * k;
   const c = new T.Color().setHSL(Math.random(), 0.95, 0.6), P = sparks.g.attributes.position, K = sparks.g.attributes.color;
-  for (let k = 0; k < 110; k++) { const i = sparks.i = (sparks.i + 1) % sparks.n; P.setXYZ(i, pos.x, pos.y, pos.z); sparks.vel[i].randomDirection().multiplyScalar(13 + Math.random() * 9); sparks.life[i] = 1.7 + Math.random() * 0.5; K.setXYZ(i, c.r, c.g, c.b); }
+  for (let k = 0; k < 110; k++) { const i = sparks.i = (sparks.i + 1) % sparks.n; P.setXYZ(i, pos.x, pos.y, pos.z); sparks.vel[i].randomDirection().multiplyScalar((13 + Math.random() * 9) * k); sparks.life[i] = 1.7 + Math.random() * 0.5; K.setXYZ(i, c.r, c.g, c.b); }
   K.needsUpdate = true; snd.boom();
 }
-let party = 0;
+let party = 0, nass = null, album = null;
 
 // ---------- Zuege ----------
 let zug = null, bergAi = null, lead = null; const gegen = [];
@@ -151,7 +155,7 @@ function openDoors() {
   if (st.focus == null) { let i = 0; for (let j = 1; j < loads.length; j++) if (loads[j] > loads[i]) i = j; st.focus = exits[i].z - T0().length / 2; } // hierhin schaut die Kamera beim Einsteigen
   if (!S.stamps[st.id]) { S.stamps[st.id] = 1; stamps(); snd.jingle(4); if (myStations().every(q => S.stamps[q.id])) party = 9; }
 }
-function closeDoors() { S.door = 'zu'; snd.doorClose(); for (const p of S.at?.people || []) if (p.state === 'steigt ein') { p.goal = p.home.clone(); p.via = null; p.wait = 0; p.state = 'zurück'; } }
+function closeDoors() { S.door = 'zu'; snd.doorClose(); if (S.at) { const c = world.schaffner.find(q => q.st === S.at); if (c && S.lever > 0) { c.hoch = 5; setTimeout(() => S.fahrt && snd.pfiff(), 650); } } for (const p of S.at?.people || []) if (p.state === 'steigt ein') { p.goal = p.home.clone(); p.via = null; p.wait = 0; p.state = 'zurück'; } }
 function people(dt) {
   for (const st of myStations()) {
     if (st.group.getWorldPosition(W1).distanceToSquared(camera.position) > 250000) continue;
@@ -201,7 +205,10 @@ function drive(dt) {
   const tun = g ? smooth(-57, -15, S.s - tunnel.a) * smooth(-70, -12, tunnel.b - S.s) : 0; S.tun = tun; T0().setGlow(Math.max(mood.night.value * 1.6, tun * 0.93));
   if (berg && S.v > 0.3) { S.cog = (S.cog || 0) + step; if (S.cog > 3.2) { S.cog = 0; if (S.fahrt) snd.tick(); } if (Math.random() < dt * 0.5 && S.fahrt) snd.bell(); }
   S.wave = Math.max(0, (S.wave || 0) - dt);
-  snd.drive(S.fahrt ? S.v / k.vmax : 0, pull, tun, berg);
+  snd.drive(S.fahrt ? S.v / k.vmax : 0, pull, tun, berg); snd.regen(S.fahrt ? mood.rain.value * (1 - tun) : 0);
+  // Schranke am Bahnuebergang und Schaffner am Bahnsteig
+  const u = world.uebergang, B = lines.berg.L, naht = (kopf, lang, steht) => !steht && mod(kopf - (u.s - 62), B) < 62 + lang + 5; u.soll = berg ? naht(S.s, T0().length, S.v === 0 && !!S.at) : naht(bergAi.s, bergAi.length, false);
+  for (const c of world.schaffner) { if (c.st.line !== k.line) continue; c.hoch = Math.max(0, c.hoch - dt); const h = smooth(0, 0.5, c.hoch), hier = S.at === c.st; c.o.position.set(c.st.edge + 1.5, c.st.floor, Math.min(k.line === 'main' ? 86 : 23, T0().length / 2 + 2.6)); c.o.rotation.y = hier ? Math.PI + 0.35 : -Math.PI / 2 - 0.4; c.a.rotation.z = h * 2.85 + (h > 0.9 ? Math.sin(S.t * 7) * 0.16 : 0) + 0.08; }
 }
 function arrive(st) { S.idle = 0; delete $('hebel').dataset.on; S.at = st; if (S.fahrt) { snd.say(st.name + '! Bitte aussteigen!'); } hud(true); }
 
@@ -252,7 +259,7 @@ function cameraPose(dt) {
 
 // ---------- Bild fuer Bild ----------
 function update(dt) {
-  S.t += dt; drive(dt); place(); people(dt); cameraPose(dt); world.tick(dt, S.t, camera); skyU.uT.value = S.t;
+  S.t += dt; drive(dt); place(); people(dt); cameraPose(dt); world.tick(dt, S.t, camera); album?.tick(dt); nass.tick(dt, S.t, camera, mood.rain.value, S.tun || 0); skyU.uT.value = S.t;
   if (moodT < 1) { moodT = Math.min(1, moodT + dt / 1.6); applyMood(from, MOODS[S.wetter], moodT); if (moodT === 1) bakeEnv(); }
   const l = line(), k = TYPES[S.id], n = Math.max(mood.night.value, S.tun || 0);
   sky.position.set(camera.position.x, 0, camera.position.z);
@@ -270,7 +277,7 @@ function update(dt) {
 }
 let last = 0, slow = 0, frames = 0, running = true, raf = 0;
 function loop(t) {
-  raf = requestAnimationFrame(loop); if (!running) return;
+  raf = requestAnimationFrame(loop); if (!running) return; if (album.offen) { last = t; return; } // das Album ist aufgeschlagen: die Welt wartet
   const real = clamp((t - last) / 1000, 0, 0.25); last = t; // der erste Zeitstempel kann vor dem Ladeende liegen
   update(Math.min(real, 0.06)); draw();
   // zu langsam? Dann schrittweise einfacher zeichnen
@@ -298,15 +305,15 @@ function hud(force) {
 }
 function stamps() { $('stempel').innerHTML = myStations().map(s => `<span class="${S.stamps[s.id] ? 'da' : ''}">${svg(s.id)}</span>`).join(''); }
 function lever(n) { n = clamp(n, 0, 3); const h = $('hebel'); h.style.setProperty('--p', n); $('griff').style.setProperty('--p', n); h.setAttribute('aria-valuenow', n); h.setAttribute('aria-valuetext', ['Stopp', 'Langsam', 'Mittel', 'Schnell'][n]); if (n !== S.lever) { S.lever = n; snd.click(); if (n > 0 && S.at && S.v === 0) snd.say('Abfahrt!'); } }
-function horn() { snd.start(); snd.horn(TYPES[S.id].horn); S.wave = 1.6; $('hupe').classList.add('an'); setTimeout(() => $('hupe').classList.remove('an'), 220); }
-function frame() { lens(); camera.updateProjectionMatrix(); $('rahmen').className = ['', 'kabine', 'fenster', '', ''][S.cam] + (S.wetter === 2 ? ' nacht' : ''); const i = viewOrder.indexOf(S.cam); $('kamera').style.setProperty('--index', i); $('kamera').setAttribute('aria-label', viewNames[S.cam] + ' · Weiter zu ' + viewNames[viewOrder[(i + 1) % 5]]); }
-const WI = ['<circle cx="24" cy="24" r="10"/><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9 9l4 4M35 35l4 4M9 39l4-4M35 13l4-4" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M12 32a12 12 0 0 1 24 0z"/><path d="M4 32h40M10 41h28M24 6v7M7 17l5 4M41 17l-5 4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M31 5a20 20 0 1 0 13 27A17 17 0 0 1 31 5z"/>', '<path d="M24 4v40M6.700 14l34.600 20M41.300 14 6.700 34M17 7l7 6 7-6M17 41l7-6 7 6" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>'];
-function weatherIcon() { $('wetter').innerHTML = `<svg viewBox="0 0 48 48" fill="currentColor">${WI[S.wetter]}</svg>`; $('wetter').setAttribute('aria-label', ['Abend', 'Nacht', 'Schnee', 'Tag'][S.wetter] + ' einschalten'); }
+function horn() { snd.start(); snd.horn(TYPES[S.id].horn); S.wave = 1.6; if (S.fahrt && S.id !== 'berg') { const L = lines.main.L, g = gegen.find(o => { const d = mod(o.s - S.s, L); return d < 420 || d > L - 160; }); if (g) setTimeout(() => S.fahrt && snd.antwort(TYPES[g.t.id].horn), 1150); } $('hupe').classList.add('an'); setTimeout(() => $('hupe').classList.remove('an'), 220); }
+function frame() { lens(); camera.updateProjectionMatrix(); $('rahmen').className = ['', 'kabine', 'fenster', '', ''][S.cam] + (S.wetter === 2 ? ' nacht' : '') + (S.wetter === 4 ? ' regen' : ''); const i = viewOrder.indexOf(S.cam); $('kamera').style.setProperty('--index', i); $('kamera').setAttribute('aria-label', viewNames[S.cam] + ' · Weiter zu ' + viewNames[viewOrder[(i + 1) % 5]]); }
+const WI = ['<circle cx="24" cy="24" r="10"/><path d="M24 3v6M24 39v6M3 24h6M39 24h6M9 9l4 4M35 35l4 4M9 39l4-4M35 13l4-4" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M12 32a12 12 0 0 1 24 0z"/><path d="M4 32h40M10 41h28M24 6v7M7 17l5 4M41 17l-5 4" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>', '<path d="M31 5a20 20 0 1 0 13 27A17 17 0 0 1 31 5z"/>', '<path d="M24 4v40M6.700 14l34.600 20M41.300 14 6.700 34M17 7l7 6 7-6M17 41l7-6 7 6" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>', '<path d="M13 28a9 9 0 0 1 0-18 12 12 0 0 1 22 2 8 8 0 0 1 0 16z"/><path d="M14 34l-3 8M25 34l-3 8M36 34l-3 8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'];
+function weatherIcon() { $('wetter').innerHTML = `<svg viewBox="0 0 48 48" fill="currentColor">${WI[S.wetter]}</svg>`; $('wetter').setAttribute('aria-label', ['Abend', 'Nacht', 'Schnee', 'Regen', 'Tag'][S.wetter] + ' einschalten'); }
 function soundIcon() { const o = snd.isOn(); $('ton').setAttribute('aria-pressed', o); $('ton').innerHTML = `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18v12h8l12 9V9L14 18z" fill="currentColor"/>${o ? '<path d="M34 17q5 7 0 14M41 11q9 13 0 26"/>' : '<path d="m34 18 11 12M45 18 34 30" stroke="#e2392b"/>'}</svg>`; }
 function setMood(n) {
   const src = MOODS[S.wetter]; // mitten im Wechsel vom gerade sichtbaren Stand aus weiter
   if (moodT < 1) from = Object.fromEntries(Object.entries(src).map(([k, v]) => { const o = from[k]; return [k, Array.isArray(v) ? v.map((q, j) => lerp(o[j], q, moodT)) : typeof v === 'number' ? lerp(o, v, moodT) : new T.Color(o).lerp(new T.Color(v), moodT)]; })); else from = src;
-  S.wetter = n; moodT = 0; weatherIcon(); $('rahmen').classList.toggle('nacht', n === 2);
+  if (S.wetter === 4 && n === 0) nass.bogenAn(line().dir(S.s)); S.wetter = n; moodT = 0; weatherIcon(); $('rahmen').classList.toggle('nacht', n === 2); $('rahmen').classList.toggle('regen', n === 4); if (n === 4) nass.malen(); // nach dem Regen kommt der Regenbogen
 }
 function menu() { for (const e of $('zuege').children) e.setAttribute('aria-pressed', e.dataset.id === S.id); $('schild').textContent = TYPES[S.id].name; }
 // Bilder fuer die Karten entstehen nach und nach, die aktive Karte zuerst
@@ -336,17 +343,17 @@ function bind() {
   $('hupe').addEventListener('click', e => { if (e.detail === 0) horn(); });
   $('tuer').addEventListener('click', () => { if (S.v || !S.at) return; S.door === 'auf' ? closeDoors() : openDoors(); });
   $('kamera').addEventListener('click', () => { snd.click(); changeView(viewOrder[(viewOrder.indexOf(S.cam) + 1) % 5]); });
-  $('wetter').addEventListener('click', () => { snd.click(); setMood((S.wetter + 1) % 4); });
+  $('wetter').addEventListener('click', () => { snd.click(); setMood((S.wetter + 1) % MOODS.length); });
   $('ton').addEventListener('click', () => { snd.start(); snd.mute(snd.isOn()); soundIcon(); });
   const h = $('hebel'), pull = e => { const r = h.getBoundingClientRect(), q = h.clientTop + parseFloat(getComputedStyle(h).paddingTop); lever(Math.floor(clamp((r.bottom - q - e.clientY) / (r.height - 2 * q), 0, 0.999) * 4)); };
   h.addEventListener('pointerdown', e => { if (h.dataset.on) return; snd.start(); try { h.setPointerCapture(e.pointerId); } catch { /* ohne Fang geht es auch */ } h.dataset.on = String(e.pointerId); pull(e); });
   h.addEventListener('pointermove', e => { if (h.dataset.on === String(e.pointerId)) pull(e); });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) h.addEventListener(n, e => { if (h.dataset.on === String(e.pointerId)) delete h.dataset.on; });
   const v = $('view');
-  v.addEventListener('pointerdown', e => { if (S.fahrt && !drag) { drag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch, id: e.pointerId }; } });
-  addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { S.yaw = drag.yaw - (e.clientX - drag.x) * 0.005; S.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.003, -0.35, 0.9); } });
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (drag?.id === e.pointerId) drag = null; });
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target === h && ['ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault(); if (!S.fahrt) { if (e.key === 'ArrowRight') go1(1); if (e.key === 'ArrowLeft') go1(-1); return; } if (/^[1-5]$/.test(e.key)) { changeView(viewOrder[+e.key - 1]); return; } const f = { ArrowUp: () => lever(S.lever + 1), ArrowDown: () => lever(S.lever - 1), ' ': horn, t: () => !$('tuer').hidden && $('tuer').click(), k: () => $('kamera').click(), w: () => $('wetter').click() }[e.key]; if (f && !(e.key === ' ' && e.target.tagName === 'BUTTON')) { e.preventDefault(); if (!e.repeat) f(); } });
+  v.addEventListener('pointerdown', e => { if (S.fahrt && !drag) { drag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch, id: e.pointerId, t: performance.now(), weit: 0 }; } });
+  addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { drag.weit = Math.max(drag.weit, Math.hypot(e.clientX - drag.x, e.clientY - drag.y)); if (drag.weit < 9) return; S.yaw = drag.yaw - (e.clientX - drag.x) * 0.005; S.pitch = clamp(drag.pitch + (e.clientY - drag.y) * 0.003, -0.35, 0.9); } });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (drag?.id !== e.pointerId) return; const d = drag; drag = null; if (n === 'pointerup' && d.weit < 14 && performance.now() - d.t < 700 && S.fahrt) { snd.start(); if (!album.tippen(e.clientX, e.clientY) && S.at) S.wave = 1.6; } }); // kurz angetippt: entdecken
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.target === h && ['ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault(); if (album.offen) return; if (!S.fahrt) { if (e.key === 'ArrowRight') go1(1); if (e.key === 'ArrowLeft') go1(-1); return; } if (/^[1-5]$/.test(e.key)) { changeView(viewOrder[+e.key - 1]); return; } const f = { ArrowUp: () => lever(S.lever + 1), ArrowDown: () => lever(S.lever - 1), ' ': horn, t: () => !$('tuer').hidden && $('tuer').click(), k: () => $('kamera').click(), w: () => $('wetter').click() }[e.key]; if (f && !(e.key === ' ' && e.target.tagName === 'BUTTON')) { e.preventDefault(); if (!e.repeat) f(); } });
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('resize', resize); window.visualViewport?.addEventListener('resize', resize); addEventListener('pageshow', () => { last = performance.now(); resize(); });
   document.addEventListener('visibilitychange', () => { drag = null; delete h.dataset.on; running = !document.hidden; last = performance.now(); snd.pause(document.hidden); });
@@ -359,6 +366,8 @@ async function boot(kept) {
   try { await Promise.race([document.fonts.load('800 74px "M PLUS Rounded 1c"', 'Stadt'), new Promise(r => setTimeout(r, 1500))]); } catch { /* Ersatzschrift */ }
   applyMood(MOODS[0], MOODS[0], 1);
   world = await buildWorld(scene, bar);
+  nass = regen(scene, TOUCH); world.laeuten = p => { const d = p.distanceTo(camera.position); if (S.fahrt && d < 170) snd.schranke(1 - d / 185); };
+  album = entdecken({ zeichnen: () => draw(), W: world, scene, camera, renderer, S, snd, sun, sky, firework, fertig: () => { party = 9; snd.jingle(4); snd.say('Super! Alles gefunden!'); }, regenAus: () => { const a = nass.l.visible, b = flakes.visible; nass.l.visible = flakes.visible = false; return () => { nass.l.visible = a; flakes.visible = b; }; } });
   applyMood(MOODS[0], MOODS[0], 1); bakeEnv(); choose(S.id); await bar(0.95); update(0.001); await warm();
   const ids = Object.keys(TYPES), at = ids.indexOf(S.id), first = [-1, 0, 1, 2].map(d => ids[mod(at + d, ids.length)]); repaintCards(first); update(0.001); draw(); showCard(); bind(); queue = ids.filter(q => !first.includes(q));
   $('los').disabled = false; $('los').innerHTML = '<svg viewBox="0 0 64 32"><path d="M23 3.500v25q0 4 4 2l22-12q3-2.500 0-5L27 1.500q-4-2-4 2z" fill="#fff"/></svg>';
@@ -373,4 +382,4 @@ hot?.snapshot?.(() => ({ id: S.id, stamps: S.stamps, fahrt: S.fahrt, s: S.s }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 
 // fuer Tests: Zeit von Hand weiterdrehen
-self.zug = { get W() { return world; }, S, scene, camera, renderer, lines, tunnel, STATIONS, gegen, lever, go, choose, setMood, openDoors, nextStation, get lead() { return lead; }, get train() { return zug; }, guete: n => { guete = n; }, pics: () => repaintCards(Object.keys(TYPES)), stop: () => { cancelAnimationFrame(raf); queue = []; }, step: (sec, dt = 1 / 30) => { for (let t = 0; t < sec; t += dt) update(dt); }, draw };
+self.zug = { get W() { return world; }, get album() { return album; }, get nass() { return nass; }, S, scene, camera, renderer, lines, tunnel, STATIONS, gegen, lever, go, choose, setMood, openDoors, nextStation, get lead() { return lead; }, get train() { return zug; }, guete: n => { guete = n; }, pics: () => repaintCards(Object.keys(TYPES)), stop: () => { cancelAnimationFrame(raf); queue = []; }, step: (sec, dt = 1 / 30) => { for (let t = 0; t < sec; t += dt) update(dt); }, draw };

@@ -126,13 +126,16 @@ export function texture(w, h, draw, { srgb = true, repeat = false, aniso = 8 } =
 }
 
 // Globale Stimmung, von allen Materialien geteilt
-export const mood = { snow: { value: 0 }, night: { value: 0 }, time: { value: 0 } };
+export const mood = { snow: { value: 0 }, night: { value: 0 }, rain: { value: 0 }, time: { value: 0 } };
+// Licht von unten kommt vom hellen Boden zurueck: Unterseiten sind grau statt gruenlich dunkel
+const UNTEN = `#include <lights_fragment_maps>
+ { float dn = smoothstep(.3, -.6, wn.y); irradiance = mix(irradiance, vec3(dot(irradiance, vec3(.3, .4, .3))) * vec3(1.16, 1.12, 1.06), dn); iblIrradiance = mix(iblIrradiance, vec3(dot(iblIrradiance, vec3(.3, .4, .3))) * vec3(1.16, 1.12, 1.06), dn); }`;
 
 // Material mit Wetter. amount: Schnee auf Oberseiten, wind: Blaetter wiegen sich, uv: Textur bleibt bei jeder Hausgroesse gleich gross,
 // frost: 1 Nadelbaum (innen dunkel, aussen weiss), 2 Laub und Blueten (im Winter kahl und bereift), wet: dunkler Rand an der Wasserlinie
 export function snowy(mat, amount = 1, { wind = 0, uv = null, frost = 0, wet = 0 } = {}) {
   mat.onBeforeCompile = s => {
-    s.uniforms.uSnow = mood.snow; s.uniforms.uTime = mood.time;
+    s.uniforms.uSnow = mood.snow; s.uniforms.uTime = mood.time; s.uniforms.uRain = mood.rain;
     // Blattkarten: Rueckseite bekommt dieselbe Beleuchtung wie die Vorderseite
     if (wind) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     if (wind) s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -160,12 +163,15 @@ export function snowy(mat, amount = 1, { wind = 0, uv = null, frost = 0, wet = 0
       vWy = (modelMatrix * vec4(position, 1.)).y;
       #endif`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uSnow;' + (wet ? '\nvarying float vWy;' : ''))
+      .replace('#include <common>', '#include <common>\nuniform float uSnow, uRain;' + (wet ? '\nvarying float vWy;' : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${wet ? 'diffuseColor.rgb *= mix(vec3(.36, .42, .38), vec3(1.), smoothstep(.12, .5, vWy)); diffuseColor.rgb *= mix(.82, 1., smoothstep(.4, 4., vWy));' : ''}
         vec3 wn = normalize((vec4(vNormal, 0.) * viewMatrix).xyz);
         ${frost ? `{ float m = smoothstep(${frost === 1 ? '.74, 1.02' : '.55, 1.'}, vColor.r); ${frost === 1 ? '' : 'm = max(m * .7, smoothstep(-.25, .5, wn.y + vColor.r * .5 - .35));'} vec3 base = ${frost === 1 ? 'diffuseColor.rgb * vec3(.5, .72, .78)' : 'vec3(.3, .265, .25) * (.6 + diffuseColor.g)'}; diffuseColor.rgb = mix(diffuseColor.rgb, mix(base, vec3(.84, .9, .97), m * ${frost === 1 ? '.78' : '.92'}), uSnow); }`
-    : `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .92, 1.), uSnow * smoothstep(.45, .85, wn.y) * ${amount.toFixed(2)});`}`);
+    : `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .92, 1.), uSnow * smoothstep(.45, .85, wn.y) * ${amount.toFixed(2)});`}
+        diffuseColor.rgb *= 1. - uRain * ${wind || frost ? '.12' : '.26 * smoothstep(-.1, .8, wn.y)'};`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, roughnessFactor * .42, uRain * smoothstep(.55, .95, wn.y));')
+      .replace('#include <lights_fragment_maps>', UNTEN);
   };
   mat.customProgramCacheKey = () => 'snow' + [amount, wind, uv, frost, wet];
   return mat;
