@@ -24,23 +24,20 @@ function ok_meta($m) {
   if (!is_array($m) || !isset($m['rev'], $m['names'], $m['cfg']) || !is_int($m['rev'])) return false;
   if (!is_array($m['names']) || count($m['names']) !== 8) return false;
   foreach ($m['names'] as $n) if (!is_string($n) || strlen($n) > 80) return false;
-  if (!is_array($m['cfg']) || !isset($m['cfg']['g']) || !is_array($m['cfg']['g']) || count($m['cfg']['g']) !== 6) return false;
+  if (!is_array($m['cfg']) || !isset($m['cfg']['g']) || !is_array($m['cfg']['g'])
+    || count($m['cfg']['g']) < 6 || count($m['cfg']['g']) > 7 || array_keys($m['cfg']['g']) !== range(0, count($m['cfg']['g']) - 1)) return false;
   foreach ($m['cfg']['g'] as $g) if (!in_array($g, $GAMES, true)) return false;
   if (!array_key_exists('groups', $m) || !array_key_exists('manual', $m) || !is_array($m['manual'])) return false;
-  if (isset($m['bots'])) {
+  if (array_key_exists('bots', $m)) {
     if (!is_array($m['bots']) || count($m['bots']) !== 8) return false;
     foreach ($m['bots'] as $b) if (!is_bool($b)) return false;
   }
-  if (isset($m['logos'])) {
+  if (array_key_exists('logos', $m)) {
     if (!is_array($m['logos']) || count($m['logos']) !== 8) return false;
     foreach ($m['logos'] as $x) if (!is_int($x) || $x < 0 || $x >= LOGOS_N) return false;
   }
   if ($m['groups'] !== null) {
-    if (!is_array($m['groups']) || count($m['groups']) !== 2) return false;
-    foreach ($m['groups'] as $grp) {
-      if (!is_array($grp) || count($grp) !== 4) return false;
-      foreach ($grp as $x) if (!is_int($x)) return false;
-    }
+    if (!ok_groups($m['groups']) || count($m['cfg']['g']) < RUNDEN[count(teilnehmer($m))]) return false;
   }
   return true;
 }
@@ -122,6 +119,7 @@ function op(&$S, $a, $in, $h, $isAdm) {
   if ($a === 'claim') {
     $s = isset($in['seat']) ? $in['seat'] : null;
     if ($h === '' || !is_int($s) || $s < 0 || $s > 7) return 'bad';
+    if (is_array($S['meta']) && $S['meta']['groups'] !== null && !in_array($s, teilnehmer($S['meta']), true)) return 'voll';   // das Turnier laeuft schon ohne diesen Platz
     foreach ($S['seats'] as $i => $x) if ($x === $h) { $S['seats'][$i] = null; if ($i !== $s) $S['votes'][$i] = null; }
     $S['seats'][$s] = $h;
     // Wer einen Bot-Platz nimmt, uebernimmt ihn
@@ -138,7 +136,7 @@ function op(&$S, $a, $in, $h, $isAdm) {
     $n = q_putz($in['name'], 18);
     if (!is_array($S['meta'])) {
       $S['meta'] = ['rev' => 0, 'names' => array_fill(0, 8, ''), 'bots' => array_fill(0, 8, false), 'logos' => [0, 1, 2, 3, 4, 5, 6, 7], 'groups' => null,
-                    'cfg' => ['g' => ['c4', 'bs', 'fox', 'c4', 'bs', 'fox']], 'manual' => []];
+                    'cfg' => ['g' => ['c4', 'bs', 'fox', 'c4', 'bs', 'fox', 'fox']], 'manual' => []];
     }
     if (array_key_exists('logo', $in)) {
       $l = $in['logo'];
@@ -174,6 +172,17 @@ function op(&$S, $a, $in, $h, $isAdm) {
     $S['admin'] = $np === '' ? null : hash('sha256', 'turnier:' . $np);
     return null;
   }
+  if ($a === 'frei') {
+    // Turnierleitung macht vor dem Start einen Platz frei
+    if (!$isAdm) return 'admin';
+    $s = isset($in['seat']) ? $in['seat'] : null;
+    if (!is_int($s) || $s < 0 || $s > 7 || !is_array($S['meta'])) return 'bad';
+    if ($S['meta']['groups'] !== null) return 'late';
+    $S['seats'][$s] = null; $S['votes'][$s] = null; $S['meta']['names'][$s] = '';
+    if (is_bot($S, $s)) $S['meta']['bots'][$s] = false;
+    $S['meta']['rev']++;
+    return null;
+  }
   if ($a === 'release') {
     foreach ($S['seats'] as $i => $x) if ($x === $h) { $S['seats'][$i] = null; $S['votes'][$i] = null; }
     return null;
@@ -191,6 +200,8 @@ function op(&$S, $a, $in, $h, $isAdm) {
     if (!ok_meta($m)) return 'bad';
     // Zwei Geraete losen gleichzeitig aus: nur die erste Auslosung zaehlt
     if (empty($in['seats']) && is_array($S['meta']) && $m['rev'] !== $S['meta']['rev'] + 1) return 'conflict';
+    // Gerade hat sich noch jemand hingesetzt: neu zaehlen, sonst fehlt er im Turnier
+    if (empty($in['seats']) && $m['groups'] !== null) foreach ($S['seats'] as $i => $x) if ($x !== null && !in_array($i, teilnehmer($m), true)) return 'conflict';
     $S['meta'] = $m; $S['games'] = []; $S['sec'] = [];
     if (!empty($in['seats'])) $S['seats'] = array_fill(0, 8, null);
     if (!empty($in['seats']) || $m['groups'] === null) $S['votes'] = array_fill(0, 8, null);   // neues Turnier: neu abstimmen
@@ -306,16 +317,46 @@ function op(&$S, $a, $in, $h, $isAdm) {
   return 'bad';
 }
 
+// Turnierformen fuer 2 bis 8 Leute, dieselben Tabellen wie in turnier.html.
+// 2: Duell (d0 bis d4). 3 bis 6: jeder gegen jeden, dann Finalspiele. 7 und 8: zwei Gruppen, dann Finalrunde.
+const RUNDEN = [2 => 5, 3 => 7, 4 => 5, 5 => 6, 6 => 6, 7 => 6, 8 => 6];
+const PAAR = [
+  3 => [[[0, 1]], [[2, 0]], [[1, 2]], [[1, 0]], [[0, 2]], [[2, 1]]],
+  4 => [[[0, 1], [2, 3]], [[2, 0], [3, 1]], [[0, 3], [1, 2]]],
+  6 => [[[0, 5], [4, 1], [2, 3]], [[5, 3], [4, 0], [1, 2]], [[5, 1], [3, 0], [2, 4]], [[4, 5], [0, 2], [1, 3]], [[2, 5], [0, 1], [3, 4]]]];
+const KO = [
+  3 => ['f1' => 6], 4 => ['s0' => 3, 's1' => 3, 'f1' => 4, 'f3' => 4], 5 => ['f1' => 5, 'f3' => 5], 6 => ['f1' => 5, 'f3' => 5, 'f5' => 5],
+  7 => ['q1' => 3, 'q2' => 3, 'q3' => 3, 's0' => 4, 's1' => 4, 't1' => 4, 'f1' => 5, 'f3' => 5, 'f5' => 5],
+  8 => ['q0' => 3, 'q1' => 3, 'q2' => 3, 'q3' => 3, 's0' => 4, 's1' => 4, 't0' => 4, 't1' => 4, 'f1' => 5, 'f3' => 5, 'f5' => 5, 'f7' => 5]];
+// Erlaubt sind eine Gruppe mit 2 bis 6 Leuten oder zwei mit 4 und 4 oder 4 und 3, niemand doppelt
+function ok_groups($g) {
+  if (!is_array($g) || !$g || array_keys($g) !== range(0, count($g) - 1)) return false;
+  $len = []; $da = [];
+  foreach ($g as $grp) {
+    if (!is_array($grp) || !$grp || array_keys($grp) !== range(0, count($grp) - 1)) return false;
+    foreach ($grp as $x) { if (!is_int($x) || $x < 0 || $x > 7 || isset($da[$x])) return false; $da[$x] = 1; }
+    $len[] = count($grp);
+  }
+  return $len === [4, 4] || $len === [4, 3] || (count($len) === 1 && $len[0] >= 2 && $len[0] <= 6);
+}
+function teilnehmer($m) { return is_array($m) && is_array($m['groups']) ? call_user_func_array('array_merge', $m['groups']) : []; }
 // Gibt es diese Partie im Turnier? Ein Geraet mit altem Stand soll keine laufende Partie ersetzen koennen.
-// Geprueft werden Partie, Spiel der Runde und in der Gruppenphase die Paarung.
+// Geprueft werden Partie, Spiel der Runde und vor der Finalrunde die Paarung.
 function geplant($m, $id, $t, $p) {
-  if (!is_array($m) || !is_array($m['groups'])) return false;
-  if (preg_match('/^g([AB])([012])([01])$/D', $id, $x)) {
-    $i = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]][(int)$x[2]][(int)$x[3]];
-    $g = $m['groups'][$x[1] === 'A' ? 0 : 1];
-    if ($p[0] !== $g[$i[0]] || $p[1] !== $g[$i[1]]) return false;
-    $r = (int)$x[2];
-  } elseif (preg_match('/^(?:(q[0-3])|([st][01])|(f[1357]))$/D', $id, $x)) $r = $x[1] !== '' ? 3 : ($x[2] !== '' ? 4 : 5);
+  if (!is_array($m) || !ok_groups($m['groups'])) return false;
+  $G = $m['groups']; $n = count(teilnehmer($m));
+  if ($n === 2) {
+    if (!preg_match('/^d([0-4])$/D', $id, $x)) return false;
+    $r = (int)$x[1];
+    if ($p[0] !== $G[0][$r % 2] || $p[1] !== $G[0][1 - $r % 2]) return false;
+  } elseif (preg_match('/^g([AB])(\d)(\d)$/D', $id, $x)) {
+    $r = (int)$x[2]; $gi = $x[1] === 'A' ? 0 : 1;
+    if (!isset($G[$gi])) return false;
+    $g = $G[$gi]; $T = PAAR[count($G) === 2 ? 4 : (count($g) === 5 ? 6 : count($g))];
+    if (!isset($T[$r][(int)$x[3]])) return false;
+    $i = $T[$r][(int)$x[3]];
+    if (!isset($g[$i[0]], $g[$i[1]]) || $p[0] !== $g[$i[0]] || $p[1] !== $g[$i[1]]) return false;
+  } elseif (isset(KO[$n][$id])) $r = KO[$n][$id];
   else return false;
   return $t === 'lot' || $m['cfg']['g'][$r] === $t;
 }
@@ -328,7 +369,7 @@ $QT = ['ks' => 'k', 'ka' => 'k', 'hs' => 'h', 'ha' => 'h', 'sm' => 's'];
 $QR = ['k' => ['zeit' => 45, 'sieg' => 3, 'n' => 7, 'max' => 12, 'show' => 9], 'h' => ['zeit' => 12, 'n' => 7, 'max' => 15, 'show' => 6],
        's' => ['luege' => 75, 'wahl' => 35, 'n' => 3, 'max' => 5, 'show' => 15]];
 $QANS = null; $QCH = false;
-const BUILD = 'ab62b3dc';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
+const BUILD = '8bfe9d09';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
 function q_da() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-karriere.php') && is_file(__DIR__ . '/party-vergleich.php') && is_file(__DIR__ . '/party-fragen.php'); return $r; }
 function q_daten($n) { static $c = []; if (!isset($c[$n])) $c[$n] = require __DIR__ . '/party-' . $n . '.php'; return $c[$n]; }
 function q_in($a, $b) { return $a + ($b - $a) * mt_rand() / mt_getrandmax(); }
