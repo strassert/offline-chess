@@ -517,13 +517,15 @@ switch ($a) {
     $col = isset($B['col']) && in_array($B['col'], $frei, true) ? $B['col'] : $frei[0];
     $lo = 0; foreach ($S['pl'] as $i => $p) $lo = $i ? min($lo, $p['score']) : $p['score'];
     $tok = bin2hex(random_bytes(9));
-    $S['pl'][] = ['tok' => $tok, 'name' => $name, 'col' => $col, 'hat' => zahl(isset($B['hat']) ? $B['hat'] : 0, 0, 7), 'score' => $lo, 'prev' => $lo,
+    /* Jeder Hut nur einmal, sonst sind die Koepfe am Fernseher nicht auseinanderzuhalten */
+    $hat = zahl(isset($B['hat']) ? $B['hat'] : 0, 0, 7); $huete = array_column($S['pl'], 'hat'); for ($k = 0; $k < 8 && in_array($hat, $huete, true); $k++) $hat = ($hat + 1) % 8;
+    $S['pl'][] = ['tok' => $tok, 'name' => $name, 'col' => $col, 'hat' => $hat, 'score' => $lo, 'prev' => $lo,
       'gain' => 0, 're' => [0, 0, 0, 0], 'seen' => $now, 'on' => true, 'fw' => 0, 'wins' => []];
     $me = cnt() - 1; $extra['tok'] = $tok; $ch = true; tick($now);
     break;
   case 'ich':                                  // Hut oder Farbe wechseln
     if ($me < 0) break;
-    if (isset($B['hat'])) $S['pl'][$me]['hat'] = zahl($B['hat'], 0, 7);
+    if (isset($B['hat'])) { $h = zahl($B['hat'], 0, 7); if (!in_array($h, array_column($S['pl'], 'hat'), true)) $S['pl'][$me]['hat'] = $h; }
     if (isset($B['col']) && is_int($B['col']) && $B['col'] >= 0 && $B['col'] < 8 && !in_array($B['col'], array_column($S['pl'], 'col'), true)) $S['pl'][$me]['col'] = $B['col'];
     $ch = true; break;
   case 'raus':

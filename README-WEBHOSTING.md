@@ -97,7 +97,9 @@ Code im Namen; auch sie beginnt mit einer PHP-Zeile, die sofort abbricht. Räume
 die 20 Stunden niemand angefasst hat, löscht das Skript beim nächsten neuen Raum
 selbst. Fragen, Sprüche und Sauregeln stehen als Listen im Skriptteil von
 `rutsch.html` (`FRAGEN`, `RUESSEL`, `REGEL`, `PAAR`): einfach Zeilen ergänzen, am
-Server ist nichts anzupassen.
+Server ist nichts anzupassen. Die gemalten Bilder (mit Google Gemini erstellt)
+stecken als WebP in der Seite, `rutsch.html` ist darum knapp 3 MB groß und
+braucht keine Bilddateien daneben.
 
 ## Schritte
 
