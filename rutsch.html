@@ -116,7 +116,7 @@ textarea.feld{resize:none;min-height:104px;line-height:1.3}
 .pass{position:absolute;right:110px;top:150px;width:440px;background:var(--schnee);color:var(--tinte);border-radius:26px;padding:62px 34px 26px;text-align:center;transform:rotate(3deg);box-shadow:0 18px 0 rgba(8,34,43,.45)}
 .pass::before{content:"";position:absolute;left:50%;top:20px;width:110px;height:24px;margin-left:-55px;border-radius:12px;background:var(--petrol)}
 .pass svg{width:330px;height:330px;margin:0 auto}.pass b{display:block;font:400 80px/1 var(--dick);letter-spacing:.04em;margin:12px 0 4px;color:#a43020}
-.pass p{font-size:26px;line-height:1.25;font-weight:600}
+.pass p{font-size:26px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
 .leiste{position:absolute;left:84px;bottom:44px;display:flex;gap:20px;align-items:center}
 .tk{background:var(--gelb);color:var(--tinte);font:400 40px/1 var(--dick);border-radius:22px;padding:26px 44px;box-shadow:0 8px 0 #c99a12}
 .tk.zwei{background:var(--petrol);color:var(--schnee);box-shadow:0 8px 0 #082630;font:600 30px/1 var(--text);padding:30px 34px}
@@ -3033,7 +3033,7 @@ const TV = {
     if (S.round < 0) { this.gags = []; this.gala = {}; this.alt = null; }
     const url = location.href.split('#')[0] + '#' + S.code, q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
     const b = this.zeig(`<div class="lob"><h1>Sauguater<br>Rutsch</h1><p class="unter">Rodelrennen ins neue Jahr. Nehmt eure Handys, scannt den Code und schnappt euch ein Schweindl.</p>
-      <div class="pass"><svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR-Code zum Mitspielen"><path d="${d}" fill="#10262e"/></svg><b>${S.code}</b><p>${esc(url.replace(/^https?:\/\//, '').replace(/#.*/, ''))}</p></div>
+      <div class="pass"><svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR-Code zum Mitspielen"><path d="${d}" fill="#10262e"/></svg><b>${S.code}</b>${(u => `<p style="font-size:${Math.min(26, 640 / u.length) | 0}px">${esc(u)}</p>`)(url.replace(/^https?:\/\//, '').replace(/#.*/, ''))}</div>
       <div class="leiste"><button class="tk" id="los">Los geht’s</button><button class="tk zwei" id="pr">Mitternacht proben</button></div><p class="warte lobt"></p></div>`, false);
     $('#los').onclick = () => this.weiter(); $('#pr').onclick = () => { this.probe = Date.now() + 13000; this.mnT = null; }; this.pos = []; this.sig = '';
   },
