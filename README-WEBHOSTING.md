@@ -32,6 +32,7 @@ Ergebnis auf dem Webspace:
 ├── chess.html           (Schach)
 ├── vier.html            (Vier gewinnt)
 ├── turnier.html         (Stammtisch-Turnier)
+├── rutsch.html          (Sauguater Rutsch und Paar-Duell)
 ├── zug.html             (und jede weitere Anwendung aus dem Projektordner)
 ├── manifest.webmanifest
 ├── sw.js
@@ -48,6 +49,7 @@ Ergebnis auf dem Webspace:
     ├── speed.php
     ├── state.php
     ├── turnier.php
+    ├── rutsch.php
     ├── party-karriere.php
     ├── party-vergleich.php
     └── party-fragen.php
@@ -88,6 +90,14 @@ nur ein Hash. PIN vergessen: `api/turnier-state.php` und
 **Belastungstest:** `node deploy/turnier-test.js https://…/api/turnier.php [PIN]`
 lässt acht Geräte gleichzeitig ein ganzes Turnier spielen und meldet Fehler,
 Konflikte und Antwortzeiten. Er **setzt das Turnier zurück**.
+
+**Sauguater Rutsch** (`rutsch.html`) redet nur mit `api/rutsch.php`. Jede
+Runde ist eine eigene Datei `api/rutsch-raum-XXXX.php` mit dem vierstelligen
+Code im Namen; auch sie beginnt mit einer PHP-Zeile, die sofort abbricht. Räume,
+die 20 Stunden niemand angefasst hat, löscht das Skript beim nächsten neuen Raum
+selbst. Fragen, Sprüche und Sauregeln stehen als Listen im Skriptteil von
+`rutsch.html` (`FRAGEN`, `RUESSEL`, `REGEL`, `PAAR`): einfach Zeilen ergänzen, am
+Server ist nichts anzupassen.
 
 ## Schritte
 
