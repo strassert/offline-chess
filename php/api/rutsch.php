@@ -241,7 +241,7 @@ function auswerten($now) {                    // ein Teil-Durchgang ist fertig
     $st = array_fill(0, count($g['ent']), 0);
     foreach ($g['vote'] as $v) $st[$v]++;
     $mx = $st ? max($st) : 0; $top = array_keys($st, $mx, true); $x['sieg'] = null; $x['gleich'] = false;
-    if ($mx > 0) { $x['sieg'] = $top[random_int(0, count($top) - 1)]; $x['gleich'] = count($top) > 1; }   // bei Gleichstand entscheidet der Kommentator
+    if ($mx > 0) { $x['sieg'] = $top[random_int(0, count($top) - 1)]; $x['gleich'] = count($top) > 1; }   // bei Gleichstand entscheidet das Los
     if (isset($g['jury'])) { foreach ($g['ent'] as $k => $e) $p[$e['p']] = $k === $x['sieg'] ? 100 : 40; if ($mx > 0) $p[$g['jury']] = 50; }
     else foreach ($g['ent'] as $k => $e) $p[$e['p']] = $st[$k] * 50 + ($k === $x['sieg'] ? 40 : 0);
     $x['st'] = $st;
@@ -249,8 +249,8 @@ function auswerten($now) {                    // ein Teil-Durchgang ist fertig
   if ($id === 'sim') $p = reihen($g['lvl'], false);
   foreach ($p as $i => $q) $g['pts'][$i] += $q;
   $g['res'] = ['val' => $val, 'p' => $p, 'x' => $x];
-  $ms = ['zero' => 9000, 'kork' => 10500, 'fang' => 8000, 'linie' => 15500, 'prost' => 7500, 'sim' => 8000, 'rakete' => 6000, 'wer' => 6000 + 900 * $n, 'skala' => 11500];
-  zeigen($now, isset($ms[$id]) ? $ms[$id] : 11000);
+  $ms = ['zero' => 5000 + 550 * $n, 'kork' => 8000, 'fang' => 5000 + 550 * $n, 'linie' => 10500 + 550 * $n, 'prost' => 7000, 'sim' => 5000 + 550 * $n, 'rakete' => 5500, 'wer' => 4800 + 900 * $n, 'skala' => 9000];
+  zeigen($now, isset($ms[$id]) ? $ms[$id] : 9500);
 }
 function einreichungen($now) {                // Texte und Bilder einsammeln, mischen, dann herzeigen oder abstimmen
   global $S;
@@ -447,7 +447,7 @@ function paarwertung($now) {
   if ($id === 'bombe') { $s = [$g['b'][0] * 10 + $g['so'][0], $g['b'][1] * 10 + $g['so'][1]]; $w = $s[0] === $s[1] ? null : ($s[0] > $s[1] ? 0 : 1); }
   if ($ende) $g['w'] = $w;
   $g['res'] = ['val' => $val, 'p' => [0, 0, 0, 0], 'x' => $x, 'ende' => $ende];
-  zeigen($now, ['ichdu' => 8000, 'alibi' => 31000, 'laby' => 10000, 'bieten' => 8000, 'tabu' => $ende ? 8000 : 6000, 'mal' => $ende ? 8000 : 6000, 'bombe' => 8000][$id]);
+  zeigen($now, ['ichdu' => 7000, 'alibi' => 31000, 'laby' => 8500, 'bieten' => 6500, 'tabu' => 6000, 'mal' => 6000, 'bombe' => 6500][$id]);
 }
 function paarstand($now) {
   global $S; $g = $S['g'];
