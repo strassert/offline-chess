@@ -506,6 +506,9 @@ button.sq{cursor:crosshair}
   <symbol id="i-hs" viewBox="0 0 24 24"><path d="M7.500 1.500 14 9H10.200V16H4.800V9H1Z" fill="#5fe0a2"/><path d="M16.500 22.500 10.700 15.500H14V8.500H19V15.500H22.300Z" fill="#ef6a55" stroke="#0b2b23" stroke-width=".9" stroke-linejoin="round"/><path d="M19.00 0.60 L20.01 3.21 L22.80 3.36 L20.64 5.13 L21.35 7.84 L19.00 6.32 L16.65 7.84 L17.36 5.13 L15.20 3.36 L17.99 3.21Z" fill="#ffd21f"/></symbol>
   <symbol id="i-ha" viewBox="0 0 24 24"><path d="M7.500 1.500 14 9H10.200V16H4.800V9H1Z" fill="#5fe0a2"/><path d="M16.500 22.500 10.700 15.500H14V8.500H19V15.500H22.300Z" fill="#ef6a55" stroke="#0b2b23" stroke-width=".9" stroke-linejoin="round"/><path d="M15.500 1.500h7.500v5.400h-7.500z" fill="#d81e2c"/><path d="M15.500 3.300h7.500v1.800h-7.500z" fill="#fff"/></symbol>
   <symbol id="i-sm" viewBox="0 0 24 24"><path d="M2 4.500Q2 2.500 4 2.500H20Q22 2.500 22 4.500V14.500Q22 16.500 20 16.500H12L6.500 21.500V16.500H4Q2 16.500 2 14.500Z" fill="#fff8df"/><path d="M6.200 7.800q1.500-1.600 3 0M14.800 7.200v1.400" stroke="#182d22" stroke-width="1.600" fill="none" stroke-linecap="round"/><path d="M7 11.300q5 3.800 10-.8" stroke="#182d22" stroke-width="1.600" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-gw" viewBox="0 0 24 24"><circle cx="11" cy="13" r="9.500" fill="#4aa9d8"/><path d="M5 6.300c2.600-.6 5 .2 5.300 2 .3 1.700-2 2-2.300 3.600-.3 1.500 1.700 2 1.400 3.800-.2 1.500-1.700 2-2.600 3.800C4 18 1.500 15.500 1.500 12.500 1.600 10 3 7.700 5 6.300zM13 21c-.8-1.700.5-3.300 2.400-3.700 1.600-.3 2.800.3 3.400.9A9.400 9.400 0 0 1 13 22.300z" fill="#5fbf6a"/><path d="M16.800 1.200c-2.900 0-5 2.200-5 4.900 0 3.500 5 8 5 8s5-4.500 5-8c0-2.700-2.100-4.900-5-4.900z" fill="#ef4b3f" stroke="#0b2b23" stroke-width="1"/><circle cx="16.800" cy="6" r="1.800" fill="#fff"/></symbol>
+  <symbol id="i-ga" viewBox="0 0 24 24"><path d="M1.500 8.500h21v4h-21z" fill="#d81e2c"/><path d="M1.500 12.500h21v4h-21z" fill="#fff"/><path d="M1.500 16.500h21v4h-21z" fill="#d81e2c"/><path d="M12 1c-3.100 0-5.400 2.300-5.400 5.300 0 3.800 5.400 8.700 5.400 8.700s5.400-4.900 5.400-8.700C17.400 3.300 15.100 1 12 1z" fill="#ffca65" stroke="#0b2b23" stroke-width="1"/><circle cx="12" cy="6.200" r="1.900" fill="#0b2b23"/></symbol>
+  <symbol id="i-gd" viewBox="0 0 24 24"><path d="M1 21.500 8 11l4 5.500 3-4 8 9z" fill="#5fa777"/><path d="M8 11 5.700 14.500l1.600 1 1-1.300 1.400 1.300 1-.7z" fill="#fff"/><path d="M3 21.500v-4.700l3.500-2.800 3.500 2.800v4.700z" fill="#fff3dc" stroke="#0b2b23" stroke-width=".8"/><path d="M1.800 17.600 6.500 13.600l4.700 4" fill="none" stroke="#b5532f" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.400 21.500v-2.700h2.200v2.700z" fill="#7a4a2a"/><path d="M16.500 1c-2.900 0-5 2.200-5 4.900 0 3.500 5 8 5 8s5-4.500 5-8c0-2.700-2.100-4.900-5-4.900z" fill="#ef4b3f" stroke="#0b2b23" stroke-width="1"/><circle cx="16.500" cy="5.800" r="1.800" fill="#fff"/></symbol>
 </defs></svg>
 <header><div class="wrap bar">
   <button class="brand" type="button" data-do="home" aria-label="Zur Startseite">
@@ -585,7 +588,7 @@ button.sq{cursor:crosshair}
 
 <script>
 /* ===== Spiellogik und Turniermodus (ohne Oberfläche) ===== */
-const GAMES={c4:'Vier gewinnt',bs:'Schiffe versenken',fox:'Fuchs und Henne',pk:'Elfmeterschießen',pf:'Papierfußball',ks:'Karriere raten: Stars',ka:'Karriere raten: Österreich & Salzburg',hs:'Höher oder tiefer: Stars',ha:'Höher oder tiefer: Österreich & Salzburg',sm:'Schmäh'};
+const GAMES={c4:'Vier gewinnt',bs:'Schiffe versenken',fox:'Fuchs und Henne',pk:'Elfmeterschießen',pf:'Papierfußball',ks:'Karriere raten: Stars',ka:'Karriere raten: Österreich & Salzburg',hs:'Höher oder tiefer: Stars',ha:'Höher oder tiefer: Österreich & Salzburg',sm:'Schmäh',gw:'Ortsraten: Welt',ga:'Ortsraten: Österreich',gd:'Ortsraten: Bei uns daheim'};
 const LOGOS_N=24; /* Anzahl der wählbaren Logos, siehe art.js */
 const DEFG=['c4','bs','fox','c4','bs','fox','fox'];
 /* --- Turnierformen für 2 bis 8 Leute. api.php hat dieselben Tabellen. ---
@@ -904,7 +907,7 @@ const newState=()=>({v:1,meta:null,seats:Array(8).fill(null),games:{},sec:{},vot
 function view(S,h,isAdm){
   const me=h?S.seats.indexOf(h):-1,mine={};
   if(me>=0)for(const id in S.sec){const g=S.games[id];if(!g)continue;const side=g.p.indexOf(me);if(side>=0&&S.sec[id][side])mine[id]=S.sec[id][side]}
-  return{v:S.v,meta:S.meta,seats:S.seats.map(x=>x!==null),me:me<0?null:me,games:S.games,mine,votes:S.votes||Array(8).fill(null),adm:[S.admin!=null,isAdm],kat:!!QDATEN};
+  return{v:S.v,meta:S.meta,seats:S.seats.map(x=>x!==null),me:me<0?null:me,games:S.games,mine,votes:S.votes||Array(8).fill(null),adm:[S.admin!=null,isAdm],kat:!!QDATEN,geo:!!(QDATEN&&QDATEN.orte)};
 }
 /* Gibt es diese Partie im Turnier? Geprüft werden Partie, Spiel der Runde und vor der Finalrunde die Paarung. */
 function geplant(m,id,t,p){
@@ -1144,14 +1147,14 @@ const PF=(()=>{
 })();
 /* Wer anfängt, steht schon vor dem ersten Strich fest und ist über die Partien gleich verteilt */
 const pfLeer=(p,id)=>({t:'pf',p:p.slice(),s:(p[0]+p[1]+[...id].reduce((a,c)=>a+c.charCodeAt(0),0))%2,m:[],rev:0});
-/* ===== Quizduelle aus der Stammtisch-Gaudi: Karriere raten, Höher oder tiefer, Schmäh =====
+/* ===== Quizduelle: Karriere raten, Höher oder tiefer, Schmäh und Ortsraten =====
    Diese Spiele laufen auf Zeit, die Uhr geht am Server. Fragen und Antworten liegen dort in api/party-*.php;
    hier laufen dieselben Regeln nur im Testmodus, mit den Daten in QDATEN.
    Ablauf eines Dokuments: ph = wait (bereit?) -> play | lie -> pick -> show -> nächste Runde ... bis win feststeht.
    got = wer hat den aktuellen Schritt erledigt. Geheimes steht in sec[id], ein Gerät bekommt nur quizView. */
-const QTYPES={ks:'k',ka:'k',hs:'h',ha:'h',sm:'s'};
+const QTYPES={ks:'k',ka:'k',hs:'h',ha:'h',sm:'s',gw:'g',ga:'g',gd:'g'};
 const isQuiz=t=>Object.prototype.hasOwnProperty.call(QTYPES,t);
-const QR={k:{zeit:45,sieg:3,n:7,max:12,show:9},h:{zeit:12,n:7,max:15,show:6},s:{luege:75,wahl:35,n:3,max:5,show:15}};
+const QR={k:{zeit:45,sieg:3,n:7,max:12,show:9},h:{zeit:12,n:7,max:15,show:6},s:{luege:75,wahl:35,n:3,max:5,show:15},g:{zeit:75,rest:20,leben:6000,n:8,max:8,show:19}};
 let QDATEN=typeof window!=='undefined'&&window.QUIZ_DATEN||null,QANS=null,QCH=false;
 const QMAP={ß:'ss',ẞ:'ss',ø:'o',Ø:'o',ł:'l',Ł:'l',ı:'i',İ:'i',đ:'d',Đ:'d',æ:'a',Æ:'a',œ:'o','-':' '};
 const qNorm=t=>String(t).replace(/[ßẞøØłŁıİđĐæÆœ-]/g,c=>QMAP[c]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/[^a-z0-9 ]+/g,'').replace(/\s+/g,' ').trim();
@@ -1195,10 +1198,43 @@ function qVergleich(t,x){
   }
   return best;
 }
+/* Ortsraten: Beide starten mit 6000 Leben. Je Ort gibt es bis zu 5000 Punkte, der Unterschied kostet den Schlechteren Leben,
+   ab der dritten Runde mal geoMal. GEO = nach so vielen Kilometern sind noch 37 Prozent der Punkte übrig, GEOVOLL = so nah
+   gibt es alle Punkte, denn ein Foto wird oft ein Stück neben dem Motiv gemacht. */
+const GEO={gw:1492,ga:60,gd:6.5},GEOVOLL={gw:2,ga:.5,gd:.15};
+const geoMal=r=>[1,1,1.5,2,2.5,3,3.5,4][Math.min(r,7)];
+function geoKm(a,b){const g=Math.PI/180,x=Math.sin((b[0]-a[0])*g/2),y=Math.sin((b[1]-a[1])*g/2);return 12742*Math.asin(Math.min(1,Math.sqrt(x*x+Math.cos(a[0]*g)*Math.cos(b[0]*g)*y*y)))}
+const geoPkt=(t,km)=>km<=GEOVOLL[t]?5000:Math.round(5000*Math.exp(-(km-GEOVOLL[t])/GEO[t]));
+const geoOrt=id=>QDATEN.orte.orte.find(o=>o.id===id),geoPool=t=>QDATEN.orte.orte.filter(o=>o.in.includes(t[1]));
+/* Länder mit vielen Bildern sollen nicht überwiegen, und in einer Partie kommt jedes Land (daheim: jeder Ort) möglichst nur einmal dran */
+function geoZieh(S,t,x){
+  const all=geoPool(t),n={};all.forEach(o=>{n[o.g]=(n[o.g]||0)+1});if(!S.used)S.used={};
+  let frei=all.filter(o=>!(S.used[t]||[]).includes(o.id));if(!frei.length){S.used[t]=[];frei=all}
+  const neu=frei.filter(o=>!x.u.includes(o.g));if(neu.length)frei=neu;
+  const w=frei.map(o=>(o.a==='f'?1:2)/Math.sqrt(n[o.g]));let z=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(i<w.length-1&&(z-=w[i])>0)i++;
+  S.used[t]=(S.used[t]||[]).concat(frei[i].id);x.u.push(frei[i].g);return frei[i].id;
+}
+/* Computer: manchmal ziemlich genau, sonst irgendwo in der Gegend */
+function geoBot(t,id){
+  const o=geoOrt(id),p=[o.la,o.lo];
+  if(Math.random()<.3){const d=GEO[t]*qIn(.02,.3)/111.2,w=Math.random()*2*Math.PI;return[Math.max(-85,Math.min(85,p[0]+d*Math.cos(w))),p[1]+d*Math.sin(w)/Math.cos(p[0]*Math.PI/180)]}
+  const L=geoPool(t).filter(x=>x.id!==id).map(x=>[geoKm(p,[x.la,x.lo]),x]).sort((a,b)=>a[0]-b[0]),x=L[qR(Math.ceil(L.length*.3))][1];return[x.la,x.lo];
+}
+/* Hat einer getippt, läuft für den anderen nur mehr eine kurze Frist */
+const geoRest=(g,now)=>{if(g.got[0]!==g.got[1])g.bis=Math.min(g.bis,now+QR.g.rest)};
+/* Nicht im Klartext, damit der Ort nicht gleich im ersten Blick auf die Daten steht */
+const geoHuell=o=>[o.la+90,o.lo+180].map(v=>[...Math.round(v*1e5).toString(36)].reverse().join('')).join('.');
+function geoBild(o){
+  if(o.a==='s'){const b=QDATEN.orte.basis[o.b],i=o.i.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
+    return{a:'s',u:'https://'+(b.includes('^')?b.replace('^',i.replace(/^(..)(..)(..)(..)-/,'$1/$2/$3/$4/')):b.replace('@',i)),id:i,az:o.az,c:o.c,w:geoHuell(o)}}
+  const i=o.f.lastIndexOf('/')+1,f=encodeURIComponent(o.f.slice(i));return{a:o.a,u:'https://upload.wikimedia.org/wikipedia/commons/thumb/'+o.f.slice(0,i)+f+'/'+(o.a==='p'?1280:1920)+'px-'+f};
+}
+const geoLink=o=>o.a==='s'?'https://api.panoramax.xyz/?focus=pic&pic='+geoBild(o).id:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(o.f.slice(o.f.lastIndexOf('/')+1));
 const qSieger=d=>{const P=QDATEN.vergleich,x=P[d[1]].v[d[0]],y=P[d[2]].v[d[0]];return d[0]==='y'?(x<y?0:1):x>y?0:1};
 function qRunde(S,id,now){
   const g=S.games[id],k=QTYPES[g.t],x=S.sec[id];g.got=[false,false];x.bot=[null,null];
   if(k==='k'){Object.assign(x,{q:qZieh(S,g.t),bad:[],ok:null,zu:[0,0]});g.ph='play';g.ab=now+3;g.bis=g.ab+QR.k.zeit}
+  else if(k==='g'){x.u=x.u||[];Object.assign(x,{q:geoZieh(S,g.t,x),tipp:[null,null],erg:null});g.ph='play';g.ab=now+4;g.bis=g.ab+QR.g.zeit}
   else if(k==='h'){x.u=x.u||[];x.zeit=x.zeit||[0,0];x.q=qVergleich(g.t,x);x.kat=x.q[0];x.u.push(x.q[1],x.q[2]);x.tipp=[null,null];g.ph='play';g.ab=now+2;g.bis=g.ab+QR.h.zeit}
   else{Object.assign(x,{q:qZieh(S,g.t),text:[null,null],opt:[],tipp:[null,null]});g.ph='lie';g.ab=now;g.bis=now+QR.s.luege}
 }
@@ -1207,6 +1243,7 @@ function qShow(S,id,now,plus){
   const g=S.games[id],k=QTYPES[g.t],R=QR[k],x=S.sec[id],n=g.r+1;
   g.pts=[g.pts[0]+plus[0],g.pts[1]+plus[1]];g.log.push(plus);g.ph='show';g.ab=now;g.bis=now+R.show;g.got=[false,false];x.bot=[null,null];
   const d=g.pts[0]-g.pts[1],lead=d>0?0:1;
+  if(k==='g'){g.pts=g.pts.map(v=>Math.max(0,v));if(!g.pts[1-lead]||n>=R.max)g.win=d?lead:qR(2);return}
   if(k==='k'?g.pts[lead]>=R.sieg:k==='h'?Math.abs(d)>Math.max(0,R.n-n):false)g.win=lead;
   else if(n>=R.n&&d)g.win=lead;
   else if(n>=R.max)g.win=k==='h'&&x.zeit[0]!==x.zeit[1]?(x.zeit[0]<x.zeit[1]?0:1):qR(2);
@@ -1222,6 +1259,12 @@ function qWahl(S,id,now){
 const qAufloesung={
   k(S,id,now){const x=S.sec[id];qShow(S,id,now,x.ok?[x.ok[0]===0?1:0,x.ok[0]===1?1:0]:[0,0])},
   h(S,id,now){const x=S.sec[id],w=qSieger(x.q);[0,1].forEach(i=>{x.zeit[i]+=x.tipp[i]?x.tipp[i][1]:QR.h.zeit});qShow(S,id,now,[0,1].map(i=>x.tipp[i]&&x.tipp[i][0]===w?1:0))},
+  g(S,id,now){
+    const g=S.games[id],x=S.sec[id],o=geoOrt(x.q),p=[0,0];
+    x.erg=x.tipp.map(t=>{if(!t)return null;const km=geoKm(t,[o.la,o.lo]);return[Math.round(km*100)/100,geoPkt(g.t,km)]});
+    const[a,b]=x.erg.map(e=>e?e[1]:0);if(a!==b)p[a<b?0:1]=-Math.round(Math.abs(a-b)*geoMal(g.r));
+    qShow(S,id,now,p);
+  },
   s(S,id,now){const x=S.sec[id],p=[0,0];x.tipp.forEach((k,i)=>{if(k===null)return;const o=x.opt[k];if(o.wahr)p[i]+=2;else o.von.forEach(j=>{if(j!==i)p[j]+=1})});qShow(S,id,now,p)}
 };
 /* Computer: mittelstark. Der Server legt bei Beginn eines Schritts fest, wann und was er macht. */
@@ -1229,6 +1272,7 @@ function qBotPlan(S,id,i,now){
   const g=S.games[id],k=QTYPES[g.t],x=S.sec[id];
   if(k==='k')return Math.random()<.5?[g.ab+qIn(14,42),1]:[g.ab+qIn(30,44),0]; /* 1 = weiß es, 0 = gibt auf */
   if(k==='h'){const w=qSieger(x.q);return[g.ab+qIn(2,8),Math.random()<.62?w:1-w]}
+  if(k==='g')return[g.ab+qIn(12,40),geoBot(g.t,x.q)];
   if(g.ph==='lie'){const d=QDATEN.fragen.fragen[x.q].d;return[now+qIn(6,16),d[qR(d.length)]]}
   const w=x.opt.findIndex(o=>o.wahr),a=x.opt.map((o,j)=>j).filter(j=>j!==w&&!x.opt[j].von.includes(i));return[now+qIn(4,12),Math.random()<.45||!a.length?w:a[qR(a.length)]];
 }
@@ -1242,25 +1286,26 @@ function quizTick(S,id,now){
     if(!x.bot[i]){x.bot[i]=qBotPlan(S,id,i,now);ch=true}
     /* hat der Gegner schon aufgegeben, soll niemand auf den Computer warten müssen */
     if(k==='k'&&g.got[1-i]&&x.bot[i][0]>now+4){x.bot[i][0]=now+qIn(1.5,4);ch=true}
+    if(k==='g'&&g.got[1-i]&&x.bot[i][0]>now+5){x.bot[i][0]=now+qIn(1.5,5);ch=true}
     if(now<x.bot[i][0])continue;
     const[at,a]=x.bot[i];ch=true; /* gewertet wird der geplante Zeitpunkt, nicht der des nächsten Abrufs */g.got[i]=true;
     if(k==='k'){if(a){x.ok=[i,Math.round((at-g.ab)*10)/10];qAufloesung.k(S,id,now);g.rev++;return true}}
-    else if(k==='h')x.tipp[i]=[a,Math.max(0,at-g.ab)];else if(g.ph==='lie')x.text[i]=a;else x.tipp[i]=a;
+    else if(k==='g'){x.tipp[i]=[a[0],a[1]];geoRest(g,at)}else if(k==='h')x.tipp[i]=[a,Math.max(0,at-g.ab)];else if(g.ph==='lie')x.text[i]=a;else x.tipp[i]=a;
   }
   const both=g.got[0]&&g.got[1],over=s=>now>g.bis+s;
   if(g.ph==='wait'){if(both){qRunde(S,id,now);ch=true}}
   else if(g.ph==='show'){if(both||over(0)){g.r++;qRunde(S,id,now);ch=true}}
   else if(g.ph==='lie'){if(both||over(3)){qWahl(S,id,now);ch=true}}
-  else if(both||over(k==='k'?1:.7)){qAufloesung[k](S,id,now);ch=true}
+  else if(both||over(k==='k'?1:k==='g'?1.8:.7)){qAufloesung[k](S,id,now);ch=true}
   if(ch)g.rev++;
   return ch;
 }
 function quizOp(S,a,inp,sideOf,now){
-  QANS=null;if(!QDATEN)return'daten';
+  const art=a==='qready'?inp.t:(S.games[inp.id]||{}).t;QANS=null;if(!QDATEN||(QTYPES[art]==='g'&&!QDATEN.orte))return'daten';
   if(a==='qready'){
     if(!isQuiz(inp.t))return'bad';const side=sideOf(inp.p);if(side<0)return'seat';
     let g=S.games[inp.id];
-    if(!(g&&g.t===inp.t&&g.p[0]===inp.p[0]&&g.p[1]===inp.p[1])){if(!geplant(S.meta,inp.id,inp.t,inp.p))return'late';g=S.games[inp.id]={t:inp.t,p:inp.p.slice(),ph:'wait',r:0,pts:[0,0],got:[false,false],log:[],ab:0,bis:0,win:null,rev:0};S.sec[inp.id]={bot:[null,null]}}
+    if(!(g&&g.t===inp.t&&g.p[0]===inp.p[0]&&g.p[1]===inp.p[1])){if(!geplant(S.meta,inp.id,inp.t,inp.p))return'late';g=S.games[inp.id]={t:inp.t,p:inp.p.slice(),ph:'wait',r:0,pts:QTYPES[inp.t]==='g'?[QR.g.leben,QR.g.leben]:[0,0],got:[false,false],log:[],ab:0,bis:0,win:null,rev:0};S.sec[inp.id]={bot:[null,null]}}
     if(g.win!==null)return'late';if(g.ph!=='wait')return null;
     g.got[side]=true;g.rev++;quizTick(S,inp.id,now);return null;
   }
@@ -1279,6 +1324,10 @@ function quizOp(S,a,inp,sideOf,now){
   }else if(a==='qpick'&&k==='h'){
     if(g.ph!=='play'||g.got[side]||now<g.ab-.3)return'late';if(inp.k!==0&&inp.k!==1)return'bad';
     x.tipp[side]=[inp.k,Math.max(0,now-g.ab)];g.got[side]=true;
+  }else if(a==='qpick'&&k==='g'){
+    if(g.ph!=='play'||g.got[side]||now<g.ab-.3)return'late';
+    if(typeof inp.la!=='number'||typeof inp.lo!=='number'||!(Math.abs(inp.la)<=90&&Math.abs(inp.lo)<=180))return'bad';
+    x.tipp[side]=[inp.la,inp.lo];g.got[side]=true;geoRest(g,now);
   }else if(a==='qpick'&&k==='s'){
     if(g.ph!=='pick'||g.got[side])return'late';const o=Number.isInteger(inp.k)?x.opt[inp.k]:null;if(!o||o.von.includes(side))return'bad';
     x.tipp[side]=inp.k;g.got[side]=true;
@@ -1304,6 +1353,9 @@ function quizView(S,id,side,now){
     const c=qKar(x.q),f=qFrei(g,c.s.length,now);o.st=g.rev+'.'+(f[0]*10+f[1]);o.s=c.s.slice(0,f[0]);o.sn=c.s.length;o.takt=qTakt(c.s.length);o.bad=x.bad;
     if(f[1]>0)o.tip=c.pos+', '+c.nat;if(f[1]>1)o.maske=qMaske(c.n);
     if(g.ph==='show'){o.l={n:c.n,y:c.y,nat:c.nat,pos:c.pos,caps:c.caps};o.ok=x.ok}
+  }else if(k==='g'){
+    const t=geoOrt(x.q);if(!t)return o;o.bild=geoBild(t);o.mal=geoMal(g.r);o.mein=side>=0?x.tipp[side]:null;
+    if(g.ph==='show')Object.assign(o,{ort:{n:t.n,g:g.t==='gw'?t.g:'',la:t.la,lo:t.lo,von:t.von,li:t.li,q:geoLink(t),wo:t.a==='s'?'Panoramax':'Wikimedia Commons'},tipp:x.tipp,erg:x.erg});
   }else if(k==='h'){
     const P=QDATEN.vergleich,d=x.q;o.art=d[0];o.k=[d[1],d[2]].map(i=>({n:P[i].n,c:P[i].c,t:P[i].t,nat:P[i].nat}));o.mein=side>=0&&x.tipp[side]?x.tipp[side][0]:null;
     if(g.ph==='show'){o.w=[P[d[1]].v[d[0]],P[d[2]].v[d[0]]];o.sieg=qSieger(d);o.tipp=x.tipp.map(t=>t?t[0]:null)}
@@ -1321,8 +1373,8 @@ function quizView(S,id,side,now){
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const ERR={seat:'Dieser Name wird gerade an einem anderen Gerät benutzt. Wähle deinen Namen neu.',turn:'Du bist nicht am Zug.',logo:'Dieses Logo hat schon jemand. Such dir ein anderes aus.',voll:'Das Turnier läuft schon. Du kannst zuschauen, beim nächsten bist du dabei.',late:'Das geht in dieser Partie nicht mehr.',daten:'Die Quizfragen fehlen am Server: api/party-karriere.php, party-vergleich.php und party-fragen.php hochladen.',bad:'Das hat der Server nicht angenommen.',admin:'Das darf nur die Turnierleitung. Oben auf „Turnierleitung“ tippen und mit der PIN anmelden.',storage:'Der Server kann den Spielstand nicht speichern. Schreibrechte für den Ordner prüfen.'};
-const BUILD='8bfe9d09';
-let S={v:0,weg:0,votes:Array(8).fill(null),meta:null,seats:Array(8).fill(false),me:null,games:{},mine:{},has:false,adm:true,kat:false},T=null;
+const BUILD='8a30d585';
+let S={v:0,weg:0,votes:Array(8).fill(null),meta:null,seats:Array(8).fill(false),me:null,games:{},mine:{},has:false,adm:true,kat:false,geo:false},T=null;
 let mode='?',online=true,openId=null,foxSel=-1,bsDraft={},toastTimer=null,picking=false,watching=false,bsAim=-1,bsTab='aim';
 
 const meta=()=>S.meta||blankMeta();
@@ -1332,7 +1384,7 @@ function norm(r){
   if(m&&Array.isArray(m.manual))m.manual={};
   const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
   return{v:r.v,weg:r.weg|0,meta:m,seats:Array.isArray(r.seats)&&r.seats.length===8?r.seats:Array(8).fill(false),me:Number.isInteger(r.me)?r.me:null,votes:Array.isArray(r.votes)&&r.votes.length===8?r.votes:Array(8).fill(null),games:obj(r.games),mine:obj(r.mine),
-    has:Array.isArray(r.adm)&&r.adm[0]===true,adm:!Array.isArray(r.adm)||r.adm[1]===true,kat:r.kat===true};
+    has:Array.isArray(r.adm)&&r.adm[0]===true,adm:!Array.isArray(r.adm)||r.adm[1]===true,kat:r.kat===true,geo:r.geo===true};
 }
 
 /* Verbindung: api/turnier.php am eigenen Server. Fehlt sie, läuft alles als Testmodus nur in diesem Browser. */
@@ -1765,6 +1817,7 @@ function renderAdm(){
   const own=!!mt.cfg.own,anz=dr?T.n:Math.max(2,here()),R=RUNDEN[anz],plan=dr||own?mt.cfg.g:votePlan(S.votes,()=>.5,gameOk,anz);
   const fehlt=!S.kat&&(mode==='remote'||quizFehlt);$('quizfehlt').hidden=!fehlt;
   if(fehlt)$('quizfehlt').textContent=mode==='remote'?'Die Quizduelle fehlen in der Auswahl, weil ihre Fragen am Server nicht da sind: api/party-karriere.php, api/party-vergleich.php und api/party-fragen.php hochladen.':'Die Quizduelle fehlen in der Auswahl. Dafür muss die Datei quiz-daten.js neben der Seite liegen.';
+  else if(mode==='remote'&&!S.geo){$('quizfehlt').hidden=false;$('quizfehlt').textContent='Ortsraten fehlt in der Auswahl, weil api/party-orte.php nicht am Server liegt.'}
   $('own-l').hidden=dr;$('own').checked=own;
   $('rounds-lead').textContent=dr?'Ändern musst du hier nichts. Bei einem Wechsel beginnen die Partien dieser Runde von vorne.':own?'Lege für jede Runde ein Spiel fest.':'Die Abstimmung entscheidet. So sieht es gerade aus, bei Gleichstand lost erst die Auslosung:';
   for(let i=0;i<7;i++){const s=$('r'+i);$('rl'+i).hidden=i>=R.length;$('rn'+i).textContent=R[i]||'';s.hidden=!dr&&!own;$('p'+i).textContent=s.hidden?GAMES[plan[i]]:'';if(document.activeElement!==s)s.value=plan[i]||plan[0];for(const o of s.options){const no=!gameOk(o.value);if(o.hidden!==no)o.hidden=o.disabled=no}}
@@ -1814,9 +1867,9 @@ function profileDialog(first){
 }
 
 /* --- Abstimmung vor der Auslosung --- */
-const ABOUT={c4:'Vier Steine in eine Reihe bringen',bs:'Die Flotte des Gegners finden',fox:'Salzburger Brettspiel mit Rollentausch',pk:'Schießen und halten im Pixel-Stadion',pf:'Den Ball mit Strichen ins Tor bringen',ks:'Bekannte Fußballer an ihren Vereinen erkennen',ka:'Österreicher und Salzburg-Spieler an ihren Vereinen erkennen',hs:'Zwei bekannte Fußballer vergleichen',ha:'Zwei Österreicher oder Salzburg-Spieler vergleichen',sm:'Eine Lüge erfinden und die Wahrheit finden'};
+const ABOUT={c4:'Vier Steine in eine Reihe bringen',bs:'Die Flotte des Gegners finden',fox:'Salzburger Brettspiel mit Rollentausch',pk:'Schießen und halten im Pixel-Stadion',pf:'Den Ball mit Strichen ins Tor bringen',ks:'Bekannte Fußballer an ihren Vereinen erkennen',ka:'Österreicher und Salzburg-Spieler an ihren Vereinen erkennen',hs:'Zwei bekannte Fußballer vergleichen',ha:'Zwei Österreicher oder Salzburg-Spieler vergleichen',sm:'Eine Lüge erfinden und die Wahrheit finden',gw:'Auf einer Straße irgendwo auf der Welt stehen und den Ort finden',ga:'Orte in ganz Österreich auf der Karte finden',gd:'Salzburg, Flachgau und die Orte rundherum erkennen'};
 /* Die Quizduelle gibt es nur, wenn ihre Fragen am Server liegen */
-const gameOk=k=>!isQuiz(k)||S.kat,catalog=()=>Object.keys(GAMES).filter(gameOk);
+const gameOk=k=>!isQuiz(k)||(QTYPES[k]==='g'?S.geo:S.kat),catalog=()=>Object.keys(GAMES).filter(gameOk);
 const gameName=k=>VARIANT[k]?TITLE[k]+' <i class="var">'+esc(VARIANT[k])+'</i>':GAMES[k];
 const gameIcon=k=>'<svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+k+'"/></svg>';
 const voted=i=>Array.isArray(S.votes[i])&&S.votes[i].some(gameOk);
@@ -2025,7 +2078,7 @@ function renderGame(){
   if(!openId)return;
   const m=T&&T.M[openId];
   if(!m||m.frei||m.p[0]===null||m.p[1]===null){closeGame();return}
-  $('g-title').textContent=TITLE[m.type]||GAMES[m.type];$('g-title').closest('.game').className='game is-'+m.type+(isQuiz(m.type)?' is-quiz':'');
+  $('g-title').textContent=TITLE[m.type]||GAMES[m.type];$('g-title').closest('.game').className='game is-'+m.type+(isQuiz(m.type)?' is-quiz':'')+(geoAn(m)?' geo-an':'');
   const body=$('g-body');if(m.type!=='pk'&&m.type!=='pf'&&!isQuiz(m.type))body.textContent='';
   const out=isQuiz(m.type)?drawQuiz(m,body):m.type==='pk'?drawPK(m,body):m.type==='pf'?drawPF(m,body):m.type==='c4'?drawC4(m,body):m.type==='bs'?drawBS(m,body):drawFox(m,body);
   $('g-round').textContent=roundOf(m)+(out.ctx?' · '+out.ctx:'');
@@ -2743,10 +2796,12 @@ const ALLE="Aaron Hughes|Aaron Mokoena|Aaron Mooy|Aaron Ramsdale|Aaron Ramsey|Ab
 /* ===== Quizduelle: Bedienung =====
    Wie beim Elfmeterschießen bleibt der Rahmen stehen: neu gebaut wird nur, wenn die Runde oder der Schritt wechselt,
    sonst wäre beim Tippen nach jeder Abfrage das Textfeld leer. Die Uhr läuft nach der Zeit des Servers. */
-const TITLE={ks:'Karriere raten',ka:'Karriere raten',hs:'Höher oder tiefer',ha:'Höher oder tiefer'},VARIANT={ks:'Stars',ka:'Österreich & Salzburg',hs:'Stars',ha:'Österreich & Salzburg'};
+const TITLE={ks:'Karriere raten',ka:'Karriere raten',hs:'Höher oder tiefer',ha:'Höher oder tiefer',gw:'Ortsraten',ga:'Ortsraten',gd:'Ortsraten'},VARIANT={ks:'Stars',ka:'Österreich & Salzburg',hs:'Stars',ha:'Österreich & Salzburg',gw:'Welt',ga:'Österreich',gd:'Bei uns daheim'};
 const kRules=w=>['Nach und nach hängen die Vereine eines Fußballers auf der Leine, in der Reihenfolge seiner Karriere. '+w,'Wer den Namen zuerst weiß, bekommt den Punkt. Der Nachname genügt, kleine Tippfehler machen nichts.','Pro Fußballer habt ihr 45 Sekunden. Gegen Ende kommen Position, Land und die Anfangsbuchstaben dazu.','Wer zuerst drei Punkte hat, gewinnt. Sonst gewinnt, wer nach sieben Fußballern vorne liegt.','Bei Gleichstand geht es bis zum nächsten Punkt weiter. Steht es nach zwölf Fußballern noch gleich, entscheidet das Los.'];
 const hRules=w=>['Zwei Fußballer, eine Frage: Wer ist größer, wer war teurer, wer hat mehr Tore? '+w,'Beide tippen gleichzeitig, ihr habt zwölf Sekunden. Jede richtige Antwort zählt einen Punkt.','Nach sieben Fragen gewinnt, wer mehr Punkte hat. Kann der andere nicht mehr aufholen, ist schon früher Schluss. Bei Gleichstand geht es weiter, bis einer vorne liegt, höchstens bis zur 15. Frage. Dann zählt, wer insgesamt schneller getippt hat.'];
-Object.assign(RULES,{ks:kRules('Hier kommen nur bekannte Namen dran.'),ka:kRules('Hier kommen Österreicher dran und alle, die einmal bei Salzburg gespielt haben.'),
+const gRules=w=>['Ihr seht beide dasselbe Bild und müsst herausfinden, wo es entstanden ist. '+w,'Zieh am Bild, um dich umzuschauen. Bei Straßenaufnahmen gehst du mit den weißen Pfeilen weiter, der Knopf mit dem gebogenen Pfeil bringt dich zum Start zurück.','Setz auf der Karte eine Nadel und drück auf „Tipp abgeben“. Für einen Ort habt ihr 75 Sekunden. Hat einer getippt, bleiben dem anderen höchstens 20. Ist die Zeit um, gilt die Nadel, die gerade auf der Karte steckt.','Gesucht ist bei Straßenaufnahmen der Punkt, an dem ihr startet, bei Fotos der Ort am Foto.','Je näher, desto mehr Punkte, höchstens 5.000. Beide starten mit 6.000 Leben, und der Unterschied an Punkten wird dem Schlechteren abgezogen. Ab dem dritten Ort zählt der Schaden immer mehr.','Wer kein Leben mehr hat, verliert. Nach acht Orten gewinnt, wer mehr übrig hat.'];
+Object.assign(RULES,{gw:gRules('Die Bilder kommen aus der ganzen Welt.'),ga:gRules('Alle Bilder kommen aus Österreich.'),gd:gRules('Alle Bilder kommen aus der Stadt Salzburg, dem Flachgau und den Orten rundherum, vom Innviertel bis ins Salzkammergut.'),
+  ks:kRules('Hier kommen nur bekannte Namen dran.'),ka:kRules('Hier kommen Österreicher dran und alle, die einmal bei Salzburg gespielt haben.'),
   hs:hRules('Hier treten nur bekannte Namen an.'),ha:hRules('Hier treten Österreicher an und alle, die einmal bei Salzburg gespielt haben.'),
   sm:['Zu einer schrägen Frage erfindet jeder eine Antwort, die echt klingt.','Dann stehen die Wahrheit, eure beiden Lügen und ein paar vom Haus da. Jeder tippt auf eine Antwort. Die eigene Lüge ist gesperrt.','Die Wahrheit finden bringt zwei Punkte. Fällt der andere auf deine Lüge herein, bekommst du einen Punkt.','Nach drei Fragen gewinnt, wer mehr Punkte hat. Bei Gleichstand gibt es noch eine Frage, höchstens fünf. Danach entscheidet das Los.']});
 const QZ={v:null,off:null,root:null,key:'',tick:null,upd:null,lock:0,note:'',busy:''};
@@ -2803,15 +2858,18 @@ function qzBuild(m,z,side,over){
   const n=d?d.r+1:1,frage=k==='k'?'Fußballer':'Frage',extra=n>R.n;
   const head='<div class="qz-head"><b>'+(extra?'Zusatzrunde '+(n-R.n):frage+' '+n+' von '+R.n)+'</b><div class="qz-uhr"><i></i></div><span class="qz-sek"></span></div>';
   const weiter=over||!me||!d||d.ph!=='show'?'':'<button type="button" class="go qz-next"></button>';
+  if(k!=='g'||!d||d.ph!=='play')geoWeg();
   if(over&&(!d||d.win===null)){root.innerHTML='<p class="empty">Diese Partie wurde nicht zu Ende gespielt.</p>';return root}
   if(!d||d.ph==='wait'){
     root.innerHTML='<div class="qz-card qz-start">'+gameIcon(m.type)+'<div><h3>'+(TITLE[m.type]||GAMES[m.type])+(VARIANT[m.type]?' <small>'+esc(VARIANT[m.type])+'</small>':'')+'</h3><p>'+esc(QKURZ[k])+'</p></div>'+(me?'<button type="button" class="go big qz-ready"></button>':'')+'</div>';
+    if(k==='g')geoLaden();
     if(me){q('.qz-ready').addEventListener('click',()=>{const m=qzOpen();if(m)qzSend('qready',{t:m.type,p:m.p.slice()})});
       QZ.upd=()=>{const b=q('.qz-ready'),g=(m.doc||{got:[]}).got[side];b.disabled=!!g||!!QZ.busy;const t=g?'Warte auf '+nameOf(m.p[1-side]):'Ich bin bereit';if(b.textContent!==t)b.textContent=t}}
     return root;
   }
   if(!z||z.ph!==d.ph||z.r!==d.r){root.innerHTML='<p class="empty">Einen Moment …</p>';return root}
   const show=d.ph==='show';
+  if(k==='g')return geoBuild(m,z,side,over,root);
   if(k==='k'){
     if(show){
       const l=z.l;
@@ -2864,13 +2922,72 @@ function qzBuild(m,z,side,over){
       QZ.upd=t=>{const d=m.doc,w=QZ.v&&QZ.v.mein!==null&&QZ.v.mein!==undefined?QZ.v.mein:mein;bs.forEach((b,i)=>{b.classList.toggle('meins',w===i);b.disabled=!me||d.got[side]||z.opt[i].mein||w!==null||t>d.bis})};
     }
   }
-  const nx=q('.qz-next');
+  const nx=k==='g'?null:q('.qz-next');
   if(nx){nx.addEventListener('click',()=>qzSend('qnext',{}));QZ.upd=t=>{const g=m.doc.got[side],s=Math.max(0,Math.ceil(m.doc.bis-t)),x=g?'Weiter in '+s+' s':'Weiter ('+s+')';nx.disabled=g||!!QZ.busy;if(nx.textContent!==x)nx.textContent=x}}
   return root;
 }
-const QKURZ={k:'Erratet den Fußballer an seinen Vereinen. Wer zuerst drei Punkte hat, gewinnt.',h:'Sieben Fragen, zwölf Sekunden pro Frage. Wer öfter richtig liegt, gewinnt.',s:'Drei Fragen. Erfinde eine glaubwürdige Lüge und finde die Wahrheit.'};
+/* ===== Ortsraten: Karte und Rundum-Bild liegen in geo.js und werden erst hier geladen ===== */
+let geoStand='';
+function geoLaden(){
+  if(window.GEOUI||geoStand)return;geoStand='laden';
+  const s=document.createElement('script');s.src='geo.js?v='+BUILD;s.onload=()=>{geoStand='da';QZ.key='';renderGame()};s.onerror=()=>{geoStand='fehlt';QZ.key='';renderGame();setTimeout(()=>{if(geoStand==='fehlt')geoStand=''},4000)};document.head.append(s);
+}
+function geoWeg(){if(QZ.geo){QZ.geo.s.aus();QZ.geo=null}}
+const geoAn=m=>QTYPES[m.type]==='g'&&!!m.doc&&m.w===null&&m.doc.ph!=='wait';
+const kmText=(km,t)=>km<1?punkt(km*1000)+' m':km<(t==='gw'?20:100)?km.toFixed(1).replace('.',',')+' km':punkt(km)+' km';
+function geoHud(m,pts,side){
+  /* links stehe immer ich, rechts der Gegner; Zuschauer sehen die Reihenfolge der Partie */
+  const f=side===1?[1,0]:[0,1],L=QR.g.leben;
+  return'<div class="geo-hud">'+f.map((i,n)=>'<div class="geo-sp s'+n+'" data-i="'+i+'">'+avatar(m.p[i])+'<div><div class="geo-zeile"><b>'+esc(i===side?'Du':nameOf(m.p[i]))+'</b><span>'+punkt(pts[i])+'</span></div><div class="geo-leben"><i style="width:'+pts[i]/L*100+'%"></i></div></div></div>').join('<div class="geo-mitte"><div class="geo-uhr"></div><small></small><small class="mal"></small></div>')+'</div>';
+}
+const geoFarbe=(i,v)=>{const a=v/QR.g.leben;i.className=a<=.25?'wenig':a<=.5?'mittel':''};
+function geoBuild(m,z,side,over,root){
+  QZ.set=x=>{m=x};
+  const d=m.doc,me=side>=0,show=d.ph==='show',q=s=>root.querySelector(s),ort='Ort '+(d.r+1)+' von '+QR.g.max;
+  if(!window.GEOUI){geoLaden();root.innerHTML='<p class="empty">'+(geoStand==='fehlt'?'Die Datei geo.js lässt sich nicht laden. Sie muss neben turnier.html am Server liegen.':'Die Karte wird geladen …')+'</p>';return root}
+  const id=[m.id,d.r,d.ph].join(),alt=QZ.geo&&QZ.geo.id===id?QZ.geo.s:null;if(!alt)geoWeg();
+  if(!show){
+    const s=alt||GEOUI.spiel({typ:m.type,bild:z.bild,me,ich:me?avatar(S.me,true):'',tipp:(la,lo)=>qzSend('qpick',{la,lo})});QZ.geo={id,s};
+    root.innerHTML='<div class="geo">'+geoHud(m,d.pts,side)+'</div>';q('.geo').prepend(s.el);
+    root.querySelectorAll('.geo-leben i').forEach((e,n)=>geoFarbe(e,d.pts[+e.closest('.geo-sp').dataset.i]));
+    q('.geo-mitte small').textContent=ort;q('.mal').textContent=z.mal>1?'Schaden ×'+String(z.mal).replace('.',','):'';
+    let aus=false,war=m.doc.got.slice(),melde=0;const uhr=q('.geo-uhr');
+    const ruf=(t,ms,c)=>{let e=q('.geo-ruf');if(e)e.remove();e=el('p','geo-ruf '+(c||''),t);e.setAttribute('role','status');q('.geo').append(e);clearTimeout(melde);melde=setTimeout(()=>e.remove(),ms)};
+    if(!alt)ruf(z.bild.a==='s'?'Wo bist du? Es zählt der Startpunkt.':z.bild.a==='p'?'Wo ist das? Hier kannst du dich umschauen, aber nicht gehen.':'Wo ist das? Ein Foto, ohne Rundumblick.',4200);
+    QZ.upd=t=>{
+      const d=m.doc,got=me&&d.got[side],n=Math.max(0,Math.ceil(d.bis-Math.max(t,d.ab))),x=String(n);
+      if(uhr.textContent!==x)uhr.textContent=x;uhr.classList.toggle('knapp',n<=10);uhr.classList.toggle('puls',n<=5&&n>0&&!got);uhr.classList.toggle('rest',d.got[0]!==d.got[1]&&!got);
+      if(d.got.join()!==war.join()){const o=[0,1].find(i=>d.got[i]&&!war[i]&&i!==side);war=d.got.slice();if(o!==undefined&&!(d.got[0]&&d.got[1]))ruf(nameOf(m.p[o])+' hat getippt',2600,'hat')}
+      root.querySelectorAll('.geo-sp').forEach(e=>e.classList.toggle('hat',!!d.got[+e.dataset.i]));
+      s.setz(!!got||QZ.busy==='qpick',t<d.ab,QZ.v&&QZ.v.mein);
+      /* Zeit um: die gesetzte Nadel gilt */
+      if(t>d.bis&&!aus&&me&&!got&&!QZ.busy){aus=true;s.ab()}
+    };
+    return root;
+  }
+  const plus=d.log[d.r]||[0,0],vor=[0,1].map(i=>Math.max(0,QR.g.leben+d.log.slice(0,d.r).reduce((a,l)=>a+l[i],0))),o=z.ort,f=side===1?[1,0]:[0,1],weh=plus[0]?0:plus[1]?1:-1;
+  const s=alt||GEOUI.loesung({stufen:true,hud:!over,typ:m.type,ort:o,tipps:f.map(i=>z.tipp[i]&&{la:z.tipp[i][0],lo:z.tipp[i][1],h:avatar(m.p[i],true)})});QZ.geo={id,s};
+  root.innerHTML='<div class="geo zeig'+(over?' aus':'')+(alt?'':' neu')+'">'+geoHud(m,over?d.pts:vor,side)+'<div class="geo-tafel"><div><h3>'+esc(o.n)+(o.g?'<small>'+esc(o.g)+'</small>':'')+'</h3></div><ul class="geo-erg">'+f.map(i=>{const e=z.erg&&z.erg[i];return'<li>'+avatar(m.p[i],true)+'<b>'+esc(i===side?'Du':nameOf(m.p[i]))+'</b><span>'+(e?kmText(e[0],m.type)+' daneben':'kein Tipp')+'</span><em data-p="'+(e?e[1]:0)+'">'+punkt(e?e[1]:0)+'</em></li>'}).join('')+'</ul>'
+    +(weh>=0?'<p class="geo-weg '+(weh===side?'ich':me?'gut':'')+'"><b>−'+punkt(-plus[weh])+'</b><span>Leben für '+esc(weh===side?'dich':nameOf(m.p[weh]))+(z.mal>1?'<small>'+punkt(Math.abs((z.erg[0]?z.erg[0][1]:0)-(z.erg[1]?z.erg[1][1]:0)))+' Punkte Unterschied × '+String(z.mal).replace('.',',')+'</small>':'')+'</span></p>':'<p class="geo-weg gut"><span>Gleich gut, niemand verliert Leben.</span></p>')+(over||!me?'':'<div class="geo-knopf"><button type="button" class="go qz-next"></button><small></small></div>')+'<p class="geo-quelle">Bild: <a href="'+esc(o.q)+'" target="_blank" rel="noopener">'+esc(o.von)+', '+esc(o.wo)+'</a>, '+esc(o.li)+'</p></div></div>';
+  q('.geo').insertBefore(s.el,q('.geo-tafel'));
+  const sp=[...root.querySelectorAll('.geo-sp')],an=!alt&&!over;
+  const setz=()=>sp.forEach(e=>{const i=+e.dataset.i,b=e.querySelector('.geo-leben i');b.style.width=d.pts[i]/QR.g.leben*100+'%';geoFarbe(b,d.pts[i])});
+  sp.forEach(e=>geoFarbe(e.querySelector('.geo-leben i'),vor[+e.dataset.i]));
+  const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches,T0=ruhig?0:2100;
+  if(an)setTimeout(setz,T0);else setz();const pk=[...root.querySelectorAll('.geo-erg em')],kn=q('.geo-knopf small');
+  q('.geo-mitte small').textContent=ort;
+  const t0=performance.now(),uhr=q('.geo-uhr'),nx=q('.qz-next');if(nx)nx.addEventListener('click',()=>qzSend('qnext',{}));
+  QZ.upd=t=>{
+    const d=m.doc,n=Math.max(0,Math.ceil(d.bis-t)),x=String(n),v=performance.now()-t0,a=an?Math.max(0,Math.min(1,(v-T0)/900)):1,pa=alt||ruhig?1:Math.max(0,Math.min(1,(v-1000)/800));if(uhr.textContent!==x)uhr.textContent=x;
+    sp.forEach(e=>{const i=+e.dataset.i,y=punkt(vor[i]+(d.pts[i]-vor[i])*a),b=e.querySelector('.geo-zeile span');if(b.textContent!==y)b.textContent=y});
+    pk.forEach(e=>{const y=punkt(+e.dataset.p*(1-Math.pow(1-pa,3)))+' Punkte';if(e.textContent!==y)e.textContent=y});
+    if(nx){const g=d.got[side],y=g?'Warte auf '+nameOf(m.p[1-side]):'Weiter',w=!g&&d.got[1-side]&&!isBot(meta(),m.p[1-side])?nameOf(m.p[1-side])+' ist schon bereit':'';if(kn.textContent!==w)kn.textContent=w;nx.disabled=g||!!QZ.busy;if(nx.textContent!==y)nx.textContent=y}
+  };
+  return root;
+}
+const QKURZ={k:'Erratet den Fußballer an seinen Vereinen. Wer zuerst drei Punkte hat, gewinnt.',h:'Sieben Fragen, zwölf Sekunden pro Frage. Wer öfter richtig liegt, gewinnt.',s:'Drei Fragen. Erfinde eine glaubwürdige Lüge und finde die Wahrheit.',g:'Wo ist das? Wer näher dran ist, nimmt dem anderen Leben ab.'};
 function qzTick(){
-  const m=qzOpen();if(!m){clearInterval(QZ.tick);QZ.tick=null;return}
+  const m=qzOpen();if(!m){clearInterval(QZ.tick);QZ.tick=null;geoWeg();return}
   const r=QZ.root,d=m.doc;if(!r||!r.isConnected)return;const t=qzNow();
   if(QZ.upd)QZ.upd(t);
   const b=r.querySelector('.qz-uhr i');
@@ -2880,14 +2997,14 @@ function qzTick(){
 }
 function drawQuiz(m,body){
   const k=QTYPES[m.type],side=S.me===null?-1:m.p.indexOf(S.me),d=m.doc,over=m.w!==null,z=QZ.v&&QZ.v.id===m.id?QZ.v:null;
-  const pts=d?d.pts:[0,0],ph=d?d.ph:'wait',got=d?d.got:[false,false],opp=side>=0?nameOf(m.p[1-side]):'';
-  const key=[m.id,m.type,side,over,d?d.r+ph:'-',z&&d&&z.ph===d.ph&&z.r===d.r?1:0,innerWidth<560?4:innerWidth<900?5:6,m.p.map(p=>nameOf(p)+logoOf(p)).join()].join('|');
+  const pts=d?d.pts:k==='g'?[QR.g.leben,QR.g.leben]:[0,0],ph=d?d.ph:'wait',got=d?d.got:[false,false],opp=side>=0?nameOf(m.p[1-side]):'';
+  const key=[m.id,m.type,side,over,d?d.r+ph:'-',z&&d&&z.ph===d.ph&&z.r===d.r?1:0,k==='g'?0:innerWidth<560?4:innerWidth<900?5:6,m.p.map(p=>nameOf(p)+logoOf(p)).join()].join('|');
   if(QZ.key!==key||!QZ.root||QZ.root.parentNode!==body){
     const step=QZ.step;QZ.step=[m.id,d?d.r+ph:'-'].join();if(step!==QZ.step)QZ.note='';
     /* Muss derselbe Schritt neu gezeichnet werden (Handy gedreht, Name geändert), bleibt der angefangene Text stehen. */
     const alt=step===QZ.step&&QZ.root&&QZ.root.parentNode===body?QZ.root.querySelector('.feld'):null,txt=alt?alt.value:'',fokus=alt&&alt===document.activeElement;
     if(step!==QZ.step)$('overlay').scrollTop=0;
-    body.textContent='';QZ.key=key;body.append(qzBuild(m,z,side,over));
+    const neuQ=qzBuild(m,z,side,over);body.textContent='';QZ.key=key;body.append(neuQ);if(QZ.geo)QZ.geo.s.start();
     const neu=QZ.root.querySelector('.feld');if(neu&&txt){neu.value=txt;if(fokus){neu.focus({preventScroll:true});neu.setSelectionRange(txt.length,txt.length)}}
   }
   QZ.set(m);
@@ -2901,14 +3018,15 @@ function drawQuiz(m,body){
   };
   let status='',sub='',you=false;const pre=d&&qzNow()<d.ab,plus=d&&ph==='show'?d.log[d.r]||[0,0]:null;
   if(!d||ph==='wait'){status=side<0?'Die beiden sind noch nicht bereit.':got[side]?'Warte auf '+opp+'.':'Bereit? Die Zeit läuft erst, wenn beide bereit sind.';you=side>=0&&!got[side]}
+  else if(k==='g'){status=side<0?'Beide suchen den Ort.':got[side]?'Getippt. Warte auf '+opp+'.':'Wo ist das? Setz die Nadel auf der Karte.';you=side>=0&&!got[side]}
   else if(ph==='show'){status=k==='s'?(side<0?qzPlus(m,plus):fiel(side)):k==='k'?(plus[side]?'Richtig, Punkt für dich!':plus[0]||plus[1]?'Punkt für '+nameOf(m.p[plus[0]?0:1])+'.':'Kein Punkt.'):side<0?qzPlus(m,plus):plus[side]?'Richtig, Punkt für dich!':z&&z.tipp&&z.tipp[side]===null?'Zeit ist um, kein Tipp.':'Leider falsch.';you=side>=0&&!!plus[side];sub=k==='s'&&side>=0?fiel(1-side):k==='h'&&side>=0?z&&z.tipp&&z.tipp[1-side]===null?opp+' hat nicht getippt.':opp+' liegt'+(!plus[side]===!plus[1-side]?' auch':'')+(plus[1-side]?' richtig.':' falsch.'):''}
   else if(k==='k'){status=side<0?'Wer erkennt ihn zuerst?':got[side]?'Du hast aufgegeben. Vielleicht weiß es '+opp+'.':'Wer ist das? Sei schneller als '+opp+'.';you=side>=0&&!got[side];sub=QZ.note||(side>=0&&got[1-side]?opp+' weiß es nicht.':'')}
   else if(k==='h'){status=side<0?'Beide tippen gleichzeitig.':got[side]?'Getippt. Warte auf '+opp+'.':'Tipp auf einen der beiden.';you=side>=0&&!got[side]}
   else if(ph==='lie'){status=side<0?'Beide erfinden eine Antwort.':got[side]?'Warte auf '+opp+'.':'Erfinde eine Antwort, die echt klingt.';you=side>=0&&!got[side];sub=QZ.note||(side>=0&&!got[side]?'Glaubt '+opp+' deine Lüge, bekommst du einen Punkt.':'')}
   else{status=side<0?'Beide suchen die Wahrheit.':got[side]?'Gewählt. Warte auf '+opp+'.':'Welche Antwort ist wahr?';you=side>=0&&!got[side];sub=side>=0&&!got[side]?'Die Wahrheit bringt zwei Punkte.':''}
   const role=i=>ph==='wait'?(got[i]?'bereit':'noch nicht bereit'):ph==='show'?'':k==='k'?(got[i]?'gibt auf':'rät'):got[i]?'fertig':'überlegt';
-  return{status,sub,you,calm:ph==='show',ctx:VARIANT[m.type]||'',info:pts.map(nPts),roles:over||ph==='show'?[ph==='show'&&plus&&plus[0]?'+'+plus[0]:'',ph==='show'&&plus&&plus[1]?'+'+plus[1]:'']:[role(0),role(1)],
-    why:d&&d.log&&d.log.length?'Endstand '+pts[0]+':'+pts[1]+(pts[0]===pts[1]?(k==='h'?'. Bei Gleichstand gewinnt, wer insgesamt schneller getippt hat.':', das Los hat entschieden.'):'.'):''};
+  return{status,sub,you,calm:ph==='show',ctx:VARIANT[m.type]||'',info:k==='g'?pts.map(v=>punkt(v)+' Leben'):pts.map(nPts),roles:k==='g'&&ph!=='wait'?['','']:over||ph==='show'?[ph==='show'&&plus&&plus[0]?'+'+plus[0]:'',ph==='show'&&plus&&plus[1]?'+'+plus[1]:'']:[role(0),role(1)],
+    why:k==='g'?d&&d.log&&d.log.length?'Endstand nach '+d.log.length+(d.log.length===1?' Ort: ':' Orten: ')+punkt(pts[0])+' zu '+punkt(pts[1])+' Leben'+(pts[0]===pts[1]?', das Los hat entschieden.':'.'):'':d&&d.log&&d.log.length?'Endstand '+pts[0]+':'+pts[1]+(pts[0]===pts[1]?(k==='h'?'. Bei Gleichstand gewinnt, wer insgesamt schneller getippt hat.':', das Los hat entschieden.'):'.'):''};
 }
 /* ===== Start ===== */
 (function init(){

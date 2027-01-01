@@ -39,6 +39,7 @@ Ergebnis auf dem Webspace:
 ├── icon-192.png, icon-512.png, apple-touch-icon.png
 ├── stockfish-18-lite-single.js
 ├── stockfish-18-lite-single.wasm
+├── geo.js
 ├── .htaccess
 └── api/
     ├── .htaccess
@@ -52,7 +53,8 @@ Ergebnis auf dem Webspace:
     ├── rutsch.php
     ├── party-karriere.php
     ├── party-vergleich.php
-    └── party-fragen.php
+    ├── party-fragen.php
+    └── party-orte.php
 ```
 
 Die Dateien `api/state.txt` (Spielstand) und `api/hist.txt` (vergangene
@@ -71,6 +73,19 @@ versenken liegen. Die Quizduelle holen ihre Fragen aus den Datendateien
 `api/party-karriere.php`, `api/party-vergleich.php` und
 `api/party-fragen.php`; fehlt eine davon, tauchen diese Spiele bei der
 Abstimmung nicht auf.
+
+**Ortsraten** (Welt, Österreich, Bei uns daheim) braucht `api/party-orte.php` mit den Orten und
+`geo.js` mit Landkarte und Rundum-Ansicht; `geo.js` lädt die Seite erst, wenn jemand Ortsraten
+spielt. Die Bilder selbst liegen nicht am eigenen Server: Straßenaufnahmen kommen von
+[Panoramax](https://panoramax.xyz), Rundum-Fotos und Ortsfotos von Wikimedia Commons, die Karte
+von OpenStreetMap. Urheber und Lizenz stehen bei jeder Auflösung. Ohne Internet gibt es also keine
+Bilder.
+
+**Eigene Orte:** in `api/party-orte.php` eine Zeile dazu, am einfachsten mit einem Foto von Wikimedia
+Commons: `id` (eindeutig), `in` (`w` Welt, `a` Österreich, `d` daheim, auch mehrere), `n` (Name),
+`g` (Land bzw. Ort), `la` und `lo` (Koordinaten), `a` (`f` Foto, `p` Rundum-Foto), `f` (Pfad hinter
+`commons/`, also `8/87/Dateiname.jpg`), `von` (Urheber) und `li` (Lizenz). Das Foto muss breiter als
+1920 Pixel sein, ein Rundum-Foto breiter als 3840.
 
 **Eigene Schmäh-Fragen:** in `api/party-fragen.php`, je Frage `q` (Text mit `____` als Lücke),
 `a` (richtige Antwort), `d` (drei Ersatz-Lügen) und `i` (Zusatz bei der Auflösung).
