@@ -369,7 +369,7 @@ $QT = ['ks' => 'k', 'ka' => 'k', 'hs' => 'h', 'ha' => 'h', 'sm' => 's', 'gw' => 
 $QR = ['k' => ['zeit' => 45, 'sieg' => 3, 'n' => 7, 'max' => 12, 'show' => 9], 'h' => ['zeit' => 12, 'n' => 7, 'max' => 15, 'show' => 6],
        's' => ['luege' => 75, 'wahl' => 35, 'n' => 3, 'max' => 5, 'show' => 15], 'g' => ['zeit' => 75, 'rest' => 20, 'leben' => 6000, 'max' => 8, 'show' => 19]];
 $QANS = null; $QCH = false;
-const BUILD = 'f02d06e1';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
+const BUILD = '8a30d585';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
 function q_da() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-karriere.php') && is_file(__DIR__ . '/party-vergleich.php') && is_file(__DIR__ . '/party-fragen.php'); return $r; }
 function q_orte() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-orte.php'); return $r; }
 // Sind die Daten fuer dieses Spiel da?
