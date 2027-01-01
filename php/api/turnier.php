@@ -11,7 +11,7 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 define('HEAD', "<?php exit; ?>\n");
-$GAMES = ['c4', 'bs', 'fox', 'pk', 'pf', 'ks', 'ka', 'hs', 'ha', 'sm'];
+$GAMES = ['c4', 'bs', 'fox', 'pk', 'pf', 'ks', 'ka', 'hs', 'ha', 'sm', 'gw', 'ga', 'gd'];
 define('LOGOS_N', 24);
 
 function ok_id($id) { return is_string($id) && preg_match('/^[a-z][a-zA-Z0-9]{0,7}$/', $id) === 1; }
@@ -113,7 +113,7 @@ function view($S, $h, $isAdm) {
   }
   return ['v' => $S['v'], 'meta' => $S['meta'], 'seats' => $seats, 'me' => $me,
           'games' => (object)$S['games'], 'mine' => (object)$mine, 'votes' => $S['votes'],
-          'adm' => [isset($S['admin']) && $S['admin'] !== null, $isAdm], 'kat' => q_da()];
+          'adm' => [isset($S['admin']) && $S['admin'] !== null, $isAdm], 'kat' => q_da(), 'geo' => q_orte()];
 }
 function op(&$S, $a, $in, $h, $isAdm) {
   if ($a === 'claim') {
@@ -365,12 +365,15 @@ function geplant($m, $id, $t, $p) {
 // Fragen und Antworten kommen aus den Dateien der Gaudi (party-karriere.php, party-vergleich.php,
 // party-fragen.php im selben Ordner). Die Uhr laeuft hier: jeder Abruf eines offenen Quizduells prueft,
 // ob eine Frist vorbei ist. Dieselben Regeln stehen fuer den Testmodus in turnier.html.
-$QT = ['ks' => 'k', 'ka' => 'k', 'hs' => 'h', 'ha' => 'h', 'sm' => 's'];
+$QT = ['ks' => 'k', 'ka' => 'k', 'hs' => 'h', 'ha' => 'h', 'sm' => 's', 'gw' => 'g', 'ga' => 'g', 'gd' => 'g'];
 $QR = ['k' => ['zeit' => 45, 'sieg' => 3, 'n' => 7, 'max' => 12, 'show' => 9], 'h' => ['zeit' => 12, 'n' => 7, 'max' => 15, 'show' => 6],
-       's' => ['luege' => 75, 'wahl' => 35, 'n' => 3, 'max' => 5, 'show' => 15]];
+       's' => ['luege' => 75, 'wahl' => 35, 'n' => 3, 'max' => 5, 'show' => 15], 'g' => ['zeit' => 75, 'rest' => 20, 'leben' => 6000, 'max' => 8, 'show' => 15]];
 $QANS = null; $QCH = false;
-const BUILD = '8bfe9d09';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
+const BUILD = '93867379';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
 function q_da() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-karriere.php') && is_file(__DIR__ . '/party-vergleich.php') && is_file(__DIR__ . '/party-fragen.php'); return $r; }
+function q_orte() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-orte.php'); return $r; }
+// Sind die Daten fuer dieses Spiel da?
+function q_hat($t) { global $QT; return is_string($t) && isset($QT[$t]) && $QT[$t] === 'g' ? q_orte() : q_da(); }
 function q_daten($n) { static $c = []; if (!isset($c[$n])) $c[$n] = require __DIR__ . '/party-' . $n . '.php'; return $c[$n]; }
 function q_in($a, $b) { return $a + ($b - $a) * mt_rand() / mt_getrandmax(); }
 function q_putz($t, $max) {
@@ -462,6 +465,54 @@ function q_vergleich($t, $x) {
   }
   return $best;
 }
+// --- Ortsraten ---
+// Beide starten mit 6000 Leben. Je Ort gibt es bis zu 5000 Punkte, der Unterschied kostet den Schlechteren Leben,
+// ab der dritten Runde mal g_mal. $GEO = nach so vielen Kilometern sind noch 37 Prozent der Punkte uebrig.
+$GEO = ['gw' => 1492, 'ga' => 60, 'gd' => 6.5];
+function g_mal($r) { $m = [1, 1, 1.5, 2, 2.5, 3, 4, 5]; return $m[min($r, 7)]; }
+function g_km($a, $b) {
+  $x = sin(deg2rad($b[0] - $a[0]) / 2); $y = sin(deg2rad($b[1] - $a[1]) / 2);
+  return 12742 * asin(min(1, sqrt($x * $x + cos(deg2rad($a[0])) * cos(deg2rad($b[0])) * $y * $y)));
+}
+function g_pkt($t, $km) { global $GEO; return $km < $GEO[$t] / 300 ? 5000 : (int)round(5000 * exp(-$km / $GEO[$t])); }
+function g_ort($id) { foreach (q_daten('orte')['orte'] as $o) if ($o['id'] === $id) return $o; return null; }
+function g_pool($t) { $r = []; foreach (q_daten('orte')['orte'] as $o) if (strpos($o['in'], $t[1]) !== false) $r[] = $o; return $r; }
+// Laender mit vielen Bildern sollen nicht ueberwiegen, und in einer Partie kommt jedes Land (daheim: jeder Ort) moeglichst nur einmal dran
+function g_zieh(&$S, $t, &$x) {
+  $all = g_pool($t); $n = []; foreach ($all as $o) $n[$o['g']] = (isset($n[$o['g']]) ? $n[$o['g']] : 0) + 1;
+  $used = isset($S['used'][$t]) ? $S['used'][$t] : []; $frei = [];
+  foreach ($all as $o) if (!in_array($o['id'], $used, true)) $frei[] = $o;
+  if (!$frei) { $used = []; $frei = $all; }
+  $neu = []; foreach ($frei as $o) if (!in_array($o['g'], $x['u'], true)) $neu[] = $o;
+  if ($neu) $frei = $neu;
+  $w = []; foreach ($frei as $o) $w[] = ($o['a'] === 'f' ? 1 : 2) / sqrt($n[$o['g']]);
+  $z = q_in(0, array_sum($w)); $i = 0; while ($i < count($w) - 1 && ($z -= $w[$i]) > 0) $i++;
+  $used[] = $frei[$i]['id']; $S['used'][$t] = $used; $x['u'][] = $frei[$i]['g']; return $frei[$i]['id'];
+}
+// Computer: manchmal ziemlich genau, sonst irgendwo in der Gegend
+function g_bot($t, $id) {
+  global $GEO; $o = g_ort($id); $p = [$o['la'], $o['lo']];
+  if (mt_rand(0, 99) < 30) { $d = $GEO[$t] * q_in(0.02, 0.3) / 111.2; $w = q_in(0, 2 * M_PI); return [max(-85, min(85, $p[0] + $d * cos($w))), $p[1] + $d * sin($w) / cos(deg2rad($p[0]))]; }
+  $L = []; foreach (g_pool($t) as $q) if ($q['id'] !== $id) $L[] = [g_km($p, [$q['la'], $q['lo']]), $q['la'], $q['lo']];
+  usort($L, function ($a, $b) { return $a[0] < $b[0] ? -1 : ($a[0] > $b[0] ? 1 : 0); });
+  $q = $L[mt_rand(0, (int)ceil(count($L) * 0.3) - 1)]; return [$q[1], $q[2]];
+}
+// Hat einer getippt, laeuft fuer den anderen nur mehr eine kurze Frist
+function g_rest(&$g, $now) { global $QR; if ($g['got'][0] !== $g['got'][1]) $g['bis'] = min($g['bis'], $now + $QR['g']['rest']); }
+function g_bild($o) {
+  if ($o['a'] === 's') {
+    $b = q_daten('orte')['basis'][$o['b']]; $i = preg_replace('/^(.{8})(.{4})(.{4})(.{4})(.{12})$/', '$1-$2-$3-$4-$5', $o['i']);
+    $u = strpos($b, '^') !== false ? str_replace('^', preg_replace('/^(..)(..)(..)(..)-/', '$1/$2/$3/$4/', $i), $b) : str_replace('@', $i, $b);
+    // w = Koordinaten, nicht im Klartext, damit der Ort nicht gleich im ersten Blick auf die Daten steht
+    $w = []; foreach ([$o['la'] + 90, $o['lo'] + 180] as $v) $w[] = strrev(base_convert((string)(int)round($v * 1e5), 10, 36));
+    return ['a' => 's', 'u' => 'https://' . $u, 'id' => $i, 'az' => $o['az'], 'c' => $o['c'], 'w' => implode('.', $w)];
+  }
+  $i = strrpos($o['f'], '/') + 1; $f = rawurlencode(substr($o['f'], $i));
+  return ['a' => $o['a'], 'u' => 'https://upload.wikimedia.org/wikipedia/commons/thumb/' . substr($o['f'], 0, $i) . $f . '/' . ($o['a'] === 'p' ? 1280 : 1920) . 'px-' . $f];
+}
+function g_link($o) {
+  return $o['a'] === 's' ? 'https://api.panoramax.xyz/?focus=pic&pic=' . g_bild($o)['id'] : 'https://commons.wikimedia.org/wiki/File:' . rawurlencode(substr($o['f'], strrpos($o['f'], '/') + 1));
+}
 function q_sieger($d) {
   $P = q_daten('vergleich'); $x = $P[$d[1]]['v'][$d[0]]; $y = $P[$d[2]]['v'][$d[0]];
   if ($d[0] === 'y') return $x < $y ? 0 : 1;   // frueher geboren = aelter
@@ -474,6 +525,10 @@ function q_runde(&$S, $id, $now) {
   if ($k === 'k') {
     $x['q'] = q_zieh($S, $g['t']); $x['bad'] = []; $x['ok'] = null; $x['zu'] = [0, 0];
     $g['ph'] = 'play'; $g['ab'] = $now + 3; $g['bis'] = $g['ab'] + $QR['k']['zeit'];
+  } elseif ($k === 'g') {
+    if (!isset($x['u'])) $x['u'] = [];
+    $x['q'] = g_zieh($S, $g['t'], $x); $x['tipp'] = [null, null]; $x['erg'] = null;
+    $g['ph'] = 'play'; $g['ab'] = $now + 4; $g['bis'] = $g['ab'] + $QR['g']['zeit'];
   } elseif ($k === 'h') {
     if (!isset($x['u'])) { $x['u'] = []; $x['zeit'] = [0, 0]; $x['kat'] = ''; }
     $x['q'] = q_vergleich($g['t'], $x); $x['kat'] = $x['q'][0]; $x['u'][] = $x['q'][1]; $x['u'][] = $x['q'][2]; $x['tipp'] = [null, null];
@@ -490,6 +545,11 @@ function q_show(&$S, $id, $now, $plus) {
   $g['pts'] = [$g['pts'][0] + $plus[0], $g['pts'][1] + $plus[1]]; $g['log'][] = $plus;
   $g['ph'] = 'show'; $g['ab'] = $now; $g['bis'] = $now + $R['show']; $g['got'] = [false, false]; $x['bot'] = [null, null];
   $d = $g['pts'][0] - $g['pts'][1]; $lead = $d > 0 ? 0 : 1;
+  if ($k === 'g') {
+    $g['pts'] = [max(0, $g['pts'][0]), max(0, $g['pts'][1])];
+    if (!$g['pts'][1 - $lead] || $n >= $R['max']) $g['win'] = $d !== 0 ? $lead : mt_rand(0, 1);
+    return;
+  }
   if ($k === 'k' ? $g['pts'][$lead] >= $R['sieg'] : ($k === 'h' ? abs($d) > max(0, $R['n'] - $n) : false)) $g['win'] = $lead;
   elseif ($n >= $R['n'] && $d !== 0) $g['win'] = $lead;
   elseif ($n >= $R['max']) $g['win'] = $k === 'h' && $x['zeit'][0] != $x['zeit'][1] ? ($x['zeit'][0] < $x['zeit'][1] ? 0 : 1) : mt_rand(0, 1);
@@ -517,6 +577,12 @@ function q_loesen(&$S, $id, $now) {
   global $QT, $QR;
   $x = &$S['sec'][$id]; $k = $QT[$S['games'][$id]['t']]; $p = [0, 0];
   if ($k === 'k') { if ($x['ok']) $p[$x['ok'][0]] = 1; }
+  elseif ($k === 'g') {
+    $o = g_ort($x['q']); $t = $S['games'][$id]['t']; $x['erg'] = [null, null];
+    foreach ([0, 1] as $i) if ($x['tipp'][$i]) { $km = g_km($x['tipp'][$i], [$o['la'], $o['lo']]); $x['erg'][$i] = [round($km, 2), g_pkt($t, $km)]; }
+    $a = $x['erg'][0] ? $x['erg'][0][1] : 0; $b = $x['erg'][1] ? $x['erg'][1][1] : 0;
+    if ($a !== $b) $p[$a < $b ? 0 : 1] = -(int)round(abs($a - $b) * g_mal($S['games'][$id]['r']));
+  }
   elseif ($k === 'h') {
     $w = q_sieger($x['q']);
     foreach ([0, 1] as $i) { $x['zeit'][$i] += $x['tipp'][$i] ? $x['tipp'][$i][1] : $QR['h']['zeit']; if ($x['tipp'][$i] && $x['tipp'][$i][0] === $w) $p[$i] = 1; }
@@ -533,6 +599,7 @@ function q_bot($S, $id, $i, $now) {
   $g = $S['games'][$id]; $x = $S['sec'][$id]; $k = $QT[$g['t']];
   if ($k === 'k') return mt_rand(0, 99) < 50 ? [$g['ab'] + q_in(14, 42), 1] : [$g['ab'] + q_in(30, 44), 0];   // 1 = weiss es, 0 = gibt auf
   if ($k === 'h') { $w = q_sieger($x['q']); return [$g['ab'] + q_in(2, 8), mt_rand(0, 99) < 62 ? $w : 1 - $w]; }
+  if ($k === 'g') return [$g['ab'] + q_in(12, 40), g_bot($g['t'], $x['q'])];
   if ($g['ph'] === 'lie') { $d = q_daten('fragen')['fragen'][$x['q']]['d']; return [$now + q_in(6, 16), $d[mt_rand(0, count($d) - 1)]]; }
   $w = 0; $a = [];
   foreach ($x['opt'] as $j => $o) { if ($o['wahr']) $w = $j; elseif (!in_array($i, $o['von'], true)) $a[] = $j; }
@@ -541,7 +608,7 @@ function q_bot($S, $id, $i, $now) {
 // Fristen und Computer-Zuege. true, wenn sich etwas geaendert hat.
 function q_tick(&$S, $id, $now) {
   global $QT;
-  if (!isset($S['games'][$id], $S['sec'][$id]) || !isset($QT[$S['games'][$id]['t']]) || $S['games'][$id]['win'] !== null || !q_da()) return false;
+  if (!isset($S['games'][$id], $S['sec'][$id]) || !isset($QT[$S['games'][$id]['t']]) || $S['games'][$id]['win'] !== null || !q_hat($S['games'][$id]['t'])) return false;
   $g = &$S['games'][$id]; $x = &$S['sec'][$id]; $k = $QT[$g['t']]; $ch = false;
   foreach ([0, 1] as $i) {
     if (!is_bot($S, $g['p'][$i]) || $g['got'][$i]) continue;
@@ -549,24 +616,26 @@ function q_tick(&$S, $id, $now) {
     if (!$x['bot'][$i]) { $x['bot'][$i] = q_bot($S, $id, $i, $now); $ch = true; }
     // hat der Gegner schon aufgegeben, soll niemand auf den Computer warten muessen
     if ($k === 'k' && $g['got'][1 - $i] && $x['bot'][$i][0] > $now + 4) { $x['bot'][$i][0] = $now + q_in(1.5, 4); $ch = true; }
+    if ($k === 'g' && $g['got'][1 - $i] && $x['bot'][$i][0] > $now + 5) { $x['bot'][$i][0] = $now + q_in(1.5, 5); $ch = true; }
     if ($now < $x['bot'][$i][0]) continue;
     // gewertet wird der geplante Zeitpunkt, nicht der des naechsten Abrufs
     $at = $x['bot'][$i][0]; $a = $x['bot'][$i][1]; $ch = true; $g['got'][$i] = true;
     if ($k === 'k') { if ($a) { $x['ok'] = [$i, round($at - $g['ab'], 1)]; q_loesen($S, $id, $now); $g['rev']++; return true; } }
+    elseif ($k === 'g') { $x['tipp'][$i] = [$a[0], $a[1]]; g_rest($g, $at); }
     elseif ($k === 'h') $x['tipp'][$i] = [$a, max(0, $at - $g['ab'])]; elseif ($g['ph'] === 'lie') $x['text'][$i] = $a; else $x['tipp'][$i] = $a;
   }
   $both = $g['got'][0] && $g['got'][1]; $late = $now - $g['bis'];
   if ($g['ph'] === 'wait') { if ($both) { q_runde($S, $id, $now); $ch = true; } }
   elseif ($g['ph'] === 'show') { if ($both || $late > 0) { $g['r']++; q_runde($S, $id, $now); $ch = true; } }
   elseif ($g['ph'] === 'lie') { if ($both || $late > 3) { q_wahl($S, $id, $now); $ch = true; } }
-  elseif ($both || $late > ($k === 'k' ? 1 : 0.7)) { q_loesen($S, $id, $now); $ch = true; }
+  elseif ($both || $late > ($k === 'k' ? 1 : ($k === 'g' ? 1.8 : 0.7))) { q_loesen($S, $id, $now); $ch = true; }
   if ($ch) $g['rev']++;
   return $ch;
 }
 function q_op(&$S, $a, $in, $h, $now) {
-  global $QT, $QANS, $QCH;
-  if (!q_da()) return 'daten';
+  global $QT, $QR, $QANS, $QCH;
   $id = $in['id'];
+  if (!q_hat($a === 'qready' ? (isset($in['t']) ? $in['t'] : null) : (isset($S['games'][$id]) ? $S['games'][$id]['t'] : null))) return 'daten';
   if ($a === 'qready') {
     $p = $in['p']; $t = isset($in['t']) ? $in['t'] : null;
     if (!is_string($t) || !isset($QT[$t])) return 'bad';
@@ -574,7 +643,7 @@ function q_op(&$S, $a, $in, $h, $now) {
     $g = isset($S['games'][$id]) ? $S['games'][$id] : null;
     if (!($g && $g['t'] === $t && $g['p'][0] === $p[0] && $g['p'][1] === $p[1])) {
       if (!geplant($S['meta'], $id, $t, $p)) return 'late';
-      $S['games'][$id] = ['t' => $t, 'p' => [$p[0], $p[1]], 'ph' => 'wait', 'r' => 0, 'pts' => [0, 0], 'got' => [false, false], 'log' => [], 'ab' => 0, 'bis' => 0, 'win' => null, 'rev' => 0];
+      $S['games'][$id] = ['t' => $t, 'p' => [$p[0], $p[1]], 'ph' => 'wait', 'r' => 0, 'pts' => $QT[$t] === 'g' ? [$QR['g']['leben'], $QR['g']['leben']] : [0, 0], 'got' => [false, false], 'log' => [], 'ab' => 0, 'bis' => 0, 'win' => null, 'rev' => 0];
       $S['sec'][$id] = ['bot' => [null, null]];
     }
     if ($S['games'][$id]['win'] !== null) return 'late';
@@ -602,6 +671,10 @@ function q_op(&$S, $a, $in, $h, $now) {
     if ($g['ph'] !== 'play' || $g['got'][$side] || $now < $g['ab'] - 0.3) return 'late';
     if (!isset($in['k']) || ($in['k'] !== 0 && $in['k'] !== 1)) return 'bad';
     $x['tipp'][$side] = [$in['k'], max(0, $now - $g['ab'])]; $g['got'][$side] = true;
+  } elseif ($a === 'qpick' && $k === 'g') {
+    if ($g['ph'] !== 'play' || $g['got'][$side] || $now < $g['ab'] - 0.3) return 'late';
+    foreach (['la' => 90, 'lo' => 180] as $n => $m) if (!isset($in[$n]) || !(is_int($in[$n]) || is_float($in[$n])) || abs($in[$n]) > $m) return 'bad';
+    $x['tipp'][$side] = [$in['la'], $in['lo']]; $g['got'][$side] = true; g_rest($g, $now);
   } elseif ($a === 'qpick' && $k === 's') {
     if ($g['ph'] !== 'pick' || $g['got'][$side]) return 'late';
     if (!isset($in['k']) || !is_int($in['k']) || !isset($x['opt'][$in['k']]) || in_array($side, $x['opt'][$in['k']]['von'], true)) return 'bad';
@@ -629,13 +702,20 @@ function q_view($S, $id, $side, $now) {
   if (!isset($S['games'][$id], $S['sec'][$id]) || !isset($QT[$S['games'][$id]['t']])) return null;
   $g = $S['games'][$id]; $x = $S['sec'][$id]; $k = $QT[$g['t']];
   $o = ['id' => $id, 'z' => round($now, 2), 'r' => $g['r'], 'ph' => $g['ph'], 'st' => $g['rev'] . '.0'];
-  if ($g['ph'] === 'wait' || !q_da()) return $o;
+  if ($g['ph'] === 'wait' || !q_hat($g['t'])) return $o;
   if ($k === 'k') {
     $c = q_kar($x['q']); $n = count($c['s']); $f = q_frei($g, $n, $now);
     $o['st'] = $g['rev'] . '.' . ($f[0] * 10 + $f[1]); $o['s'] = array_slice($c['s'], 0, $f[0]); $o['sn'] = $n; $o['takt'] = q_takt($n); $o['bad'] = $x['bad'];
     if ($f[1] > 0) $o['tip'] = $c['pos'] . ', ' . $c['nat'];
     if ($f[1] > 1) $o['maske'] = preg_replace('/(?<=\S)[^\s\-\'„“()]/u', '_', trim(preg_replace('/\s*\(.*\)|„.*?“\s*/u', '', $c['n'])));
     if ($g['ph'] === 'show') { $o['l'] = ['n' => $c['n'], 'y' => $c['y'], 'nat' => $c['nat'], 'pos' => $c['pos'], 'caps' => $c['caps']]; $o['ok'] = $x['ok']; }
+  } elseif ($k === 'g') {
+    $t = g_ort($x['q']); if (!$t) return $o;
+    $o['bild'] = g_bild($t); $o['mal'] = g_mal($g['r']); $o['mein'] = $side >= 0 ? $x['tipp'][$side] : null;
+    if ($g['ph'] === 'show') {
+      $o['ort'] = ['n' => $t['n'], 'g' => $g['t'] === 'gw' ? $t['g'] : '', 'la' => $t['la'], 'lo' => $t['lo'], 'von' => $t['von'], 'li' => $t['li'], 'q' => g_link($t), 'wo' => $t['a'] === 's' ? 'Panoramax' : 'Wikimedia Commons'];
+      $o['tipp'] = $x['tipp']; $o['erg'] = $x['erg'];
+    }
   } elseif ($k === 'h') {
     $P = q_daten('vergleich'); $d = $x['q']; $o['art'] = $d[0]; $o['k'] = [];
     foreach ([$d[1], $d[2]] as $i) $o['k'][] = ['n' => $P[$i]['n'], 'c' => $P[$i]['c'], 't' => $P[$i]['t'], 'nat' => $P[$i]['nat']];

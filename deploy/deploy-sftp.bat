@@ -106,7 +106,7 @@ if "!PULLRC!"=="0" (
 echo.
 echo === Dateien pruefen ===
 set "MISSING="
-for %%F in (chess.html vier.html dashboard.html manifest.webmanifest sw.js icon-192.png icon-512.png apple-touch-icon.png php\.htaccess php\api\state.php php\api\hist.php php\api\speed.php php\api\muell.php php\api\health.php php\api\reset.php php\api\turnier.php php\api\rutsch.php php\api\party-karriere.php php\api\party-vergleich.php php\api\party-fragen.php php\api\.htaccess) do (
+for %%F in (chess.html vier.html dashboard.html manifest.webmanifest sw.js icon-192.png icon-512.png apple-touch-icon.png geo.js php\.htaccess php\api\state.php php\api\hist.php php\api\speed.php php\api\muell.php php\api\health.php php\api\reset.php php\api\turnier.php php\api\rutsch.php php\api\party-karriere.php php\api\party-vergleich.php php\api\party-fragen.php php\api\party-orte.php php\api\.htaccess) do (
   if not exist "%ROOT%\%%F" set "MISSING=!MISSING! %%F"
 )
 if not "!MISSING!"=="" (
@@ -177,6 +177,7 @@ for %%F in ("%ROOT%\*.html") do (
 >> "%LIST%" echo put icon-192.png
 >> "%LIST%" echo put icon-512.png
 >> "%LIST%" echo put apple-touch-icon.png
+>> "%LIST%" echo put geo.js
 if defined WITHENGINE (
   >> "%LIST%" echo put stockfish-18-lite-single.js
   >> "%LIST%" echo put stockfish-18-lite-single.wasm
@@ -197,6 +198,7 @@ if defined WITHENGINE (
 >> "%LIST%" echo put party-karriere.php
 >> "%LIST%" echo put party-vergleich.php
 >> "%LIST%" echo put party-fragen.php
+>> "%LIST%" echo put party-orte.php
 >> "%LIST%" echo put .htaccess .htaccess
 rem Schreibrecht fuer die Zustandsdatei; scheitert auf manchen Tarifen - egal
 >> "%LIST%" echo -chmod 777 .
@@ -254,6 +256,7 @@ for %%F in ("%ROOT%\*.html") do (
 >> "%WS%" echo put icon-192.png
 >> "%WS%" echo put icon-512.png
 >> "%WS%" echo put apple-touch-icon.png
+>> "%WS%" echo put geo.js
 if defined WITHENGINE (
   >> "%WS%" echo put stockfish-18-lite-single.js
   >> "%WS%" echo put stockfish-18-lite-single.wasm
@@ -273,6 +276,7 @@ if defined WITHENGINE (
 >> "%WS%" echo put party-karriere.php
 >> "%WS%" echo put party-vergleich.php
 >> "%WS%" echo put party-fragen.php
+>> "%WS%" echo put party-orte.php
 >> "%WS%" echo put .htaccess .htaccess
 >> "%WS%" echo chmod 777 .
 >> "%WS%" echo exit

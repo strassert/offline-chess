@@ -16,7 +16,7 @@ async function call(a,b){const t=Date.now();calls++;b.pin=PIN;try{const r=await 
 const norm=r=>{if(r&&r.meta&&Array.isArray(r.meta.manual))r.meta.manual={};if(r&&Array.isArray(r.games))r.games={};return r};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
-  const meta=L.blankMeta();meta.rev=1;meta.groups=[[0,1,2,3],[4,5,6,7]];meta.cfg.g=['c4','bs','hs','pf','sm','fox'];
+  const meta=L.blankMeta();meta.rev=1;meta.groups=[[0,1,2,3],[4,5,6,7]];meta.cfg.g=['gw','bs','hs','gd','sm','ga'];
   const first=await call('reset',{tok:'t0',meta,seats:true});
   if(!first||first.err){console.error('Zuruecksetzen abgelehnt:',first?first.err:'keine Antwort',first&&first.err==='admin'?'- PIN als zweites Argument angeben':'');process.exit(1)}
   for(let i=0;i<8;i++)await call('claim',{tok:'t'+i,seat:i});
@@ -51,6 +51,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
               else if(d.ph==='lie')res=await call('qlie',Object.assign(Q,{x:'Antwort von '+me}));
               else if(d.ph==='pick'){const o=z.opt.map((x,i)=>i).filter(i=>!z.opt[i].mein);res=await call('qpick',Object.assign(Q,{k:o[Math.floor(Math.random()*o.length)]}))}
               else if(z.k)res=await call('qpick',Object.assign(Q,{k:Math.random()<.5?0:1}));
+              else if(z.bild)res=await call('qpick',Object.assign(Q,{la:Math.random()*120-50,lo:Math.random()*340-170}));
               else res=await call('qpass',Q);
               if(res&&res.quiz)quiz=res.quiz;
             }}
