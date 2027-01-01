@@ -367,9 +367,9 @@ function geplant($m, $id, $t, $p) {
 // ob eine Frist vorbei ist. Dieselben Regeln stehen fuer den Testmodus in turnier.html.
 $QT = ['ks' => 'k', 'ka' => 'k', 'hs' => 'h', 'ha' => 'h', 'sm' => 's', 'gw' => 'g', 'ga' => 'g', 'gd' => 'g'];
 $QR = ['k' => ['zeit' => 45, 'sieg' => 3, 'n' => 7, 'max' => 12, 'show' => 9], 'h' => ['zeit' => 12, 'n' => 7, 'max' => 15, 'show' => 6],
-       's' => ['luege' => 75, 'wahl' => 35, 'n' => 3, 'max' => 5, 'show' => 15], 'g' => ['zeit' => 75, 'rest' => 20, 'leben' => 6000, 'max' => 8, 'show' => 15]];
+       's' => ['luege' => 75, 'wahl' => 35, 'n' => 3, 'max' => 5, 'show' => 15], 'g' => ['zeit' => 75, 'rest' => 20, 'leben' => 6000, 'max' => 8, 'show' => 19]];
 $QANS = null; $QCH = false;
-const BUILD = '93867379';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
+const BUILD = 'f02d06e1';   // gleiche Kennung wie in turnier.html, so merkt die Seite, wenn eine neue Fassung online ist
 function q_da() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-karriere.php') && is_file(__DIR__ . '/party-vergleich.php') && is_file(__DIR__ . '/party-fragen.php'); return $r; }
 function q_orte() { static $r = null; if ($r === null) $r = is_file(__DIR__ . '/party-orte.php'); return $r; }
 // Sind die Daten fuer dieses Spiel da?
@@ -467,14 +467,15 @@ function q_vergleich($t, $x) {
 }
 // --- Ortsraten ---
 // Beide starten mit 6000 Leben. Je Ort gibt es bis zu 5000 Punkte, der Unterschied kostet den Schlechteren Leben,
-// ab der dritten Runde mal g_mal. $GEO = nach so vielen Kilometern sind noch 37 Prozent der Punkte uebrig.
-$GEO = ['gw' => 1492, 'ga' => 60, 'gd' => 6.5];
-function g_mal($r) { $m = [1, 1, 1.5, 2, 2.5, 3, 4, 5]; return $m[min($r, 7)]; }
+// ab der dritten Runde mal g_mal. $GEO = nach so vielen Kilometern sind noch 37 Prozent der Punkte uebrig, $GEOVOLL = so nah
+// gibt es alle Punkte, denn ein Foto wird oft ein Stueck neben dem Motiv gemacht.
+$GEO = ['gw' => 1492, 'ga' => 60, 'gd' => 6.5]; $GEOVOLL = ['gw' => 2, 'ga' => 0.5, 'gd' => 0.15];
+function g_mal($r) { $m = [1, 1, 1.5, 2, 2.5, 3, 3.5, 4]; return $m[min($r, 7)]; }
 function g_km($a, $b) {
   $x = sin(deg2rad($b[0] - $a[0]) / 2); $y = sin(deg2rad($b[1] - $a[1]) / 2);
   return 12742 * asin(min(1, sqrt($x * $x + cos(deg2rad($a[0])) * cos(deg2rad($b[0])) * $y * $y)));
 }
-function g_pkt($t, $km) { global $GEO; return $km < $GEO[$t] / 300 ? 5000 : (int)round(5000 * exp(-$km / $GEO[$t])); }
+function g_pkt($t, $km) { global $GEO, $GEOVOLL; return $km <= $GEOVOLL[$t] ? 5000 : (int)round(5000 * exp(-($km - $GEOVOLL[$t]) / $GEO[$t])); }
 function g_ort($id) { foreach (q_daten('orte')['orte'] as $o) if ($o['id'] === $id) return $o; return null; }
 function g_pool($t) { $r = []; foreach (q_daten('orte')['orte'] as $o) if (strpos($o['in'], $t[1]) !== false) $r[] = $o; return $r; }
 // Laender mit vielen Bildern sollen nicht ueberwiegen, und in einer Partie kommt jedes Land (daheim: jeder Ort) moeglichst nur einmal dran

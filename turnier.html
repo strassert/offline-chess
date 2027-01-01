@@ -1154,7 +1154,7 @@ const pfLeer=(p,id)=>({t:'pf',p:p.slice(),s:(p[0]+p[1]+[...id].reduce((a,c)=>a+c
    got = wer hat den aktuellen Schritt erledigt. Geheimes steht in sec[id], ein Gerät bekommt nur quizView. */
 const QTYPES={ks:'k',ka:'k',hs:'h',ha:'h',sm:'s',gw:'g',ga:'g',gd:'g'};
 const isQuiz=t=>Object.prototype.hasOwnProperty.call(QTYPES,t);
-const QR={k:{zeit:45,sieg:3,n:7,max:12,show:9},h:{zeit:12,n:7,max:15,show:6},s:{luege:75,wahl:35,n:3,max:5,show:15},g:{zeit:75,rest:20,leben:6000,n:8,max:8,show:15}};
+const QR={k:{zeit:45,sieg:3,n:7,max:12,show:9},h:{zeit:12,n:7,max:15,show:6},s:{luege:75,wahl:35,n:3,max:5,show:15},g:{zeit:75,rest:20,leben:6000,n:8,max:8,show:19}};
 let QDATEN=typeof window!=='undefined'&&window.QUIZ_DATEN||null,QANS=null,QCH=false;
 const QMAP={ß:'ss',ẞ:'ss',ø:'o',Ø:'o',ł:'l',Ł:'l',ı:'i',İ:'i',đ:'d',Đ:'d',æ:'a',Æ:'a',œ:'o','-':' '};
 const qNorm=t=>String(t).replace(/[ßẞøØłŁıİđĐæÆœ-]/g,c=>QMAP[c]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u').replace(/[^a-z0-9 ]+/g,'').replace(/\s+/g,' ').trim();
@@ -1199,11 +1199,12 @@ function qVergleich(t,x){
   return best;
 }
 /* Ortsraten: Beide starten mit 6000 Leben. Je Ort gibt es bis zu 5000 Punkte, der Unterschied kostet den Schlechteren Leben,
-   ab der dritten Runde mal geoMal. GEO = nach so vielen Kilometern sind noch 37 Prozent der Punkte übrig. */
-const GEO={gw:1492,ga:60,gd:6.5};
-const geoMal=r=>[1,1,1.5,2,2.5,3,4,5][Math.min(r,7)];
+   ab der dritten Runde mal geoMal. GEO = nach so vielen Kilometern sind noch 37 Prozent der Punkte übrig, GEOVOLL = so nah
+   gibt es alle Punkte, denn ein Foto wird oft ein Stück neben dem Motiv gemacht. */
+const GEO={gw:1492,ga:60,gd:6.5},GEOVOLL={gw:2,ga:.5,gd:.15};
+const geoMal=r=>[1,1,1.5,2,2.5,3,3.5,4][Math.min(r,7)];
 function geoKm(a,b){const g=Math.PI/180,x=Math.sin((b[0]-a[0])*g/2),y=Math.sin((b[1]-a[1])*g/2);return 12742*Math.asin(Math.min(1,Math.sqrt(x*x+Math.cos(a[0]*g)*Math.cos(b[0]*g)*y*y)))}
-const geoPkt=(t,km)=>km<GEO[t]/300?5000:Math.round(5000*Math.exp(-km/GEO[t]));
+const geoPkt=(t,km)=>km<=GEOVOLL[t]?5000:Math.round(5000*Math.exp(-(km-GEOVOLL[t])/GEO[t]));
 const geoOrt=id=>QDATEN.orte.orte.find(o=>o.id===id),geoPool=t=>QDATEN.orte.orte.filter(o=>o.in.includes(t[1]));
 /* Länder mit vielen Bildern sollen nicht überwiegen, und in einer Partie kommt jedes Land (daheim: jeder Ort) möglichst nur einmal dran */
 function geoZieh(S,t,x){
@@ -1372,7 +1373,7 @@ function quizView(S,id,side,now){
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const ERR={seat:'Dieser Name wird gerade an einem anderen Gerät benutzt. Wähle deinen Namen neu.',turn:'Du bist nicht am Zug.',logo:'Dieses Logo hat schon jemand. Such dir ein anderes aus.',voll:'Das Turnier läuft schon. Du kannst zuschauen, beim nächsten bist du dabei.',late:'Das geht in dieser Partie nicht mehr.',daten:'Die Quizfragen fehlen am Server: api/party-karriere.php, party-vergleich.php und party-fragen.php hochladen.',bad:'Das hat der Server nicht angenommen.',admin:'Das darf nur die Turnierleitung. Oben auf „Turnierleitung“ tippen und mit der PIN anmelden.',storage:'Der Server kann den Spielstand nicht speichern. Schreibrechte für den Ordner prüfen.'};
-const BUILD='93867379';
+const BUILD='f02d06e1';
 let S={v:0,weg:0,votes:Array(8).fill(null),meta:null,seats:Array(8).fill(false),me:null,games:{},mine:{},has:false,adm:true,kat:false,geo:false},T=null;
 let mode='?',online=true,openId=null,foxSel=-1,bsDraft={},toastTimer=null,picking=false,watching=false,bsAim=-1,bsTab='aim';
 
@@ -2798,7 +2799,7 @@ const ALLE="Aaron Hughes|Aaron Mokoena|Aaron Mooy|Aaron Ramsdale|Aaron Ramsey|Ab
 const TITLE={ks:'Karriere raten',ka:'Karriere raten',hs:'Höher oder tiefer',ha:'Höher oder tiefer',gw:'Ortsraten',ga:'Ortsraten',gd:'Ortsraten'},VARIANT={ks:'Stars',ka:'Österreich & Salzburg',hs:'Stars',ha:'Österreich & Salzburg',gw:'Welt',ga:'Österreich',gd:'Bei uns daheim'};
 const kRules=w=>['Nach und nach hängen die Vereine eines Fußballers auf der Leine, in der Reihenfolge seiner Karriere. '+w,'Wer den Namen zuerst weiß, bekommt den Punkt. Der Nachname genügt, kleine Tippfehler machen nichts.','Pro Fußballer habt ihr 45 Sekunden. Gegen Ende kommen Position, Land und die Anfangsbuchstaben dazu.','Wer zuerst drei Punkte hat, gewinnt. Sonst gewinnt, wer nach sieben Fußballern vorne liegt.','Bei Gleichstand geht es bis zum nächsten Punkt weiter. Steht es nach zwölf Fußballern noch gleich, entscheidet das Los.'];
 const hRules=w=>['Zwei Fußballer, eine Frage: Wer ist größer, wer war teurer, wer hat mehr Tore? '+w,'Beide tippen gleichzeitig, ihr habt zwölf Sekunden. Jede richtige Antwort zählt einen Punkt.','Nach sieben Fragen gewinnt, wer mehr Punkte hat. Kann der andere nicht mehr aufholen, ist schon früher Schluss. Bei Gleichstand geht es weiter, bis einer vorne liegt, höchstens bis zur 15. Frage. Dann zählt, wer insgesamt schneller getippt hat.'];
-const gRules=w=>['Ihr seht beide dasselbe Bild und müsst herausfinden, wo es entstanden ist. '+w,'Zieh am Bild, um dich umzuschauen. Bei Straßenaufnahmen gehst du mit den weißen Pfeilen weiter, der Knopf mit dem gebogenen Pfeil bringt dich zum Start zurück.','Setz auf der Karte eine Nadel und drück auf „Tippen“. Für einen Ort habt ihr 75 Sekunden. Hat einer getippt, bleiben dem anderen höchstens 20.','Je näher, desto mehr Punkte, höchstens 5.000. Beide starten mit 6.000 Leben, und der Unterschied an Punkten wird dem Schlechteren abgezogen. Ab dem dritten Ort zählt der Schaden immer mehr.','Wer kein Leben mehr hat, verliert. Nach acht Orten gewinnt, wer mehr übrig hat.'];
+const gRules=w=>['Ihr seht beide dasselbe Bild und müsst herausfinden, wo es entstanden ist. '+w,'Zieh am Bild, um dich umzuschauen. Bei Straßenaufnahmen gehst du mit den weißen Pfeilen weiter, der Knopf mit dem gebogenen Pfeil bringt dich zum Start zurück.','Setz auf der Karte eine Nadel und drück auf „Tipp abgeben“. Für einen Ort habt ihr 75 Sekunden. Hat einer getippt, bleiben dem anderen höchstens 20. Ist die Zeit um, gilt die Nadel, die gerade auf der Karte steckt.','Gesucht ist bei Straßenaufnahmen der Punkt, an dem ihr startet, bei Fotos der Ort am Foto.','Je näher, desto mehr Punkte, höchstens 5.000. Beide starten mit 6.000 Leben, und der Unterschied an Punkten wird dem Schlechteren abgezogen. Ab dem dritten Ort zählt der Schaden immer mehr.','Wer kein Leben mehr hat, verliert. Nach acht Orten gewinnt, wer mehr übrig hat.'];
 Object.assign(RULES,{gw:gRules('Die Bilder kommen aus der ganzen Welt.'),ga:gRules('Alle Bilder kommen aus Österreich.'),gd:gRules('Alle Bilder kommen aus der Stadt Salzburg, dem Flachgau und den Orten rundherum, vom Innviertel bis ins Salzkammergut.'),
   ks:kRules('Hier kommen nur bekannte Namen dran.'),ka:kRules('Hier kommen Österreicher dran und alle, die einmal bei Salzburg gespielt haben.'),
   hs:hRules('Hier treten nur bekannte Namen an.'),ha:hRules('Hier treten Österreicher an und alle, die einmal bei Salzburg gespielt haben.'),
@@ -2950,10 +2951,13 @@ function geoBuild(m,z,side,over,root){
     root.innerHTML='<div class="geo">'+geoHud(m,d.pts,side)+'</div>';q('.geo').prepend(s.el);
     root.querySelectorAll('.geo-leben i').forEach((e,n)=>geoFarbe(e,d.pts[+e.closest('.geo-sp').dataset.i]));
     q('.geo-mitte small').textContent=ort;q('.mal').textContent=z.mal>1?'Schaden ×'+String(z.mal).replace('.',','):'';
-    let aus=false;const uhr=q('.geo-uhr');
+    let aus=false,war=m.doc.got.slice(),melde=0;const uhr=q('.geo-uhr');
+    const ruf=(t,ms,c)=>{let e=q('.geo-ruf');if(e)e.remove();e=el('p','geo-ruf '+(c||''),t);e.setAttribute('role','status');q('.geo').append(e);clearTimeout(melde);melde=setTimeout(()=>e.remove(),ms)};
+    if(!alt)ruf(z.bild.a==='s'?'Wo bist du? Es zählt der Startpunkt.':z.bild.a==='p'?'Wo ist das? Hier kannst du dich umschauen, aber nicht gehen.':'Wo ist das? Ein Foto, ohne Rundumblick.',4200);
     QZ.upd=t=>{
       const d=m.doc,got=me&&d.got[side],n=Math.max(0,Math.ceil(d.bis-Math.max(t,d.ab))),x=String(n);
-      if(uhr.textContent!==x)uhr.textContent=x;uhr.classList.toggle('knapp',n<=10);
+      if(uhr.textContent!==x)uhr.textContent=x;uhr.classList.toggle('knapp',n<=10);uhr.classList.toggle('puls',n<=5&&n>0&&!got);uhr.classList.toggle('rest',d.got[0]!==d.got[1]&&!got);
+      if(d.got.join()!==war.join()){const o=[0,1].find(i=>d.got[i]&&!war[i]&&i!==side);war=d.got.slice();if(o!==undefined&&!(d.got[0]&&d.got[1]))ruf(nameOf(m.p[o])+' hat getippt',2600,'hat')}
       root.querySelectorAll('.geo-sp').forEach(e=>e.classList.toggle('hat',!!d.got[+e.dataset.i]));
       s.setz(!!got||QZ.busy==='qpick',t<d.ab,QZ.v&&QZ.v.mein);
       /* Zeit um: die gesetzte Nadel gilt */
@@ -2962,20 +2966,22 @@ function geoBuild(m,z,side,over,root){
     return root;
   }
   const plus=d.log[d.r]||[0,0],vor=[0,1].map(i=>Math.max(0,QR.g.leben+d.log.slice(0,d.r).reduce((a,l)=>a+l[i],0))),o=z.ort,f=side===1?[1,0]:[0,1],weh=plus[0]?0:plus[1]?1:-1;
-  const s=alt||GEOUI.loesung({hud:!over,typ:m.type,ort:o,tipps:f.map(i=>z.tipp[i]&&{la:z.tipp[i][0],lo:z.tipp[i][1],h:avatar(m.p[i],true)})});QZ.geo={id,s};
-  root.innerHTML='<div class="geo zeig'+(over?' aus':'')+'">'+geoHud(m,over?d.pts:vor,side)+'<div class="geo-tafel"><div><h3>'+esc(o.n)+(o.g?'<small>'+esc(o.g)+'</small>':'')+'</h3><p class="geo-quelle">Bild: <a href="'+esc(o.q)+'" target="_blank" rel="noopener">'+esc(o.von)+', '+esc(o.wo)+'</a>, '+esc(o.li)+'</p></div><ul class="geo-erg">'+f.map(i=>{const e=z.erg&&z.erg[i];return'<li>'+avatar(m.p[i],true)+'<b>'+esc(i===side?'Du':nameOf(m.p[i]))+'</b><span>'+(e?kmText(e[0],m.type)+' daneben':'kein Tipp')+'</span><em>'+punkt(e?e[1]:0)+' Punkte</em></li>'}).join('')+'</ul>'
-    +(weh>=0?'<p class="geo-weg '+(weh===side?'ich':me?'gut':'')+'">'+(z.mal>1?punkt(Math.abs((z.erg[0]?z.erg[0][1]:0)-(z.erg[1]?z.erg[1][1]:0)))+' Punkte Unterschied ×'+String(z.mal).replace('.',',')+' = ':'')+punkt(-plus[weh])+' Schaden für '+esc(weh===side?'dich':nameOf(m.p[weh]))+'</p>':'<p class="geo-weg gut">Gleich gut, niemand verliert Leben.</p>')+(over||!me?'':'<button type="button" class="go qz-next"></button>')+'</div></div>';
+  const s=alt||GEOUI.loesung({stufen:true,hud:!over,typ:m.type,ort:o,tipps:f.map(i=>z.tipp[i]&&{la:z.tipp[i][0],lo:z.tipp[i][1],h:avatar(m.p[i],true)})});QZ.geo={id,s};
+  root.innerHTML='<div class="geo zeig'+(over?' aus':'')+(alt?'':' neu')+'">'+geoHud(m,over?d.pts:vor,side)+'<div class="geo-tafel"><div><h3>'+esc(o.n)+(o.g?'<small>'+esc(o.g)+'</small>':'')+'</h3></div><ul class="geo-erg">'+f.map(i=>{const e=z.erg&&z.erg[i];return'<li>'+avatar(m.p[i],true)+'<b>'+esc(i===side?'Du':nameOf(m.p[i]))+'</b><span>'+(e?kmText(e[0],m.type)+' daneben':'kein Tipp')+'</span><em data-p="'+(e?e[1]:0)+'">'+punkt(e?e[1]:0)+'</em></li>'}).join('')+'</ul>'
+    +(weh>=0?'<p class="geo-weg '+(weh===side?'ich':me?'gut':'')+'"><b>−'+punkt(-plus[weh])+'</b><span>Leben für '+esc(weh===side?'dich':nameOf(m.p[weh]))+(z.mal>1?'<small>'+punkt(Math.abs((z.erg[0]?z.erg[0][1]:0)-(z.erg[1]?z.erg[1][1]:0)))+' Punkte Unterschied × '+String(z.mal).replace('.',',')+'</small>':'')+'</span></p>':'<p class="geo-weg gut"><span>Gleich gut, niemand verliert Leben.</span></p>')+(over||!me?'':'<div class="geo-knopf"><button type="button" class="go qz-next"></button><small></small></div>')+'<p class="geo-quelle">Bild: <a href="'+esc(o.q)+'" target="_blank" rel="noopener">'+esc(o.von)+', '+esc(o.wo)+'</a>, '+esc(o.li)+'</p></div></div>';
   q('.geo').insertBefore(s.el,q('.geo-tafel'));
   const sp=[...root.querySelectorAll('.geo-sp')],an=!alt&&!over;
   const setz=()=>sp.forEach(e=>{const i=+e.dataset.i,b=e.querySelector('.geo-leben i');b.style.width=d.pts[i]/QR.g.leben*100+'%';geoFarbe(b,d.pts[i])});
   sp.forEach(e=>geoFarbe(e.querySelector('.geo-leben i'),vor[+e.dataset.i]));
-  if(an)setTimeout(setz,60);else setz();
+  const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches,T0=ruhig?0:2100;
+  if(an)setTimeout(setz,T0);else setz();const pk=[...root.querySelectorAll('.geo-erg em')],kn=q('.geo-knopf small');
   q('.geo-mitte small').textContent=ort;
   const t0=performance.now(),uhr=q('.geo-uhr'),nx=q('.qz-next');if(nx)nx.addEventListener('click',()=>qzSend('qnext',{}));
   QZ.upd=t=>{
-    const d=m.doc,n=Math.max(0,Math.ceil(d.bis-t)),x=String(n),a=an?Math.max(0,Math.min(1,(performance.now()-t0-560)/1000)):1;if(uhr.textContent!==x)uhr.textContent=x;
+    const d=m.doc,n=Math.max(0,Math.ceil(d.bis-t)),x=String(n),v=performance.now()-t0,a=an?Math.max(0,Math.min(1,(v-T0)/900)):1,pa=alt||ruhig?1:Math.max(0,Math.min(1,(v-1000)/800));if(uhr.textContent!==x)uhr.textContent=x;
     sp.forEach(e=>{const i=+e.dataset.i,y=punkt(vor[i]+(d.pts[i]-vor[i])*a),b=e.querySelector('.geo-zeile span');if(b.textContent!==y)b.textContent=y});
-    if(nx){const g=d.got[side],y=g?'Warte auf '+nameOf(m.p[1-side]):'Weiter';nx.disabled=g||!!QZ.busy;if(nx.textContent!==y)nx.textContent=y}
+    pk.forEach(e=>{const y=punkt(+e.dataset.p*(1-Math.pow(1-pa,3)))+' Punkte';if(e.textContent!==y)e.textContent=y});
+    if(nx){const g=d.got[side],y=g?'Warte auf '+nameOf(m.p[1-side]):'Weiter',w=!g&&d.got[1-side]&&!isBot(meta(),m.p[1-side])?nameOf(m.p[1-side])+' ist schon bereit':'';if(kn.textContent!==w)kn.textContent=w;nx.disabled=g||!!QZ.busy;if(nx.textContent!==y)nx.textContent=y}
   };
   return root;
 }
